@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title">
+  <title id="title">GTA V game tile</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#516a7b"/>
+      <stop offset="1" stop-color="#d0a978"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#111820" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#111820" stop-opacity=".82"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v360H0z"/>
+  <circle cx="488" cy="82" r="44" fill="#f3d9a1" opacity=".8"/>
+  <path fill="#35414a" d="M0 226h54v-72h36v72h38v-96h43v96h32V126h55v100h38v-60h47v60h29v-82h52v82h34v-110h42v110h36v-72h41v72h34v134H0z"/>
+  <path fill="#292e32" d="M0 276h640v84H0z"/>
+  <path fill="#d2bd8c" d="M0 286h640v4H0zM0 340h640v4H0z"/>
+  <path fill="#1b2228" d="m125 360 112-100h188l114 100z"/>
+  <path fill="#d9bd79" d="m316 360 20-100h13l19 100z"/>
+  <path fill="url(#shade)" d="M0 0h640v360H0z"/>
+  <text x="320" y="185" text-anchor="middle" fill="#f5f3e8" stroke="#262626" stroke-width="5" paint-order="stroke" font-family="Arial,sans-serif" font-size="110" font-weight="900" letter-spacing="-8">GTA V</text>
+  <text x="320" y="222" text-anchor="middle" fill="#f4efe1" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="8">LOS SANTOS</text>
+</svg>

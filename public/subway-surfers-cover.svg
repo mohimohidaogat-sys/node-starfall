@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title">
+  <title id="title">Colorful city train tracks</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#38226d"/>
+      <stop offset="1" stop-color="#f27f98"/>
+    </linearGradient>
+    <linearGradient id="train" x2="0" y2="1">
+      <stop stop-color="#ffcf4a"/>
+      <stop offset="1" stop-color="#f46737"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h640v360H0z"/>
+  <circle cx="498" cy="76" r="39" fill="#ffd66b" opacity=".9"/>
+  <path fill="#29244e" d="M0 134h83V72h58v62h33V42h69v92h43V88h55v46h45V58h69v76h42V95h52v39h91v88H0z"/>
+  <path fill="#4a3973" d="M0 185h640v175H0z"/>
+  <path fill="#22223d" d="m184 360 95-194h82l95 194z"/>
+  <path fill="none" stroke="#f6d68d" stroke-width="9" d="m248 360 61-194m83 194-61-194"/>
+  <path fill="#d9a974" d="M219 213h202l13 12H213zm-26 48h254l14 13H186zm-27 53h308l15 14H151z"/>
+  <path fill="url(#train)" stroke="#fff1bc" stroke-width="5" d="M32 157h190v121H32z"/>
+  <path fill="#272b4d" d="M47 172h45v40H47zm58 0h45v40h-45zm58 0h45v40h-45z"/>
+  <path fill="#fff1bc" d="M43 226h168v12H43z"/>
+  <circle cx="70" cy="283" r="17" fill="#211f36"/>
+  <circle cx="185" cy="283" r="17" fill="#211f36"/>
+  <path fill="#211f36" d="M0 311h640v49H0z" opacity=".75"/>
+  <text x="24" y="337" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="20" font-weight="700" letter-spacing="2">CITY RUNNER</text>
+</svg>
