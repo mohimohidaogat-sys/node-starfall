@@ -257,11 +257,11 @@ function resolveProxyAddress(raw){
     try {
       var candidate=new URL('https://'+value);
       if(!candidate.hostname.includes('.') || /\s/.test(value)){
-        return 'https://www.google.com/search?q='+encodeURIComponent(value);
+        return 'https://search.brave.com/search?q='+encodeURIComponent(value);
       }
       url=candidate;
     } catch(e){
-      return 'https://www.google.com/search?q='+encodeURIComponent(value);
+      return 'https://search.brave.com/search?q='+encodeURIComponent(value);
     }
   }
   if(url.protocol!=='http:' && url.protocol!=='https:') throw new Error('Only http:// and https:// web addresses are supported.');
