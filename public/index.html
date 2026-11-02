@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#09000f" />
 <title>Starfall</title>
 <link rel="icon" data-sf="1" href="/starfall-logo.svg" />
+<link rel="preload" as="image" href="/starfall-still-4k.jpg" fetchpriority="high" />
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
@@ -58,7 +59,7 @@ try{
 }
 html,body{margin:0;padding:0;height:100%;background-color:#09000f;color:var(--text);font-family:var(--font-ui);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
 body{position:relative;isolation:isolate}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,0,22,.28),rgba(8,0,15,.55)),url('https://usagif.com/wp-content/uploads/gifs/starfall-gif-24.gif') center / cover no-repeat}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,0,22,.28),rgba(8,0,15,.55)),url('/starfall-still-4k.jpg') center / cover no-repeat}
 @keyframes blink{0%,50%{opacity:1}50.01%,100%{opacity:0}}
 #stars{position:fixed;inset:0;z-index:0;pointer-events:none;display:block;opacity:.32}
 
@@ -210,7 +211,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .browser-now-playing:hover{color:#fff}
 .browser-now-playing svg{width:13px;height:13px;color:#909299}
 .proxy-home{position:relative;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:clamp(82px,17vh,148px) 28px 30px;background:linear-gradient(180deg,rgba(15,0,27,.24),rgba(8,0,15,.52));}
-.proxy-home::before{content:"";position:fixed;inset:78px 0 0 64px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,0,31,.18),rgba(8,0,15,.45)),url('https://usagif.com/wp-content/uploads/gifs/starfall-gif-24.gif') center / cover no-repeat;opacity:.88}
+.proxy-home::before{content:"";position:fixed;inset:78px 0 0 64px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,0,31,.18),rgba(8,0,15,.45));opacity:.88}
 .proxy-home>*{position:relative;z-index:1}
 .proxy-home-brand{margin:0;text-align:center;color:#f5b5ff;font-size:clamp(3.2rem,7.6vw,5.6rem);font-weight:750;line-height:.98;letter-spacing:-.055em;text-shadow:0 3px 30px rgba(217,70,239,.42)}
 .proxy-home-sub{min-height:22px;margin:8px 0 10px;color:#edc8f2;text-align:center;font-size:.8rem;text-shadow:0 2px 8px rgba(0,0,0,.9)}

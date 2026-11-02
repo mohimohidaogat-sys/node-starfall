@@ -183,16 +183,19 @@ fastify.register(fastifyStatic, {
 fastify.register(fastifyStatic, {
   root: scramjetPath,
   prefix: "/scram/",
+  maxAge: "1h",
   decorateReply: false,
 });
 fastify.register(fastifyStatic, {
   root: epoxyPath,
   prefix: "/epoxy/",
+  maxAge: "1h",
   decorateReply: false,
 });
 fastify.register(fastifyStatic, {
   root: baremuxPath,
   prefix: "/baremux/",
+  maxAge: "1h",
   decorateReply: false,
 });
 
