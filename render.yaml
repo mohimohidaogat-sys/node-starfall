@@ -10,7 +10,5 @@ services:
         value: production
       - key: PORT
         value: "10000"
-      - key: PROXY_ACCESS_CODE
-        sync: false
       - key: PROXY_SESSION_SECRET
         generateValue: true

@@ -123,9 +123,6 @@ function withTimeout(promise, ms, label){
   addEventListener('resize',resize,{passive:true}); resize(); requestAnimationFrame(frame);
 })();
 
-function hideLoader(){ var l=$('loader'); if(l && !l.classList.contains('gone')) l.classList.add('gone'); }
-setTimeout(hideLoader,400); setTimeout(hideLoader,1500);
-
 /* ============ TAB CLOAK ============ */
 var CLOAKS = {
   starfall:{name:'Starfall',icon:'/starfall-logo.svg'},
@@ -273,6 +270,9 @@ function resolveProxyAddress(raw){
 }
 async function openProxy(value){
   var requestId=++proxyRequestId;
+  var home=$('proxy-home'), wrap=$('proxy-wrap');
+  if(home) home.style.display='none';
+  if(wrap) wrap.classList.add('is-open');
   showProxyStatus('Starting Starfall Proxy…',true);
   try {
     var url=resolveProxyAddress(value);
@@ -283,10 +283,16 @@ async function openProxy(value){
       proxyFrame.frame.id='proxy-frame';
       proxyFrame.frame.setAttribute('allow','autoplay; fullscreen; clipboard-read; clipboard-write');
       proxyFrame.frame.addEventListener('load',function(){ showProxyStatus('',false); });
-      proxyFrame.addEventListener('urlchange',function(event){ $('proxy-address').value=event.url; });
+      proxyFrame.addEventListener('urlchange',function(event){
+        $('proxy-address').value=event.url;
+        var homeAddress=$('proxy-home-address');
+        if(homeAddress) homeAddress.value=event.url;
+      });
       $('proxy-wrap').appendChild(proxyFrame.frame);
     }
     $('proxy-address').value=url;
+    var homeAddress=$('proxy-home-address');
+    if(homeAddress) homeAddress.value=url;
     proxyFrame.go(url);
     showProxyStatus('Loading '+url+'…',true);
   } catch(error){
@@ -299,6 +305,27 @@ function submitProxyAddress(event){
   event.preventDefault();
   var input=$('proxy-address');
   if(input) openProxy(input.value);
+}
+function submitHomeProxyAddress(event){
+  event.preventDefault();
+  var input=$('proxy-home-address');
+  if(input) openProxy(input.value);
+}
+function proxyHome(){
+  var home=$('proxy-home'), wrap=$('proxy-wrap');
+  if(home) home.style.display='';
+  if(wrap) wrap.classList.remove('is-open');
+  var address=$('proxy-address'), homeAddress=$('proxy-home-address');
+  if(address) address.value='';
+  if(homeAddress) homeAddress.value='';
+}
+function openAddGameShortcut(){
+  goTab('vault',document.querySelector('.nav-link[data-tab="vault"]'));
+  openAddGameModal();
+}
+function toggleAppRail(){
+  var rail=document.querySelector('.sidebar');
+  if(rail) rail.classList.toggle('expanded');
 }
 function loadProxyTab(){
   var input=$('proxy-address');
@@ -315,6 +342,10 @@ function reloadProxy(){
 function proxyBack(){ if(proxyFrame) proxyFrame.back(); }
 function proxyForward(){ if(proxyFrame) proxyFrame.forward(); }
 window.submitProxyAddress=submitProxyAddress;
+window.submitHomeProxyAddress=submitHomeProxyAddress;
+window.proxyHome=proxyHome;
+window.openAddGameShortcut=openAddGameShortcut;
+window.toggleAppRail=toggleAppRail;
 window.proxyBack=proxyBack;
 window.proxyForward=proxyForward;
 window.reloadProxy = reloadProxy;

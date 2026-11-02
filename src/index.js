@@ -12,21 +12,14 @@ const publicPath = fileURLToPath(new URL("../public/", import.meta.url));
 const isProduction = process.env.NODE_ENV === "production";
 const isRender = Boolean(process.env.RENDER_EXTERNAL_HOSTNAME);
 const port = Number(process.env.PORT ?? (isProduction ? (isRender ? 10000 : 3000) : 8082));
-const proxyAccessCode = process.env.PROXY_ACCESS_CODE ?? (isProduction ? "" : "void");
 const proxySessionSecret =
   process.env.PROXY_SESSION_SECRET ??
   (isProduction ? "" : randomBytes(32).toString("hex"));
 const sessionCookieName = "starfall_proxy_session";
 const sessionDurationSeconds = 12 * 60 * 60;
-const failedAccessLimit = 5;
-const failedAccessWindowMs = 15 * 60 * 1000;
-const failedAccessAttempts = new Map();
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("PORT must be an integer between 1 and 65535.");
-}
-if (isProduction && !proxyAccessCode) {
-  throw new Error("Set PROXY_ACCESS_CODE in the hosting provider's environment.");
 }
 if (proxySessionSecret.length < 32) {
   throw new Error("PROXY_SESSION_SECRET must be at least 32 characters.");
@@ -123,15 +116,6 @@ function isSameOriginRequest(request) {
   }
 }
 
-function getAccessAttemptState(ip) {
-  const now = Date.now();
-  const current = failedAccessAttempts.get(ip);
-  if (!current || current.resetAt <= now) {
-    return { attempts: 0, resetAt: now + failedAccessWindowMs };
-  }
-  return current;
-}
-
 logging.set_level(logging.NONE);
 Object.assign(wisp.options, {
   allow_udp_streams: false,
@@ -174,34 +158,11 @@ const fastify = Fastify({
       }),
 });
 
-fastify.post("/api/proxy-access", async (request, reply) => {
+const issueProxySession = async (request, reply) => {
   if (!isSameOriginRequest(request)) {
     return reply.code(403).send({ error: "Forbidden" });
   }
 
-  const ip = request.ip;
-  const attempts = getAccessAttemptState(ip);
-  if (attempts.attempts >= failedAccessLimit) {
-    const retryAfter = Math.max(1, Math.ceil((attempts.resetAt - Date.now()) / 1000));
-    reply.header("Retry-After", String(retryAfter));
-    return reply.code(429).send({ error: "Too many attempts. Try again later." });
-  }
-
-  const code = request.body?.code;
-  const validCode =
-    typeof code === "string" &&
-    Buffer.byteLength(code, "utf8") <= 256 &&
-    code.trim() === proxyAccessCode;
-
-  if (!validCode) {
-    failedAccessAttempts.set(ip, {
-      attempts: attempts.attempts + 1,
-      resetAt: attempts.resetAt,
-    });
-    return reply.code(401).send({ error: "Invalid access code." });
-  }
-
-  failedAccessAttempts.delete(ip);
   const expiresAt = Math.floor(Date.now() / 1000) + sessionDurationSeconds;
   const secure = isProduction ? "; Secure" : "";
   reply.header(
@@ -209,7 +170,11 @@ fastify.post("/api/proxy-access", async (request, reply) => {
     `${sessionCookieName}=${expiresAt}.${createSessionSignature(expiresAt)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${sessionDurationSeconds}${secure}`,
   );
   return reply.code(204).send();
-});
+};
+
+fastify.post("/api/proxy-session", issueProxySession);
+// Keep the old URL working for already-open pages while they refresh.
+fastify.post("/api/proxy-access", issueProxySession);
 
 fastify.register(fastifyStatic, {
   root: publicPath,
