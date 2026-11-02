@@ -57,43 +57,43 @@ function withTimeout(promise, ms, label){
   var css = [
     '.sf-react-row{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;align-items:center;opacity:0;transition:opacity .2s ease}',
     '.gc-msg:hover .sf-react-row,.sf-react-row.has-reactions{opacity:1}',
-    '.sf-react-chip{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.22);border-radius:999px;padding:3px 10px 3px 8px;font-size:.72rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:#b8b8c0;font-family:var(--font-ui);transition:all .16s ease;line-height:1.15}',
-    '.sf-react-chip:hover{background:rgba(139,92,246,.2);border-color:rgba(139,92,246,.5);transform:translateY(-1px)}',
-    '.sf-react-chip.mine{background:rgba(139,92,246,.35);border-color:rgba(168,85,247,.65);color:#fff;box-shadow:0 0 10px rgba(139,92,246,.3)}',
+    '.sf-react-chip{background:rgba(217,70,239,.08);border:1px solid rgba(217,70,239,.22);border-radius:999px;padding:3px 10px 3px 8px;font-size:.72rem;cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:#b8b8c0;font-family:var(--font-ui);transition:all .16s ease;line-height:1.15}',
+    '.sf-react-chip:hover{background:rgba(217,70,239,.2);border-color:rgba(217,70,239,.5);transform:translateY(-1px)}',
+    '.sf-react-chip.mine{background:rgba(217,70,239,.35);border-color:rgba(192,38,211,.65);color:#fff;box-shadow:0 0 10px rgba(217,70,239,.3)}',
     '.sf-react-chip .emo{font-size:.92rem;line-height:1;display:flex;align-items:center}',
     '.sf-react-chip .cnt{font-weight:800;font-size:.66rem;opacity:.92}',
     '.sf-react-add{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:999px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;font-size:.9rem;color:#6b6b78;transition:all .18s ease;line-height:1;font-family:var(--font-ui)}',
-    '.sf-react-add:hover{background:rgba(139,92,246,.3);border-color:rgba(168,85,247,.55);color:#fff;transform:scale(1.12)}',
+    '.sf-react-add:hover{background:rgba(217,70,239,.3);border-color:rgba(192,38,211,.55);color:#fff;transform:scale(1.12)}',
     '.sf-name-link{cursor:pointer}',
     '.sf-name-link:hover{text-decoration:underline}',
-    '.sf-badge-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(139,92,246,.18);border:1px solid rgba(139,92,246,.42);color:#fff;font-size:.62rem;font-weight:800;padding:3px 9px;border-radius:9px}',
+    '.sf-badge-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(217,70,239,.18);border:1px solid rgba(217,70,239,.42);color:#fff;font-size:.62rem;font-weight:800;padding:3px 9px;border-radius:9px}',
     '.sf-badges-row{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0;justify-content:center}',
-    '.sf-ttt-wrap{margin-top:8px;background:rgba(0,0,0,.35);border:1px solid rgba(139,92,246,.25);border-radius:12px;padding:10px;display:inline-block}',
+    '.sf-ttt-wrap{margin-top:8px;background:rgba(0,0,0,.35);border:1px solid rgba(217,70,239,.25);border-radius:12px;padding:10px;display:inline-block}',
     '.sf-ttt-board{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:4px}',
     '.sf-ttt-cell{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;border-radius:9px;cursor:default;font-family:var(--font-ui);transition:all .15s}',
     '.sf-ttt-cell.x{color:#00E5FF}',
     '.sf-ttt-cell.o{color:#f472b6}',
     '.sf-ttt-cell.win{background:rgba(52,211,153,.22);border-color:rgba(52,211,153,.5)}',
     '.sf-ttt-cell.clickable{cursor:pointer}',
-    '.sf-ttt-cell.clickable:hover{background:rgba(139,92,246,.18);border-color:rgba(139,92,246,.5);transform:scale(1.04)}',
+    '.sf-ttt-cell.clickable:hover{background:rgba(217,70,239,.18);border-color:rgba(217,70,239,.5);transform:scale(1.04)}',
     '.sf-section-label{font-size:.6rem;color:#43434b;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;padding:10px 12px 4px}',
-    '.sf-req-row{display:flex;align-items:center;gap:8px;padding:9px 11px;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.22);border-radius:11px;margin:4px 6px;font-size:.78rem}',
+    '.sf-req-row{display:flex;align-items:center;gap:8px;padding:9px 11px;background:rgba(217,70,239,.08);border:1px solid rgba(217,70,239,.22);border-radius:11px;margin:4px 6px;font-size:.78rem}',
     '.sf-req-row .nm{flex:1;font-weight:700;cursor:pointer}',
-    '.sf-req-btn{background:#7c3aed;border:none;color:#fff;padding:4px 12px;border-radius:8px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:var(--font-ui)}',
+    '.sf-req-btn{background:#c026d3;border:none;color:#fff;padding:4px 12px;border-radius:8px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:var(--font-ui)}',
     '.sf-req-btn.no{background:transparent;border:1px solid rgba(255,255,255,.1);color:#6b6b75}',
     '.sf-req-btn.no:hover{background:rgba(248,113,113,.15);border-color:rgba(248,113,113,.4);color:#ffb4b4}',
     '.sf-status-input{width:100%;background:#141416;border:1px solid rgba(255,255,255,.08);color:#fff;padding:10px 14px;border-radius:10px;outline:none;font-size:.84rem;font-family:var(--font-ui)}',
-    '.sf-status-input:focus{border-color:#8b5cf6}',
-    '.sf-emoji-pop{position:fixed;z-index:100000;background:#0f0f14;border:1px solid rgba(139,92,246,.35);border-radius:12px;padding:7px 9px;box-shadow:0 16px 40px rgba(0,0,0,.8);animation:ddPop .16s ease}',
+    '.sf-status-input:focus{border-color:#d946ef}',
+    '.sf-emoji-pop{position:fixed;z-index:100000;background:#0f0f14;border:1px solid rgba(217,70,239,.35);border-radius:12px;padding:7px 9px;box-shadow:0 16px 40px rgba(0,0,0,.8);animation:ddPop .16s ease}',
     '.sf-emoji-pop button{background:transparent;border:none;font-size:1.15rem;padding:4px 5px;border-radius:50%;cursor:pointer;transition:transform .15s}',
-    '.sf-emoji-pop button:hover{transform:scale(1.3);background:rgba(139,92,246,.2)}',
+    '.sf-emoji-pop button:hover{transform:scale(1.3);background:rgba(217,70,239,.2)}',
     '.sf-img-wrap{position:relative;display:inline-block;max-width:240px;max-height:200px;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.25)}',
     '.sf-img-wrap img{max-width:240px;max-height:200px;border-radius:8px;display:block;opacity:0;transition:opacity .2s ease}',
     '.sf-img-wrap.loaded img{opacity:1}',
     '.sf-img-wrap.errored{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);padding:10px 14px;font-size:.72rem;color:#fca5a5}',
     '.sf-img-wrap.errored img{display:none}',
     '.sf-img-wrap.errored::after{content:"image failed to load"}',
-    '.sf-img-shimmer{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.02) 0%,rgba(139,92,246,.12) 50%,rgba(255,255,255,.02) 100%);background-size:200% 100%;animation:sfShimmer 1.4s ease-in-out infinite}',
+    '.sf-img-shimmer{position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.02) 0%,rgba(217,70,239,.12) 50%,rgba(255,255,255,.02) 100%);background-size:200% 100%;animation:sfShimmer 1.4s ease-in-out infinite}',
     '.sf-img-wrap.loaded .sf-img-shimmer,.sf-img-wrap.errored .sf-img-shimmer{display:none}',
     '@keyframes sfShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}',
     '.sf-pending{opacity:.85}',
@@ -273,7 +273,7 @@ async function openProxy(value){
   var home=$('proxy-home'), wrap=$('proxy-wrap');
   if(home) home.style.display='none';
   if(wrap) wrap.classList.add('is-open');
-  showProxyStatus('Starting Starfall Proxy…',true);
+  showProxyStatus('Starting Starfall Proxyâ€¦',true);
   try {
     var url=resolveProxyAddress(value);
     await initializeProxy();
@@ -294,7 +294,7 @@ async function openProxy(value){
     var homeAddress=$('proxy-home-address');
     if(homeAddress) homeAddress.value=url;
     proxyFrame.go(url);
-    showProxyStatus('Loading '+url+'…',true);
+    showProxyStatus('Loading '+url+'â€¦',true);
   } catch(error){
     console.error('[Starfall] Could not start proxy:',error);
     var message=error instanceof Error?error.message:String(error);
@@ -414,7 +414,7 @@ function loadGames(){ try{ games=JSON.parse(localStorage.getItem(GAMES_KEY)||'nu
 function saveGames(){ localStorage.setItem(GAMES_KEY,JSON.stringify(games)); }
 function renderGames(){
   var grid=$('game-grid'); if(!grid) return;
-  if(!games.length){ grid.innerHTML='<div class="empty-state"><div class="art">🎮</div><h3>No games yet</h3><p>Add your own - any URL that runs in an iframe works. Saves locally.</p><button class="btn primary" onclick="openAddGameModal()">+ Add Your First Game</button></div>'; $('game-count').textContent=''; return; }
+  if(!games.length){ grid.innerHTML='<div class="empty-state"><div class="art">ðŸŽ®</div><h3>No games yet</h3><p>Add your own - any URL that runs in an iframe works. Saves locally.</p><button class="btn primary" onclick="openAddGameModal()">+ Add Your First Game</button></div>'; $('game-count').textContent=''; return; }
   var q=($('game-search').value||'').toLowerCase().trim();
   var shown=games.filter(function(g){ return !q || g.name.toLowerCase().indexOf(q)!==-1 || (g.cat||'').toLowerCase().indexOf(q)!==-1; });
   var html='';
@@ -425,7 +425,7 @@ function renderGames(){
     if(g.img) html+='<img src="'+escAttr(g.img)+'" '+(g.name==='Subway Surfers'?'data-fallback="'+SUBWAY_SURFERS_FALLBACK+'" ':'')+'loading="'+(g.name==='Subway Surfers'?'eager':'lazy')+'" decoding="async" alt="" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.style.display=\'none\';this.parentNode.querySelector(\'.ph\').style.display=\'flex\'}">';
     html+='<div class="ph" '+(g.img?'style="display:none"':'')+'>'+esc(initial(g.name))+'</div>';
     html+='</div><div class="meta"><div class="name">'+esc(g.name)+'</div><div class="cat">'+esc(g.cat||'Custom')+'</div></div>';
-    html+='<button class="rm" title="Remove" data-rm="'+idx+'">✕</button></div>';
+    html+='<button class="rm" title="Remove" data-rm="'+idx+'">âœ•</button></div>';
   }
   grid.innerHTML=html;
   grid.querySelectorAll('.game-card').forEach(function(card){ card.onclick=function(e){ if(e.target.dataset.rm!==undefined) return; var game=games[+card.dataset.idx]; if(game.openNewTab){ window.open(game.url,'_blank','noopener,noreferrer'); recordGamePlay(); return; } launchGame(game.url); }; });
@@ -484,7 +484,7 @@ var STARFALL_SYS = [
   '- Use bullet lists for multi-part answers. Numbered steps for processes.',
   '- Wrap code in triple backticks with a language tag.',
   '- Never say "as an AI" or reference being a model.',
-  '- No preamble like "Sure!" or "Great question!" — start directly with the answer.',
+  '- No preamble like "Sure!" or "Great question!" â€” start directly with the answer.',
   '',
   'MATH:',
   '- Show every step. Do not skip algebra.',
@@ -501,7 +501,7 @@ var STARFALL_SYS = [
   '',
   'HISTORY:',
   '- Give accurate dates, names, and places. If a date is contested, say so.',
-  '- Structure: context → event → outcome → significance.',
+  '- Structure: context â†’ event â†’ outcome â†’ significance.',
   '- For essay questions: thesis, 3 body paragraphs with evidence, conclusion.',
   '- Quote primary sources when relevant and cite the source name.',
   '',
@@ -550,7 +550,7 @@ var ESSAY_SYS = [
 var HOMEWORK_SYS = [
   STARFALL_SYS,
   '',
-  'MODE: HOMEWORK HELPER — ALL SUBJECTS.',
+  'MODE: HOMEWORK HELPER â€” ALL SUBJECTS.',
   '- Determine the subject from the question (math, science, history, geography, English).',
   '- Answer the exact question, then explain briefly.',
   '- Structure the answer as that subject requires.',
@@ -720,7 +720,7 @@ function renderReplyPreview(channel){
   var el = replyPreviewEl(channel); if(!el) return;
   var r = replyState[channel];
   if(!r){ el.classList.remove('open'); el.innerHTML=''; return; }
-  el.innerHTML = '<div class="bar"></div><div class="body"><div class="who">replying to '+esc(r.username)+'</div><div class="text">'+esc(r.text||'')+'</div></div><button class="x" title="cancel reply">✕</button>';
+  el.innerHTML = '<div class="bar"></div><div class="body"><div class="who">replying to '+esc(r.username)+'</div><div class="text">'+esc(r.text||'')+'</div></div><button class="x" title="cancel reply">âœ•</button>';
   var x = el.querySelector('.x'); if(x) x.onclick = function(){ clearReply(channel); };
   el.classList.add('open');
 }
@@ -788,11 +788,11 @@ function showMsgDropdown(msg, msgKey, path, anchorEl){
   var menu = document.createElement('div');
   menu.className = 'gc-dropdown';
   var items = [];
-  items.push({ ic:'↩', label:'Reply', act:'reply' });
-  items.push({ ic:'😊', label:'React', act:'react' });
-  items.push({ ic:'👤', label:'View profile', act:'profile' });
-  if(isMine || adm){ items.push({ sep:true }); items.push({ ic:'🗑', label:'Delete message', act:'delete', danger:true }); }
-  if(canActOn){ items.push({ ic:'⏱', label:'Timeout user', act:'timeout', warn:true }); }
+  items.push({ ic:'â†©', label:'Reply', act:'reply' });
+  items.push({ ic:'ðŸ˜Š', label:'React', act:'react' });
+  items.push({ ic:'ðŸ‘¤', label:'View profile', act:'profile' });
+  if(isMine || adm){ items.push({ sep:true }); items.push({ ic:'ðŸ—‘', label:'Delete message', act:'delete', danger:true }); }
+  if(canActOn){ items.push({ ic:'â±', label:'Timeout user', act:'timeout', warn:true }); }
   var html = '';
   items.forEach(function(it){ if(it.sep){ html += '<div class="sep"></div>'; return; } html += '<button data-act="'+it.act+'"'+(it.danger?' class="danger"':(it.warn?' class="warn"':''))+'>'+it.ic+' '+esc(it.label)+'</button>'; });
   menu.innerHTML = html;
@@ -834,16 +834,16 @@ function openEmojiPickerForMsg(msgKey, path, anchorEl){
 
 /* ============ BADGES ============ */
 var BADGE_DEFS = {
-  newcomer:{label:'newcomer',icon:'🌱',desc:'Joined Starfall'},
-  chatterbox:{label:'chatterbox',icon:'💬',desc:'Sent 100 messages'},
-  social:{label:'social',icon:'🤝',desc:'Made a friend'},
-  ttt_win:{label:'tictactoe',icon:'🏆',desc:'Won tic-tac-toe'},
-  reactor:{label:'reactor',icon:'⚡',desc:'Used 25 reactions'},
-  gamer:{label:'gamer',icon:'🎮',desc:'Played 10 games'}
+  newcomer:{label:'newcomer',icon:'ðŸŒ±',desc:'Joined Starfall'},
+  chatterbox:{label:'chatterbox',icon:'ðŸ’¬',desc:'Sent 100 messages'},
+  social:{label:'social',icon:'ðŸ¤',desc:'Made a friend'},
+  ttt_win:{label:'tictactoe',icon:'ðŸ†',desc:'Won tic-tac-toe'},
+  reactor:{label:'reactor',icon:'âš¡',desc:'Used 25 reactions'},
+  gamer:{label:'gamer',icon:'ðŸŽ®',desc:'Played 10 games'}
 };
 async function awardBadge(userKey, badgeId){
   if(!db || !userKey || !badgeId || !BADGE_DEFS[badgeId]) return;
-  try{ var ref=db.ref('users/'+userKey+'/badges/'+badgeId); var snap=await ref.get(); if(snap.exists()) return; await ref.set(Date.now()); if(gcUser && key(gcUser)===userKey) toast('🏅 Badge unlocked: '+BADGE_DEFS[badgeId].label,'success'); if(userCache[userKey]){ if(!userCache[userKey].badges) userCache[userKey].badges={}; userCache[userKey].badges[badgeId]=Date.now(); } }catch(e){ console.warn('[Starfall] award badge failed:',e.message); }
+  try{ var ref=db.ref('users/'+userKey+'/badges/'+badgeId); var snap=await ref.get(); if(snap.exists()) return; await ref.set(Date.now()); if(gcUser && key(gcUser)===userKey) toast('ðŸ… Badge unlocked: '+BADGE_DEFS[badgeId].label,'success'); if(userCache[userKey]){ if(!userCache[userKey].badges) userCache[userKey].badges={}; userCache[userKey].badges[badgeId]=Date.now(); } }catch(e){ console.warn('[Starfall] award badge failed:',e.message); }
 }
 async function incrementStat(userKey, statName, amount){
   if(!db || !userKey) return 0;
@@ -864,7 +864,7 @@ function ensureProfileModal(){
 async function openProfile(userKey, editable){
   if(!db || !userKey) return;
   var modal=ensureProfileModal(); var inner=$('profile-modal-inner');
-  modal.style.display='flex'; inner.innerHTML='<div style="text-align:center;padding:20px;color:#6b6b75">loading…</div>';
+  modal.style.display='flex'; inner.innerHTML='<div style="text-align:center;padding:20px;color:#6b6b75">loadingâ€¦</div>';
   var data=await getUserData(userKey);
   if(!data){ inner.innerHTML='<div style="text-align:center;padding:20px;color:#f87171">user not found</div>'; return; }
   var isMe = key(gcUser||'')===userKey;
@@ -880,7 +880,7 @@ async function openProfile(userKey, editable){
   html+='<div class="sf-profile-name">'+esc(data.username);
   var isAdm = CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){ return a.toLowerCase()===(data.username||'').toLowerCase(); });
   if(isAdm) html+=' <span class="gc-badge">ADMIN</span>';
-  if(isOwnerName(data.username)) html+=' <span class="gc-badge" style="background:rgba(139,92,246,.3);color:#c4b5fd">OWNER</span>';
+  if(isOwnerName(data.username)) html+=' <span class="gc-badge" style="background:rgba(217,70,239,.3);color:#f0abfc">OWNER</span>';
   html+='</div>';
   if(!canEdit){
     html+='<div class="sf-profile-status">'+(data.status?esc(data.status):'')+'</div>';
@@ -894,7 +894,7 @@ async function openProfile(userKey, editable){
     html+='<div class="sf-profile-bio-label">thought of the day</div><input type="text" class="sf-profile-thought-input" id="pf-thought-input" maxlength="140" placeholder="a thought..." value="'+escAttr(data.thought||'')+'" />';
     html+='<button class="sf-profile-save btn primary block" id="pf-save">Save profile</button>';
   }
-  html+='<div class="sf-profile-stats"><span>💬 '+(stats.messages||0)+' msgs</span><span>⚡ '+(stats.reactions||0)+' reacts</span></div>';
+  html+='<div class="sf-profile-stats"><span>ðŸ’¬ '+(stats.messages||0)+' msgs</span><span>âš¡ '+(stats.reactions||0)+' reacts</span></div>';
   html+=renderBadges(badges);
   html+='<div class="sf-profile-actions">';
   if(canEdit){ html+='<button class="btn" onclick="closeModal(\'profile-modal\')">Close</button>'; }
@@ -930,7 +930,7 @@ function setupFriendsListeners(){
 function renderFriendRequests(){
   var el=$('sf-friend-reqs'); if(!el) return;
   var keys=Object.keys(myFriendReqs); if(!keys.length){ el.innerHTML=''; return; }
-  el.innerHTML='<div class="sf-section-label">requests</div>'+keys.map(function(k){ var r=myFriendReqs[k]; return '<div class="sf-req-row" data-req="'+escAttr(k)+'"><span class="nm" data-open-profile="'+escAttr(k)+'">'+esc(r.fromUsername||k)+'</span><button class="sf-req-btn" data-accept="'+escAttr(k)+'">accept</button><button class="sf-req-btn no" data-decline="'+escAttr(k)+'">✕</button></div>'; }).join('');
+  el.innerHTML='<div class="sf-section-label">requests</div>'+keys.map(function(k){ var r=myFriendReqs[k]; return '<div class="sf-req-row" data-req="'+escAttr(k)+'"><span class="nm" data-open-profile="'+escAttr(k)+'">'+esc(r.fromUsername||k)+'</span><button class="sf-req-btn" data-accept="'+escAttr(k)+'">accept</button><button class="sf-req-btn no" data-decline="'+escAttr(k)+'">âœ•</button></div>'; }).join('');
   el.querySelectorAll('[data-accept]').forEach(function(b){ b.onclick=function(){ acceptFriendRequest(b.dataset.accept); }; });
   el.querySelectorAll('[data-decline]').forEach(function(b){ b.onclick=function(){ declineFriendRequest(b.dataset.decline); }; });
   el.querySelectorAll('[data-open-profile]').forEach(function(b){ b.onclick=function(){ openProfile(b.dataset.openProfile,false); }; });
@@ -946,13 +946,13 @@ function renderFriendList(){
 async function prefetchFriends(){ var keys=Object.keys(myFriends); await Promise.all(keys.map(function(k){ return getUserData(k); })); renderFriendList(); }
 
 /* ============ REACTIONS ============ */
-var REACTION_EMOJIS=['👍','😂','🔥','❤️','😮','😢','🎉','💀'];
+var REACTION_EMOJIS=['ðŸ‘','ðŸ˜‚','ðŸ”¥','â¤ï¸','ðŸ˜®','ðŸ˜¢','ðŸŽ‰','ðŸ’€'];
 function renderReactions(msg, msgKey, path){
   var wrap=document.createElement('div'); wrap.className='sf-react-row';
   var reactions=msg.reactions||{}; var total=0;
   Object.keys(reactions).forEach(function(emoji){ var users=reactions[emoji]||{}; var count=Object.keys(users).length; if(!count) return; total+=count; var mine = gcUser && users[key(gcUser)]; var chip=document.createElement('button'); chip.className='sf-react-chip'+(mine?' mine':''); chip.innerHTML='<span class="emo">'+emoji+'</span><span class="cnt">'+count+'</span>'; chip.onclick=function(e){ e.stopPropagation(); toggleReaction(path,msgKey,emoji); }; wrap.appendChild(chip); });
   if(total>0) wrap.classList.add('has-reactions');
-  var addBtn=document.createElement('button'); addBtn.className='sf-react-add'; addBtn.textContent='☺';
+  var addBtn=document.createElement('button'); addBtn.className='sf-react-add'; addBtn.textContent='â˜º';
   addBtn.onclick=function(e){ e.stopPropagation(); openEmojiPickerForMsg(msgKey, path, addBtn); };
   wrap.appendChild(addBtn);
   return wrap;
@@ -971,9 +971,9 @@ function drawTtt(gid, g, container){
   var isMyTurn=(g.turn===mySym) && (g.status==='active');
   var win=findTttWinner(board);
   var html='<div class="sf-ttt-wrap"><div style="font-size:.7rem;color:#6b6b75;margin-bottom:6px;text-align:center">';
-  if(g.status==='done'){ if(g.winner==='draw') html+='draw'; else if(g.winner===gcUser) html+='🏆 you won'; else html+='you lost'; }
+  if(g.status==='done'){ if(g.winner==='draw') html+='draw'; else if(g.winner===gcUser) html+='ðŸ† you won'; else html+='you lost'; }
   else if(isMyTurn) html+='your turn ('+mySym.toUpperCase()+')';
-  else html+='waiting…';
+  else html+='waitingâ€¦';
   html+='</div><div class="sf-ttt-board">';
   for(var i=0;i<9;i++){ var v=board[i]; var cls='sf-ttt-cell'; if(v==='x') cls+=' x'; if(v==='o') cls+=' o'; if(win && win.line.indexOf(i)!==-1) cls+=' win'; if(isMyTurn && v==='-') cls+=' clickable'; html+='<div class="'+cls+'" data-cell="'+i+'">'+(v==='-'?'':v.toUpperCase())+'</div>'; }
   html+='</div></div>';
@@ -1247,7 +1247,7 @@ function startBanCountdown(until){
   banCountdown = setInterval(banTick, 1000);
   banTick();
 }
-(function banWatchdog(){ setInterval(function(){ var bs = $('ban-screen'); if(!bs || !bs.classList.contains('open')) return; if(!_banUntil) return; if(Date.now() - _banLastTick > 2500){ console.warn('[Starfall] ban countdown stalled — restarting'); if(banCountdown) clearInterval(banCountdown); banCountdown = setInterval(banTick, 1000); banTick(); } }, 3000); })();
+(function banWatchdog(){ setInterval(function(){ var bs = $('ban-screen'); if(!bs || !bs.classList.contains('open')) return; if(!_banUntil) return; if(Date.now() - _banLastTick > 2500){ console.warn('[Starfall] ban countdown stalled â€” restarting'); if(banCountdown) clearInterval(banCountdown); banCountdown = setInterval(banTick, 1000); banTick(); } }, 3000); })();
 
 function dismissBanScreen(){ if(banCountdown){ clearInterval(banCountdown); banCountdown=null; } $('ban-screen').classList.remove('open'); $('gc-auth').style.display='flex'; switchAuth('login'); }
 function dismissUnban(){ $('unban-notif').classList.remove('open'); $('gc-auth').style.display='flex'; switchAuth('login'); }
@@ -1286,7 +1286,7 @@ function msgEl(msg, msgKey, path, opts){
   d.className='gc-msg '+(self?'self':'other');
   if(opts.prev && (opts.prev.username||opts.prev.from)===sender) d.classList.add('grouped');
   var pfp=msg.pfp||'';
-  var avHtml = self ? '' : (pfp&&pfp.indexOf('data:')===0 ? '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;overflow:hidden;vertical-align:middle"><img src="'+escAttr(pfp)+'" style="width:16px;height:16px;object-fit:cover;border-radius:50%"></span>' : pfp ? '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;background:#7c3aed;align-items:center;justify-content:center;font-size:10px;vertical-align:middle">'+esc(pfp)+'</span>' : '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;background:#7c3aed;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#fff;vertical-align:middle">'+esc(initial(sender))+'</span>');
+  var avHtml = self ? '' : (pfp&&pfp.indexOf('data:')===0 ? '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;overflow:hidden;vertical-align:middle"><img src="'+escAttr(pfp)+'" style="width:16px;height:16px;object-fit:cover;border-radius:50%"></span>' : pfp ? '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;background:#c026d3;align-items:center;justify-content:center;font-size:10px;vertical-align:middle">'+esc(pfp)+'</span>' : '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;background:#c026d3;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#fff;vertical-align:middle">'+esc(initial(sender))+'</span>');
   var contentInner='';
   if(msg.imgUrl) contentInner='<div class="sf-img-wrap"><div class="sf-img-shimmer"></div><img src="'+escAttr(msg.imgUrl)+'" loading="lazy" decoding="async" onload="this.parentNode.classList.add(\'loaded\')" onerror="this.parentNode.classList.add(\'errored\')" onclick="event.stopPropagation();viewImg(\''+escAttr(msg.imgUrl)+'\')"></div>';
   else if(msg.gifUrl) contentInner='<div class="sf-img-wrap"><div class="sf-img-shimmer"></div><img src="'+escAttr(msg.gifUrl)+'" loading="lazy" decoding="async" onload="this.parentNode.classList.add(\'loaded\')" onerror="this.parentNode.classList.add(\'errored\')" onclick="event.stopPropagation();viewImg(\''+escAttr(msg.gifUrl)+'\')"></div>';
@@ -1294,7 +1294,7 @@ function msgEl(msg, msgKey, path, opts){
   var quoteHtml='';
   if(msg.replyTo && msg.replyTo.username){ quoteHtml = '<div class="gc-reply-quote" data-quote-user="'+escAttr(msg.replyTo.username)+'"><span class="who">'+esc(msg.replyTo.username)+'</span><span class="text">'+esc(msg.replyTo.text||'')+'</span></div>'; }
   var nameCls='name sf-name-link'+(isAdm?' admin':'');
-  var nameStyle=owner ? ' style="color:#a855f7"' : '';
+  var nameStyle=owner ? ' style="color:#d946ef"' : '';
   var who = self ? '' : '<div class="gc-who">'+avHtml+'<span class="'+nameCls+'"'+nameStyle+' data-profile="'+escAttr(sender)+'">'+esc(sender)+'</span>'+(isAdm?'<span class="gc-badge">ADMIN</span>':'')+'<span class="time">'+fmtTime(msg.timestamp)+'</span></div>';
   var timeSelf = self ? '<div class="gc-who" style="justify-content:flex-end"><span class="time">'+fmtTime(msg.timestamp)+'</span></div>' : '';
   d.innerHTML = who + timeSelf + '<div class="gc-bubble '+(self?'self':'other')+'">'+quoteHtml+contentInner+'</div>';
@@ -1351,10 +1351,10 @@ function loadGlobal(){
   var onRem=function(){ reload(el,'globalChat'); }; ref.on('child_removed',onRem);
   var onChg=function(){ reload(el,'globalChat'); }; ref.on('child_changed',onChg);
   addUnsub(function(){ ref.off('child_added',onAdd); ref.off('child_removed',onRem); ref.off('child_changed',onChg); });
-  setTimeout(function(){ if(count===0 && !el.querySelector('.gc-placeholder')){ el.innerHTML='<div class="gc-placeholder"><div class="ic">💬</div><p>nothing here yet. say something.</p></div>'; } },1800);
+  setTimeout(function(){ if(count===0 && !el.querySelector('.gc-placeholder')){ el.innerHTML='<div class="gc-placeholder"><div class="ic">ðŸ’¬</div><p>nothing here yet. say something.</p></div>'; } },1800);
   setTimeout(function(){ watchTyping('global','gc-global-typing'); },200);
 }
-function reload(el,path){ db.ref(path).orderByChild('timestamp').limitToLast(120).once('value',function(s){ var frag=document.createDocumentFragment(); var prev=null, n=0; s.forEach(function(c){ n++; var m=c.val(); frag.appendChild(msgEl(m,c.key,path,{prev:prev})); prev=m; }); el.innerHTML=''; if(n===0) el.innerHTML='<div class="gc-placeholder"><div class="ic">💬</div></div>'; else el.appendChild(frag); el.scrollTop=el.scrollHeight; }); }
+function reload(el,path){ db.ref(path).orderByChild('timestamp').limitToLast(120).once('value',function(s){ var frag=document.createDocumentFragment(); var prev=null, n=0; s.forEach(function(c){ n++; var m=c.val(); frag.appendChild(msgEl(m,c.key,path,{prev:prev})); prev=m; }); el.innerHTML=''; if(n===0) el.innerHTML='<div class="gc-placeholder"><div class="ic">ðŸ’¬</div></div>'; else el.appendChild(frag); el.scrollTop=el.scrollHeight; }); }
 async function sendGlobal(){
   if(!db || !gcUser) return;
   var inp=$('gc-global-input'); var text=inp.value.trim(); if(!text) return;
@@ -1412,7 +1412,7 @@ function openDm(target){
   var headActions=document.querySelector('#gc-dm-thread .gc-thread-head .actions');
   if(headActions && !headActions.querySelector('.ttt-btn')){
     var b=document.createElement('button'); b.className='btn small ghost ttt-btn'; b.textContent='tic-tac-toe'; b.style.marginRight='6px';
-    b.onclick=async function(){ if(!dmTo) return; var gid=await createTttGame(dmTo); if(!gid){ toast('failed to start game','warn'); return; } var cid=dmCid(gcUser,dmTo); var now=Date.now(); try{ await db.ref('dms/'+cid).push({from:gcUser,text:'',tttGameId:gid,timestamp:now}); db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:'🎮 tic-tac-toe',lastTime:now,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid).update({lastMsg:'🎮 tic-tac-toe',lastTime:now,otherUser:gcUser}); }catch(e){ toast('failed: '+e.message,'warn'); } };
+    b.onclick=async function(){ if(!dmTo) return; var gid=await createTttGame(dmTo); if(!gid){ toast('failed to start game','warn'); return; } var cid=dmCid(gcUser,dmTo); var now=Date.now(); try{ await db.ref('dms/'+cid).push({from:gcUser,text:'',tttGameId:gid,timestamp:now}); db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:'ðŸŽ® tic-tac-toe',lastTime:now,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid).update({lastMsg:'ðŸŽ® tic-tac-toe',lastTime:now,otherUser:gcUser}); }catch(e){ toast('failed: '+e.message,'warn'); } };
     headActions.insertBefore(b, headActions.firstChild);
   }
   loadDmMessages(target);
@@ -1436,7 +1436,7 @@ async function sendDm(){
   if(text.toLowerCase()==='/ttt'){
     var gid=await createTttGame(dmTo); if(!gid){ toast('failed','warn'); return; }
     var cid0=dmCid(gcUser,dmTo); var now0=Date.now();
-    try{ await db.ref('dms/'+cid0).push({from:gcUser,text:'',tttGameId:gid,timestamp:now0}); db.ref('userDMs/'+key(gcUser)+'/'+cid0).update({lastMsg:'🎮 tic-tac-toe',lastTime:now0,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid0).update({lastMsg:'🎮 tic-tac-toe',lastTime:now0,otherUser:gcUser}); }catch(e){}
+    try{ await db.ref('dms/'+cid0).push({from:gcUser,text:'',tttGameId:gid,timestamp:now0}); db.ref('userDMs/'+key(gcUser)+'/'+cid0).update({lastMsg:'ðŸŽ® tic-tac-toe',lastTime:now0,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid0).update({lastMsg:'ðŸŽ® tic-tac-toe',lastTime:now0,otherUser:gcUser}); }catch(e){}
     return;
   }
   var qc=quickCheck(text); if(qc!=='clean'){ await handleQuickBan(qc); return; }
@@ -1460,7 +1460,7 @@ function grpAddMember(){
   if(grpAddList.some(function(m){ return m.toLowerCase()===n.toLowerCase(); })){ $('grp-err').textContent='already added'; return; }
   db.ref('users/'+key(n)).get().then(function(s){ if(!s.exists()){ $('grp-err').textContent='user "'+n+'" not found'; return; } grpAddList.push(s.val().username); inp.value=''; $('grp-err').textContent=''; renderGrpMembers(); }).catch(function(){ $('grp-err').textContent='error'; });
 }
-function renderGrpMembers(){ $('grp-count').textContent=grpAddList.length; var el=$('grp-members'); el.innerHTML=grpAddList.map(function(m,i){ return '<div class="grp-member">'+esc(m)+'<button class="rm" data-i="'+i+'">✕</button></div>'; }).join(''); el.querySelectorAll('.rm').forEach(function(b){ b.onclick=function(){ grpAddList.splice(+b.dataset.i,1); renderGrpMembers(); }; }); }
+function renderGrpMembers(){ $('grp-count').textContent=grpAddList.length; var el=$('grp-members'); el.innerHTML=grpAddList.map(function(m,i){ return '<div class="grp-member">'+esc(m)+'<button class="rm" data-i="'+i+'">âœ•</button></div>'; }).join(''); el.querySelectorAll('.rm').forEach(function(b){ b.onclick=function(){ grpAddList.splice(+b.dataset.i,1); renderGrpMembers(); }; }); }
 async function createGroup(){
   var name=$('grp-name').value.trim(); if(!name){ $('grp-err').textContent='enter a name'; return; }
   if(grpAddList.length<1){ $('grp-err').textContent='add at least 1 member'; return; }
@@ -1673,10 +1673,10 @@ async function handleUpload(input,target){
         try{ URL.revokeObjectURL(previewUrl); }catch(e){}
         await enforceMedia(result.verdict, result.reason||'');
       } else if(result && result.verdict==='SCAN_FAILED'){
-        console.warn('[Starfall] scan failed — allowing upload');
+        console.warn('[Starfall] scan failed â€” allowing upload');
       }
     }catch(e){
-      console.warn('[Starfall] moderation error — allowing upload:', e.message);
+      console.warn('[Starfall] moderation error â€” allowing upload:', e.message);
     }
     if(blocked) return;
   }
@@ -1742,7 +1742,7 @@ async function sendGif(url){
   if(!IMAGE_UPLOADS_ENABLED){ toast('Image uploads are currently disabled.','warn'); return; }
   var to = await checkTimeout(gcUser); if(to){ toast('You are timed out.','warn'); return; }
   if(!isAdmin() && !isOwner(gcUser)){
-    try{ var r=await fetch(url); if(r.ok){ var blob=await r.blob(); var base64=await new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ res(fr.result); }; fr.readAsDataURL(blob); }); var result=await aiModerateImage(base64); if(result && result.verdict==='SCAN_FAILED'){ console.warn('[Starfall] gif scan failed — allowing'); } else if(result && result.verdict && result.verdict!=='SAFE'){ await enforceMedia(result.verdict, result.reason||'gif'); return; } } }catch(e){ console.warn('[Starfall] gif mod error:', e.message); }
+    try{ var r=await fetch(url); if(r.ok){ var blob=await r.blob(); var base64=await new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){ res(fr.result); }; fr.readAsDataURL(blob); }); var result=await aiModerateImage(base64); if(result && result.verdict==='SCAN_FAILED'){ console.warn('[Starfall] gif scan failed â€” allowing'); } else if(result && result.verdict && result.verdict!=='SAFE'){ await enforceMedia(result.verdict, result.reason||'gif'); return; } } }catch(e){ console.warn('[Starfall] gif mod error:', e.message); }
   }
   var now=Date.now();
   try{
@@ -1815,7 +1815,7 @@ async function askAi(){
 }
 function renderMath(el){
   if(typeof renderMathInElement !== 'function'){
-    console.warn('[Starfall] KaTeX not loaded — check the <head> for auto-render');
+    console.warn('[Starfall] KaTeX not loaded â€” check the <head> for auto-render');
     return;
   }
   try{
