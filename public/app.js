@@ -220,8 +220,8 @@ function showProxyStatus(message, visible){
 function initializeProxy(){
   if(!proxyInitPromise){
     proxyInitPromise=(async function(){
-      if(typeof window.$scramjetLoadController!=='function') throw new Error('Scramjet assets did not load. Restart Starfall with npm start and open http://127.0.0.1:8080.');
-      if(!window.BareMux || typeof window.BareMux.BareMuxConnection!=='function') throw new Error('BareMux assets did not load. Restart Starfall with npm start and refresh.');
+      if(typeof window.$scramjetLoadController!=='function') throw new Error('Scramjet assets did not load. Restart Starfall with npm start and open http://127.0.0.1:8082.');
+      if(!window.BareMux || typeof window.BareMux.BareMuxConnection!=='function') throw new Error('BareMux assets did not load. Restart Starfall with npm start and refresh http://127.0.0.1:8082.');
       if(typeof window.registerSW!=='function') throw new Error('The proxy service-worker setup script did not load.');
       var loaded=window.$scramjetLoadController();
       var ScramjetController=loaded.ScramjetController;
@@ -257,11 +257,11 @@ function resolveProxyAddress(raw){
     try {
       var candidate=new URL('https://'+value);
       if(!candidate.hostname.includes('.') || /\s/.test(value)){
-        return 'https://duckduckgo.com/?q='+encodeURIComponent(value);
+        return 'https://www.google.com/search?q='+encodeURIComponent(value);
       }
       url=candidate;
     } catch(e){
-      return 'https://duckduckgo.com/?q='+encodeURIComponent(value);
+      return 'https://www.google.com/search?q='+encodeURIComponent(value);
     }
   }
   if(url.protocol!=='http:' && url.protocol!=='https:') throw new Error('Only http:// and https:// web addresses are supported.');
@@ -343,6 +343,7 @@ function proxyBack(){ if(proxyFrame) proxyFrame.back(); }
 function proxyForward(){ if(proxyFrame) proxyFrame.forward(); }
 window.submitProxyAddress=submitProxyAddress;
 window.submitHomeProxyAddress=submitHomeProxyAddress;
+window.prepareProxy=initializeProxy;
 window.proxyHome=proxyHome;
 window.openAddGameShortcut=openAddGameShortcut;
 window.toggleAppRail=toggleAppRail;

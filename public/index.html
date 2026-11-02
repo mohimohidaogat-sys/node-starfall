@@ -963,6 +963,11 @@ body.pfs-active #pfs-exit{display:flex}
         credentials: 'same-origin'
       });
       if(!response.ok) throw new Error('Session setup failed (' + response.status + ').');
+      if(typeof window.prepareProxy === 'function'){
+        window.prepareProxy().catch(function(error){
+          console.warn('[Starfall] Proxy warm-up failed:', error);
+        });
+      }
       await new Promise(function(resolve){ setTimeout(resolve, Math.max(0, 650 - (performance.now() - startedAt))); });
       goTab('proxy',document.querySelector('.nav-link[data-tab="proxy"]'));
       app.classList.add('revealed');
