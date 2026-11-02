@@ -128,6 +128,7 @@ setTimeout(hideLoader,400); setTimeout(hideLoader,1500);
 
 /* ============ TAB CLOAK ============ */
 var CLOAKS = {
+  starfall:{name:'Starfall',icon:'/starfall-logo.svg'},
   docs:{name:'Google Docs',icon:'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico'},
   drive:{name:'My Drive - Google Drive',icon:'https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png'},
   sheets:{name:'Google Sheets',icon:'https://ssl.gstatic.com/docs/spreadsheets/favicon3.ico'},
@@ -145,7 +146,7 @@ var CLOAKS = {
   ixl:{name:'IXL | Math, Language Arts, Science',icon:'https://www.google.com/s2/favicons?domain=ixl.com&sz=64'},
   custom:{name:'Docs',icon:'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico'}
 };
-var _cloakedTitle='Google Docs', _cloakedIcon=CLOAKS.docs.icon, _currentCloakKey='docs', _cloakLock=null, _lastIconSet='';
+var _cloakedTitle='Starfall', _cloakedIcon=CLOAKS.starfall.icon, _currentCloakKey='starfall', _cloakLock=null, _lastIconSet='';
 function applyFaviconNow(){
   document.querySelectorAll('link[rel*="icon"]').forEach(function(l){ if(!l.hasAttribute('data-sf')) l.remove(); });
   if(_cloakedIcon === _lastIconSet) return;
@@ -185,14 +186,14 @@ function initCloak(){
   var sel=$('cloak-sel');
   if(saved==='custom'){ var custom='Docs'; try{ custom=localStorage.getItem('star_cloak_custom')||'Docs'; }catch(e){} setCloak('custom',custom); if(sel) sel.value='custom'; var cc=$('cloak-custom'); if(cc) cc.style.display='block'; var cl=$('cloak-label'); if(cl) cl.value=custom; }
   else if(saved && CLOAKS[saved]){ setCloak(saved); if(sel) sel.value=saved; }
-  else { setCloak('docs'); if(sel) sel.value='docs'; }
+  else { setCloak('starfall'); if(sel) sel.value='starfall'; }
   startCloakLock();
 }
 function applyCloak(){ var v=$('cloak-sel').value; if(v==='custom'){ $('cloak-custom').style.display='block'; var val=$('cloak-label').value||'Docs'; setCloak('custom',val); } else { $('cloak-custom').style.display='none'; setCloak(v); } }
 
 /* ============ GATE ============ */
 /* ============ TABS ============ */
-var currentTab='vault';
+var currentTab='proxy';
 function goTab(id,el){
   currentTab=id;
   if(id !== 'chat'){ clearReply('global'); clearReply('dm'); clearReply('group'); }
