@@ -574,8 +574,6 @@ window.proxyForward=proxyForward;
 window.reloadProxy=reloadProxy;
 renderProxyTabs();
 renderWebsiteShortcuts();
-function loadSpotify(el){ if(!el) return; var uri=el.dataset.uri, type=el.dataset.type||'playlist'; $$('.sp-chip').forEach(function(c){ c.classList.remove('active'); }); el.classList.add('active'); var f=$('spotify-frame'); if(f) f.src='https://open.spotify.com/embed/'+type+'/'+uri+'?utm_source=generator&theme=0'; }
-
 function proxyEnterFs(){
   $('app').classList.add('pfs-on');
   document.body.classList.add('pfs-active');
@@ -1213,8 +1211,30 @@ async function initChat(){
   var authEl=$('gc-auth'); if(authEl) authEl.style.display='flex';
   try{ var s=localStorage.getItem('star_session'); if(s){ var snap=await db.ref('users/'+key(s)).get(); if(snap.exists()){ var d=snap.val(); var banInfo=await checkBan(d.username); if(!banInfo) return gcLoginUser(d.username, d.pfp||null, null); } } }catch(e){ console.warn('[Starfall] session restore failed:',e.message); }
 }
-function switchAuth(m){ gcAuthMode=m; $('gct-login').classList.toggle('active',m==='login'); $('gct-signup').classList.toggle('active',m==='signup'); $('gc-pw2').style.display = m==='signup'?'block':'none'; $('gc-auth-btn').textContent = m==='login'?'Log In':'Create Account'; $('gc-err').textContent=''; }
-(function wireAuth(){ $('gct-login').addEventListener('click',function(){ switchAuth('login'); }); $('gct-signup').addEventListener('click',function(){ switchAuth('signup'); }); $('gc-auth-btn').addEventListener('click',function(){ submitAuth(); }); $('gc-pw').addEventListener('keydown',function(e){ if(e.key==='Enter') submitAuth(); }); $('gc-pw2').addEventListener('keydown',function(e){ if(e.key==='Enter') submitAuth(); }); })();
+function switchAuth(m){
+  gcAuthMode=m;
+  $('gct-login').classList.toggle('active',m==='login');
+  $('gct-signup').classList.toggle('active',m==='signup');
+  $('gc-pw2-wrap').style.display=m==='signup'?'flex':'none';
+  $('gc-auth-btn').textContent=m==='login'?'Sign in':'Create account';
+  $('gc-auth-title').textContent=m==='login'?'Welcome back':'Create your account';
+  $('gc-auth-subtitle').textContent=m==='login'?'Sign in to continue':'Create an account to join Starfall Chat';
+  $('gc-forgot-row').style.display=m==='login'?'flex':'none';
+  $('gc-auth-footer-text').textContent=m==='login'?"Don't have an account?":'Already have an account?';
+  $('gc-auth-mode-link').textContent=m==='login'?'Sign up':'Log in';
+  $('gc-err').textContent='';
+}
+function showPasswordResetHelp(){
+  toast('Password reset is not available yet. Contact a Starfall Chat admin for help.','warn');
+}
+(function wireAuth(){
+  $('gct-login').addEventListener('click',function(){ switchAuth('login'); });
+  $('gct-signup').addEventListener('click',function(){ switchAuth('signup'); });
+  $('gc-auth-mode-link').addEventListener('click',function(){ switchAuth(gcAuthMode==='login'?'signup':'login'); });
+  $('gc-auth-btn').addEventListener('click',function(){ submitAuth(); });
+  $('gc-pw').addEventListener('keydown',function(e){ if(e.key==='Enter') submitAuth(); });
+  $('gc-pw2').addEventListener('keydown',function(e){ if(e.key==='Enter') submitAuth(); });
+})();
 async function submitAuth(){
   var un=$('gc-un').value.trim(), pw=$('gc-pw').value, pw2=$('gc-pw2').value;
   $('gc-err').textContent='';
@@ -1242,7 +1262,7 @@ async function submitAuth(){
       if(!tosOk){ showTos(d.username, d.pfp||null); return; }
       await gcLoginUser(d.username, d.pfp||null, pw);
     }
-  }catch(e){ var em=String(e.message||'Something went wrong.'); if(em.toLowerCase().indexOf('permission')!==-1) em='Database permission denied.'; $('gc-err').textContent=em; } finally { btn.disabled=false; btn.textContent = gcAuthMode==='login'?'Log In':'Create Account'; }
+  }catch(e){ var em=String(e.message||'Something went wrong.'); if(em.toLowerCase().indexOf('permission')!==-1) em='Database permission denied.'; $('gc-err').textContent=em; } finally { btn.disabled=false; btn.textContent = gcAuthMode==='login'?'Sign in':'Create account'; }
 }
 var tosPending=null;
 function showTos(username,pfp){ tosPending={username:username,pfp:pfp}; if(currentTab==='chat') setAppRoute('login'); $('gc-auth').style.display='none'; $('tos-modal').classList.add('open'); var body=$('tos-body'); body.scrollTop=0; $('tos-accept').style.opacity='.3'; $('tos-accept').style.pointerEvents='none'; $('tos-hint').textContent='Scroll to the end to enable the button.'; body.onscroll=function(){ checkTosScroll(body); }; checkTosScroll(body); }
