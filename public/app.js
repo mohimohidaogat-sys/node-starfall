@@ -209,7 +209,10 @@ var proxyController=null;
 var proxyConnection=null;
 var proxyFrame=null;
 var proxyInitPromise=null;
-var proxyRequestId=0;
+var proxyTabs=[{id:1,title:'Home',url:'',isHome:true,frame:null,requestId:0,statusMessage:'',loading:false}];
+var activeProxyTabId=1;
+var nextProxyTabId=2;
+var WEBSITE_SHORTCUTS_KEY='starfall_website_shortcuts';
 
 function showProxyStatus(message, visible){
   var status=$('proxy-status');
@@ -268,37 +271,142 @@ function resolveProxyAddress(raw){
   if(url.username || url.password) throw new Error('Web addresses cannot include a username or password.');
   return url.href;
 }
-async function openProxy(value){
-  var requestId=++proxyRequestId;
-  var home=$('proxy-home'), wrap=$('proxy-wrap');
+function getActiveProxyTab(){
+  return proxyTabs.find(function(tab){ return tab.id===activeProxyTabId; })||proxyTabs[0];
+}
+function renderProxyTabs(){
+  var tabs=$('browser-tabs');
+  if(!tabs) return;
+  var addButton=tabs.querySelector('.browser-tab-add');
+  tabs.querySelectorAll('.browser-tab-item').forEach(function(item){ item.remove(); });
+  proxyTabs.forEach(function(tab){
+    var item=document.createElement('div');
+    item.className='browser-tab-item'+(tab.id===activeProxyTabId?' active':'');
+    var select=document.createElement('button');
+    select.className='browser-tab';
+    select.type='button';
+    select.setAttribute('role','tab');
+    select.setAttribute('aria-selected',tab.id===activeProxyTabId?'true':'false');
+    select.title=tab.title;
+    select.setAttribute('aria-label',tab.title);
+    select.innerHTML='<i data-lucide="'+(tab.isHome?'house':'globe-2')+'"></i><span></span>';
+    select.querySelector('span').textContent=tab.title;
+    select.addEventListener('click',function(){ activateProxyTab(tab); });
+    var close=document.createElement('button');
+    close.className='browser-tab-close';
+    close.type='button';
+    close.title='Close '+tab.title;
+    close.setAttribute('aria-label','Close '+tab.title+' tab');
+    close.innerHTML='<i data-lucide="x"></i>';
+    close.addEventListener('click',function(event){ event.stopPropagation(); closeProxyTab(tab.id); });
+    item.append(select,close);
+    tabs.insertBefore(item,addButton);
+  });
+  if(window.lucide && typeof window.lucide.createIcons==='function'){
+    window.lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}});
+  }
+}
+function activateProxyTab(tab,focusHome){
+  if(!tab) return;
+  activeProxyTabId=tab.id;
+  proxyFrame=tab.frame;
+  renderProxyTabs();
+  var home=$('proxy-home'),wrap=$('proxy-wrap');
+  var address=$('proxy-address'),homeAddress=$('proxy-home-address');
+  if(address) address.value=tab.isHome?'':tab.url;
+  if(homeAddress) homeAddress.value=tab.isHome?'':tab.url;
+  if(tab.isHome){
+    if(home) home.style.display='';
+    if(wrap) wrap.classList.remove('is-open');
+    showProxyStatus('',false);
+    if(focusHome && homeAddress) homeAddress.focus({preventScroll:true});
+    return;
+  }
   if(home) home.style.display='none';
   if(wrap) wrap.classList.add('is-open');
-  showProxyStatus('Starting Starfall Proxyâ€¦',true);
+  proxyTabs.forEach(function(item){
+    if(item.frame) item.frame.frame.style.display=item.id===tab.id?'block':'none';
+  });
+  showProxyStatus(tab.statusMessage,Boolean(tab.statusMessage));
+}
+function createProxyTab(){
+  var tab={id:nextProxyTabId++,title:'New Tab',url:'',isHome:true,frame:null,requestId:0,statusMessage:'',loading:false};
+  proxyTabs.push(tab);
+  activateProxyTab(tab,true);
+}
+function closeProxyTab(id){
+  var index=proxyTabs.findIndex(function(tab){ return tab.id===id; });
+  if(index<0) return;
+  var tab=proxyTabs[index];
+  if(tab.frame && tab.frame.frame.parentNode) tab.frame.frame.remove();
+  proxyTabs.splice(index,1);
+  if(!proxyTabs.length){
+    var homeTab={id:nextProxyTabId++,title:'Home',url:'',isHome:true,frame:null,requestId:0,statusMessage:'',loading:false};
+    proxyTabs.push(homeTab);
+  }
+  if(activeProxyTabId===id){
+    activateProxyTab(proxyTabs[Math.max(0,index-1)]);
+  }else{
+    renderProxyTabs();
+  }
+}
+function browserTitleForUrl(url){
+  try { return new URL(url).hostname.replace(/^www\./i,'')||'Website'; }
+  catch { return 'Website'; }
+}
+async function openProxy(value){
+  var url,tab=getActiveProxyTab();
   try {
-    var url=resolveProxyAddress(value);
+    url=resolveProxyAddress(value);
+  } catch(error){
+    toast(error instanceof Error?error.message:String(error),'warn');
+    return;
+  }
+  tab.requestId++;
+  var requestId=tab.requestId;
+  tab.isHome=false;
+  tab.url=url;
+  tab.title=browserTitleForUrl(url);
+  tab.loading=true;
+  tab.statusMessage='Starting Starfall Proxy...';
+  activateProxyTab(tab);
+  showProxyStatus(tab.statusMessage,true);
+  try {
     await initializeProxy();
-    if(requestId!==proxyRequestId) return;
-    if(!proxyFrame){
-      proxyFrame=proxyController.createFrame();
-      proxyFrame.frame.id='proxy-frame';
-      proxyFrame.frame.setAttribute('allow','autoplay; fullscreen; clipboard-read; clipboard-write');
-      proxyFrame.frame.addEventListener('load',function(){ showProxyStatus('',false); });
-      proxyFrame.addEventListener('urlchange',function(event){
-        $('proxy-address').value=event.url;
-        var homeAddress=$('proxy-home-address');
-        if(homeAddress) homeAddress.value=event.url;
+    if(tab.requestId!==requestId) return;
+    if(!tab.frame){
+      tab.frame=proxyController.createFrame();
+      tab.frame.frame.id='proxy-frame-'+tab.id;
+      tab.frame.frame.classList.add('proxy-tab-frame');
+      tab.frame.frame.setAttribute('allow','autoplay; fullscreen; clipboard-read; clipboard-write');
+      tab.frame.frame.addEventListener('load',function(){
+        tab.loading=false;
+        tab.statusMessage='';
+        if(tab.id===activeProxyTabId) showProxyStatus('',false);
       });
-      $('proxy-wrap').appendChild(proxyFrame.frame);
+      tab.frame.addEventListener('urlchange',function(event){
+        tab.url=event.url;
+        tab.title=browserTitleForUrl(event.url);
+        if(tab.id===activeProxyTabId){
+          $('proxy-address').value=event.url;
+          var homeAddress=$('proxy-home-address');
+          if(homeAddress) homeAddress.value=event.url;
+        }
+        renderProxyTabs();
+      });
+      $('proxy-wrap').appendChild(tab.frame.frame);
     }
-    $('proxy-address').value=url;
-    var homeAddress=$('proxy-home-address');
-    if(homeAddress) homeAddress.value=url;
-    proxyFrame.go(url);
-    showProxyStatus('Loading '+url+'â€¦',true);
+    tab.frame.frame.style.display=tab.id===activeProxyTabId?'block':'none';
+    proxyFrame=tab.id===activeProxyTabId?tab.frame:proxyFrame;
+    tab.frame.go(url);
+    tab.statusMessage='Loading '+url+'...';
+    if(tab.id===activeProxyTabId) showProxyStatus(tab.statusMessage,true);
   } catch(error){
     console.error('[Starfall] Could not start proxy:',error);
     var message=error instanceof Error?error.message:String(error);
-    showProxyStatus('Could not start the proxy: '+message,true);
+    tab.loading=false;
+    tab.statusMessage='Could not start the proxy: '+message;
+    if(tab.id===activeProxyTabId) showProxyStatus(tab.statusMessage,true);
   }
 }
 function submitProxyAddress(event){
@@ -312,31 +420,134 @@ function submitHomeProxyAddress(event){
   if(input) openProxy(input.value);
 }
 function proxyHome(){
-  var home=$('proxy-home'), wrap=$('proxy-wrap');
-  if(home) home.style.display='';
-  if(wrap) wrap.classList.remove('is-open');
-  var address=$('proxy-address'), homeAddress=$('proxy-home-address');
-  if(address) address.value='';
-  if(homeAddress) homeAddress.value='';
+  var tab=getActiveProxyTab();
+  tab.isHome=true;
+  tab.url='';
+  tab.title='Home';
+  tab.statusMessage='';
+  tab.loading=false;
+  activateProxyTab(tab);
 }
-function openAddGameShortcut(){
-  goTab('vault',document.querySelector('.nav-link[data-tab="vault"]'));
-  openAddGameModal();
+function openAddWebsiteShortcut(){
+  var name=$('shortcut-name'),url=$('shortcut-url'),error=$('shortcut-error');
+  if(name) name.value='';
+  if(url) url.value='';
+  if(error) error.textContent='';
+  openModal('modal-add-shortcut');
+  if(name) name.focus({preventScroll:true});
+}
+function saveWebsiteShortcut(event){
+  if(event) event.preventDefault();
+  var nameInput=$('shortcut-name'),urlInput=$('shortcut-url'),error=$('shortcut-error');
+  var name=nameInput?nameInput.value.trim():'',rawUrl=urlInput?urlInput.value.trim():'';
+  if(!name||!rawUrl){
+    if(error) error.textContent='Enter both a name and a website address.';
+    return;
+  }
+  var url;
+  try{
+    url=new URL(rawUrl);
+    if(!['http:','https:'].includes(url.protocol)||url.username||url.password) throw new Error('Use a valid http or https website address.');
+  }catch(e){
+    if(error) error.textContent=e instanceof Error?e.message:'Enter a valid website address.';
+    return;
+  }
+  var shortcuts=[];
+  try{
+    shortcuts=JSON.parse(localStorage.getItem(WEBSITE_SHORTCUTS_KEY)||'[]');
+    if(!Array.isArray(shortcuts)) throw new Error('Saved shortcuts are invalid.');
+  }catch(e){
+    console.error('[Starfall] Could not read website shortcuts:',e);
+    if(error) error.textContent='Could not read saved shortcuts. Please refresh and try again.';
+    return;
+  }
+  if(shortcuts.some(function(shortcut){ return shortcut.url===url.href; })){
+    if(error) error.textContent='That website shortcut already exists.';
+    return;
+  }
+  shortcuts.push({name:name,url:url.href});
+  try{
+    localStorage.setItem(WEBSITE_SHORTCUTS_KEY,JSON.stringify(shortcuts));
+  }catch(e){
+    console.error('[Starfall] Could not save website shortcut:',e);
+    if(error) error.textContent='Could not save this shortcut in browser storage.';
+    return;
+  }
+  renderWebsiteShortcuts();
+  closeModal('modal-add-shortcut');
+}
+function renderWebsiteShortcuts(){
+  var container=$('custom-shortcuts');
+  if(!container) return;
+  var shortcuts=[];
+  try{
+    shortcuts=JSON.parse(localStorage.getItem(WEBSITE_SHORTCUTS_KEY)||'[]');
+    if(!Array.isArray(shortcuts)) throw new Error('Saved shortcuts are invalid.');
+  }catch(e){
+    console.error('[Starfall] Could not load website shortcuts:',e);
+    toast('Could not load saved website shortcuts.','warn');
+    return;
+  }
+  container.replaceChildren();
+  shortcuts.forEach(function(shortcut,index){
+    if(!shortcut||typeof shortcut.name!=='string'||typeof shortcut.url!=='string') return;
+    var wrap=document.createElement('div');
+    wrap.className='custom-shortcut-wrap';
+    var button=document.createElement('button');
+    button.className='proxy-shortcut';
+    button.type='button';
+    button.title='Open '+shortcut.name;
+    button.innerHTML='<span class="proxy-shortcut-icon"><i data-lucide="globe-2"></i></span><span></span>';
+    button.querySelector('span:last-child').textContent=shortcut.name;
+    button.addEventListener('click',function(){ openProxy(shortcut.url); });
+    var remove=document.createElement('button');
+    remove.className='custom-shortcut-remove';
+    remove.type='button';
+    remove.title='Remove '+shortcut.name;
+    remove.setAttribute('aria-label','Remove '+shortcut.name+' shortcut');
+    remove.innerHTML='<i data-lucide="x"></i>';
+    remove.addEventListener('click',function(){ removeWebsiteShortcut(index); });
+    wrap.append(button,remove);
+    container.appendChild(wrap);
+  });
+  if(window.lucide&&typeof window.lucide.createIcons==='function'){
+    window.lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}});
+  }
+}
+function removeWebsiteShortcut(index){
+  var shortcuts;
+  try{
+    shortcuts=JSON.parse(localStorage.getItem(WEBSITE_SHORTCUTS_KEY)||'[]');
+    if(!Array.isArray(shortcuts)||index<0||index>=shortcuts.length) throw new Error('Saved shortcut index is invalid.');
+    shortcuts.splice(index,1);
+    localStorage.setItem(WEBSITE_SHORTCUTS_KEY,JSON.stringify(shortcuts));
+  }catch(e){
+    console.error('[Starfall] Could not remove website shortcut:',e);
+    toast('Could not remove this website shortcut.','warn');
+    return;
+  }
+  renderWebsiteShortcuts();
+}
+function openAppSwitcher(){
+  openModal('modal-app-switcher');
+  if(window.lucide&&typeof window.lucide.createIcons==='function'){
+    window.lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}});
+  }
 }
 function toggleAppRail(){
-  var rail=document.querySelector('.sidebar');
-  if(rail) rail.classList.toggle('expanded');
+  openAppSwitcher();
 }
 function loadProxyTab(){
   var input=$('proxy-address');
   if(input) input.focus({preventScroll:true});
 }
 function reloadProxy(){
-  if(proxyFrame) proxyFrame.reload();
-  else {
+  var tab=getActiveProxyTab();
+  if(tab.frame) tab.frame.reload();
+  else if(tab.url) openProxy(tab.url);
+  else{
     var input=$('proxy-address');
-    if(input && input.value.trim()) openProxy(input.value);
-    else showProxyStatus('Enter a search or web address to start browsing.',true);
+    if(input) input.focus({preventScroll:true});
   }
 }
 function proxyBack(){ if(proxyFrame) proxyFrame.back(); }
@@ -345,11 +556,18 @@ window.submitProxyAddress=submitProxyAddress;
 window.submitHomeProxyAddress=submitHomeProxyAddress;
 window.prepareProxy=initializeProxy;
 window.proxyHome=proxyHome;
-window.openAddGameShortcut=openAddGameShortcut;
+window.createProxyTab=createProxyTab;
+window.closeProxyTab=closeProxyTab;
+window.openAddWebsiteShortcut=openAddWebsiteShortcut;
+window.saveWebsiteShortcut=saveWebsiteShortcut;
+window.renderWebsiteShortcuts=renderWebsiteShortcuts;
+window.openAppSwitcher=openAppSwitcher;
 window.toggleAppRail=toggleAppRail;
 window.proxyBack=proxyBack;
 window.proxyForward=proxyForward;
-window.reloadProxy = reloadProxy;
+window.reloadProxy=reloadProxy;
+renderProxyTabs();
+renderWebsiteShortcuts();
 function loadSpotify(el){ if(!el) return; var uri=el.dataset.uri, type=el.dataset.type||'playlist'; $$('.sp-chip').forEach(function(c){ c.classList.remove('active'); }); el.classList.add('active'); var f=$('spotify-frame'); if(f) f.src='https://open.spotify.com/embed/'+type+'/'+uri+'?utm_source=generator&theme=0'; }
 
 function proxyEnterFs(){

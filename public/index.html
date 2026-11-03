@@ -83,29 +83,22 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 #app{display:flex;height:100vh;width:100%;opacity:0;transition:opacity .4s var(--ease);background:transparent}
 #app.revealed{opacity:1}
 
-.sidebar{width:64px;flex-shrink:0;background:rgba(12,2,20,.94);backdrop-filter:blur(14px);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:flex-start;padding:14px 12px;gap:4px;position:relative;z-index:30;overflow:hidden;transition:width .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease}
-.sidebar:hover{width:216px;box-shadow:10px 0 44px rgba(0,0,0,.6)}
-.sidebar.expanded{width:216px;box-shadow:10px 0 44px rgba(0,0,0,.6)}
+.sidebar{width:52px;flex-shrink:0;background:rgba(12,2,20,.94);backdrop-filter:blur(14px);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:12px 6px;gap:4px;position:relative;z-index:30;overflow:visible}
 .sidebar .logo{width:40px;height:40px;border-radius:8px;background:transparent;display:flex;align-items:flex-start;justify-content:flex-start;margin:0 0 14px;flex-shrink:0;overflow:hidden}
 .sidebar .logo img{width:40px;height:40px;object-fit:cover;object-position:top center;flex-shrink:0;border-radius:8px;display:block}
-.nav-link{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--text-3);cursor:pointer;position:relative;border:1px solid transparent;transition:color .15s,background .15s,width .3s cubic-bezier(.22,1,.36,1),padding .3s cubic-bezier(.22,1,.36,1);user-select:none;flex-shrink:0}
+.nav-link{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--text-3);cursor:pointer;position:relative;border:1px solid transparent;transition:color .15s,background .15s,border-color .15s;user-select:none;flex-shrink:0}
 .nav-link .ic{width:20px;height:20px;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
 .nav-link .ic svg{width:18px;height:18px;display:block;stroke-width:2}
 .nav-link > span:not(.ic){display:none}
 .nav-link:hover{color:var(--text);background:var(--surface-2)}
 .nav-link.active{color:#fff;background:var(--violet-soft);border-color:rgba(217,70,239,.28)}
-.nav-link.active::before{content:'';position:absolute;left:-11px;top:50%;transform:translateY(-50%);width:3px;height:16px;background:var(--violet);border-radius:0 2px 2px 0}
-.sidebar:hover .nav-link{width:192px;justify-content:flex-start;padding-left:10px;gap:12px}
-.sidebar.expanded .nav-link{width:192px;justify-content:flex-start;padding-left:10px;gap:12px}
-.sidebar:hover .nav-link > span:not(.ic){display:inline-block;white-space:nowrap;font-size:.86rem;font-weight:600;opacity:0;animation:navLabelIn .28s ease .06s forwards}
-.sidebar.expanded .nav-link > span:not(.ic){display:inline-block;white-space:nowrap;font-size:.86rem;font-weight:600;opacity:1}
-@keyframes navLabelIn{to{opacity:1}}
+.nav-link.active::before{content:'';position:absolute;left:-7px;top:50%;transform:translateY(-50%);width:3px;height:16px;background:var(--violet);border-radius:0 2px 2px 0}
+.nav-link::after,.panic-btn::after{content:attr(data-label);position:absolute;left:calc(100% + 10px);top:50%;z-index:60;transform:translate(-4px,-50%);padding:6px 9px;border:1px solid rgba(217,70,239,.24);border-radius:8px;background:rgba(19,3,28,.97);box-shadow:0 8px 24px rgba(0,0,0,.35);color:#f3d9f7;font:600 .72rem var(--font-ui);white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s ease,transform .14s ease,visibility .14s}
+.nav-link:hover::after,.nav-link:focus-visible::after,.panic-btn:hover::after,.panic-btn:focus-visible::after{opacity:1;visibility:visible;transform:translate(0,-50%)}
 .sidebar .spacer{flex:1}
-.panic-btn{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.22);color:#fca5a5;font-family:var(--font-ui);cursor:pointer;transition:background .15s,border-color .15s,color .15s,width .3s cubic-bezier(.22,1,.36,1),padding .3s cubic-bezier(.22,1,.36,1);padding:0;line-height:1;flex-shrink:0}
+.panic-btn{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.22);color:#fca5a5;font-family:var(--font-ui);cursor:pointer;transition:background .15s,border-color .15s,color .15s;position:relative;padding:0;line-height:1;flex-shrink:0}
 .panic-btn:hover{background:var(--red);color:#000;border-color:var(--red)}
 .panic-btn svg{width:18px;height:18px;display:block;stroke-width:2}
-.sidebar:hover .panic-btn{width:192px;justify-content:flex-start;padding-left:10px;gap:12px}
-.sidebar.expanded .panic-btn{width:192px;justify-content:flex-start;padding-left:10px;gap:12px}
 
 .main{flex:1;overflow-y:auto;padding:28px 32px;position:relative}
 .main::-webkit-scrollbar{width:8px}
@@ -187,12 +180,16 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 
 #chat.tab.active,#proxy.tab.active,#spotify.tab.active,#movies.tab.active{display:flex !important;flex-direction:column;flex:1 1 auto;min-height:0;width:100%;margin:0;padding:0}
 .proxy-browser{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;background:#0b0013}
-.browser-tabs{height:36px;flex-shrink:0;display:flex;align-items:flex-end;gap:4px;padding:4px 10px 0;background:#100018;border-bottom:1px solid rgba(217,70,239,.12)}
-.browser-tab{height:29px;min-width:154px;max-width:230px;padding:0 12px;display:flex;align-items:center;gap:9px;border:1px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:#a6a7ab;font:500 .72rem var(--font-ui);cursor:pointer}
-.browser-tab.active{background:#d946ef;border-color:rgba(217,70,239,.3);border-bottom-color:#d946ef;color:#16001d}
-.browser-tab svg{width:13px;height:13px;color:#c8c9cd}
-.browser-tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
-.browser-tab-close{opacity:.55;font-size:1rem}
+.browser-tabs{height:38px;flex-shrink:0;display:flex;align-items:flex-end;gap:5px;padding:4px 10px 0;background:#100018;border-bottom:1px solid rgba(217,70,239,.12);overflow-x:auto;overflow-y:hidden}
+.browser-tab-item{height:30px;min-width:116px;max-width:210px;display:flex;align-items:center;gap:2px;padding:0 5px 0 10px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;background:rgba(255,255,255,.025);color:#b9aebe;transition:background .16s,border-color .16s,color .16s}
+.browser-tab-item:hover{background:rgba(217,70,239,.09);color:#fff}
+.browser-tab-item.active{background:linear-gradient(135deg,#e879f9,#d946ef);border-color:rgba(255,255,255,.22);color:#210829;box-shadow:0 -3px 14px rgba(217,70,239,.12)}
+.browser-tab{height:100%;min-width:0;flex:1;padding:0;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:inherit;font:600 .72rem var(--font-ui);cursor:pointer;text-align:left}
+.browser-tab svg{width:14px;height:14px;flex-shrink:0;color:currentColor}
+.browser-tab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.browser-tab-close{width:22px;height:22px;display:grid;place-items:center;flex-shrink:0;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;opacity:.62;cursor:pointer;transition:background .14s,opacity .14s}
+.browser-tab-close:hover{opacity:1;background:rgba(255,255,255,.2)}
+.browser-tab-close svg{width:12px;height:12px}
 .browser-tab-add,.browser-action{width:30px;height:28px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:#b6b7ba;cursor:pointer}
 .browser-tab-add:hover,.browser-action:hover{background:rgba(255,255,255,.08);color:#fff}
 .browser-tab-add svg,.browser-action svg{width:15px;height:15px}
@@ -211,7 +208,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .browser-now-playing:hover{color:#fff}
 .browser-now-playing svg{width:13px;height:13px;color:#909299}
 .proxy-home{position:relative;flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:clamp(82px,17vh,148px) 28px 30px;background:linear-gradient(180deg,rgba(15,0,27,.24),rgba(8,0,15,.52));}
-.proxy-home::before{content:"";position:fixed;inset:78px 0 0 64px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,0,31,.38),rgba(8,0,15,.55)),url('/starfall-proxy-background.jpg') center / cover no-repeat;opacity:.88}
+.proxy-home::before{content:"";position:fixed;inset:78px 0 0 52px;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,0,31,.38),rgba(8,0,15,.55)),url('/starfall-proxy-background.jpg') center / cover no-repeat;opacity:.88}
 .proxy-home>*{position:relative;z-index:1}
 .proxy-home-brand{margin:0;text-align:center;color:#f5b5ff;font-size:clamp(3.2rem,7.6vw,5.6rem);font-weight:750;line-height:.98;letter-spacing:-.055em;text-shadow:0 3px 30px rgba(217,70,239,.42)}
 .proxy-home-sub{min-height:22px;margin:8px 0 10px;color:#edc8f2;text-align:center;font-size:.8rem;text-shadow:0 2px 8px rgba(0,0,0,.9)}
@@ -224,6 +221,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .proxy-home-input::placeholder{color:#b4b5ba}
 .proxy-shortcuts{display:flex;justify-content:center;align-items:flex-start;gap:clamp(12px,2.1vw,28px);flex-wrap:wrap;margin-bottom:26px}
 .proxy-shortcut{width:57px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;border:0;background:transparent;color:#dedee2;font:400 .68rem var(--font-ui);cursor:pointer}
+.custom-shortcut-wrap{position:relative;width:57px;display:flex;justify-content:center}
+.custom-shortcut-wrap .proxy-shortcut{width:57px}
+.custom-shortcut-remove{position:absolute;top:-5px;right:2px;width:18px;height:18px;display:grid;place-items:center;padding:0;border:1px solid rgba(217,70,239,.28);border-radius:50%;background:#210b2b;color:#f3d9f7;opacity:0;cursor:pointer;transition:opacity .14s}
+.custom-shortcut-wrap:hover .custom-shortcut-remove,.custom-shortcut-remove:focus-visible{opacity:1}
+.custom-shortcut-remove svg{width:11px;height:11px}
+.proxy-shortcut-add .proxy-shortcut-icon{border-style:dashed}
 .proxy-shortcut-icon{width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(217,70,239,.14);border-radius:50%;background:rgba(20,0,31,.82);color:#f0c2fa;transition:background .18s,border-color .18s,transform .18s}
 .proxy-shortcut-icon svg{width:19px;height:19px}
 .proxy-shortcut:hover .proxy-shortcut-icon{transform:translateY(-2px);background:rgba(57,0,75,.93);border-color:rgba(217,70,239,.36)}
@@ -237,6 +240,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .proxy-feature-card span{display:block;color:#a2a3a9;font-size:.68rem}
 .proxy-wrap{display:none;flex:1;position:relative;overflow:hidden;background:#0a0a0a}
 .proxy-wrap.is-open{display:block}
+.proxy-tab-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .proxy-nav{display:flex;align-items:center;gap:6px;flex:1;min-width:220px}
 .proxy-status{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:24px;color:var(--text-3);font-size:.9rem;text-align:center;background:#0a0a0a}
 #proxy-frame,#movies-frame{position:absolute;inset:0;width:100%;height:100%;border:none;background:#fff}
@@ -439,6 +443,14 @@ body.pfs-active #pfs-exit{display:flex}
 .modal{background:rgba(14,14,16,.95);backdrop-filter:blur(20px);border:1px solid var(--border-strong);border-radius:12px;padding:22px;width:100%;max-width:360px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.7)}
 .modal h3{margin:0 0 14px;font-size:1rem;font-weight:600}
 .modal h3 .gold{color:var(--gold)}
+.shortcut-modal-copy{margin:-7px 0 18px;color:var(--text-3);font-size:.78rem}
+.shortcut-modal label{display:block;margin:11px 0 5px;color:var(--text-2);font-size:.72rem;font-weight:650}
+.shortcut-modal .inp{width:100%;margin-bottom:5px}
+.shortcut-error{min-height:17px;margin:2px 0 8px;color:#fca5a5;font-size:.72rem}
+.app-switcher-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.app-switcher-grid button{display:flex;align-items:center;gap:9px;padding:11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-2);font:600 .78rem var(--font-ui);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.app-switcher-grid button:hover{border-color:var(--border-strong);background:var(--violet-soft);color:#fff}
+.app-switcher-grid svg{width:17px;height:17px;color:var(--violet-bright)}
 .modal .ban-opts{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
 .ban-opt{background:var(--surface);border:1px solid var(--border);color:var(--text-2);padding:9px 12px;border-radius:8px;cursor:pointer;font-size:.8rem;font-weight:600;text-align:left;font-family:var(--font-ui);transition:all .15s}
 .ban-opt:hover{background:rgba(248,113,113,.1);border-color:var(--red);color:#fca5a5}
@@ -534,20 +546,13 @@ body.pfs-active #pfs-exit{display:flex}
 #game-frame{width:100%;height:100%;border:none}
 
 @media (max-width:720px){
-  .sidebar{width:56px;padding:12px 0 14px}
-  .sidebar:hover{width:56px;box-shadow:none}
-  .sidebar.expanded{width:216px;box-shadow:10px 0 44px rgba(0,0,0,.6)}
-  .sidebar .logo{width:40px;height:36px;margin-bottom:10px}
-  .sidebar .logo img{width:40px;height:36px}
+  .sidebar{width:52px;padding:12px 6px 14px}
+  .sidebar .logo{width:36px;height:36px;margin-bottom:10px}
+  .sidebar .logo img{width:36px;height:36px}
   .nav-link{width:36px;height:36px}
-  .sidebar:hover .nav-link{width:36px;padding-left:0;justify-content:center;gap:0}
-  .sidebar:hover .nav-link > span:not(.ic){display:none}
-  .sidebar.expanded .nav-link{width:192px;justify-content:flex-start;padding-left:10px;gap:12px}
-  .sidebar.expanded .nav-link > span:not(.ic){display:inline-block}
-  .sidebar.expanded .panic-btn{width:192px;padding-left:10px;justify-content:flex-start;gap:12px}
   .nav-link .ic svg{width:16px;height:16px}
   .panic-btn{width:36px;height:36px}
-  .sidebar:hover .panic-btn{width:36px;padding-left:0;justify-content:center;gap:0}
+  .panic-btn{width:36px;height:36px}
   .panic-btn svg{width:16px;height:16px}
   .main{padding:18px 14px}
   .gc-sidebar{width:180px}
@@ -556,10 +561,11 @@ body.pfs-active #pfs-exit{display:flex}
   .gc-me{justify-content:center;margin-bottom:6px}
   .gc-tabs{justify-content:flex-start;overflow-x:auto;padding-bottom:4px}
   .browser-now-playing{display:none}
-  .browser-tab{min-width:105px}
+  .browser-tab-item{min-width:104px;max-width:170px}
+  .browser-tab{min-width:0}
   .browser-toolbar-right .browser-action:nth-child(n+3){display:none}
   .proxy-home{padding-top:clamp(56px,12vh,94px)}
-  .proxy-home::before{inset:78px 0 0 56px}
+  .proxy-home::before{inset:78px 0 0 52px}
   .proxy-home-brand{font-size:clamp(2.8rem,13vw,4.2rem)}
   .proxy-feature-cards{grid-template-columns:1fr;gap:8px}
   .proxy-feature-card{min-height:68px}
@@ -576,15 +582,15 @@ body.pfs-active #pfs-exit{display:flex}
 <div id="app">
   <aside class="sidebar">
     <div class="logo"><img src="/starfall-logo.png" alt="Starfall"></div>
-    <div class="nav-link active" data-tab="proxy" onclick="goTab('proxy',this)"><span class="ic"><i data-lucide="globe"></i></span><span>Proxy</span></div>
-    <div class="nav-link" data-tab="vault" onclick="goTab('vault',this)"><span class="ic"><i data-lucide="gamepad-2"></i></span><span>Game Vault</span></div>
-    <div class="nav-link" data-tab="ai" onclick="goTab('ai',this)"><span class="ic"><i data-lucide="sparkles"></i></span><span>AI</span></div>
-    <div class="nav-link" data-tab="chat" onclick="goTab('chat',this)"><span class="ic"><i data-lucide="message-square"></i></span><span>Chat</span></div>
-    <div class="nav-link" data-tab="movies" onclick="goTab('movies',this)"><span class="ic"><i data-lucide="film"></i></span><span>Movies</span></div>
-    <div class="nav-link" data-tab="spotify" onclick="goTab('spotify',this)"><span class="ic"><i data-lucide="headphones"></i></span><span>Spotify</span></div>
-    <div class="nav-link" data-tab="settings" onclick="goTab('settings',this)"><span class="ic"><i data-lucide="settings"></i></span><span>Settings</span></div>
+    <div class="nav-link active" data-tab="proxy" data-label="Proxy" title="Proxy" aria-label="Proxy" onclick="goTab('proxy',this)"><span class="ic"><i data-lucide="globe"></i></span><span>Proxy</span></div>
+    <div class="nav-link" data-tab="vault" data-label="Game Vault" title="Game Vault" aria-label="Game Vault" onclick="goTab('vault',this)"><span class="ic"><i data-lucide="gamepad-2"></i></span><span>Game Vault</span></div>
+    <div class="nav-link" data-tab="ai" data-label="AI" title="AI" aria-label="AI" onclick="goTab('ai',this)"><span class="ic"><i data-lucide="sparkles"></i></span><span>AI</span></div>
+    <div class="nav-link" data-tab="chat" data-label="Chat" title="Chat" aria-label="Chat" onclick="goTab('chat',this)"><span class="ic"><i data-lucide="message-square"></i></span><span>Chat</span></div>
+    <div class="nav-link" data-tab="movies" data-label="Movies" title="Movies" aria-label="Movies" onclick="goTab('movies',this)"><span class="ic"><i data-lucide="film"></i></span><span>Movies</span></div>
+    <div class="nav-link" data-tab="spotify" data-label="Spotify" title="Spotify" aria-label="Spotify" onclick="goTab('spotify',this)"><span class="ic"><i data-lucide="headphones"></i></span><span>Spotify</span></div>
+    <div class="nav-link" data-tab="settings" data-label="Settings" title="Settings" aria-label="Settings" onclick="goTab('settings',this)"><span class="ic"><i data-lucide="settings"></i></span><span>Settings</span></div>
     <div class="spacer"></div>
-    <button class="panic-btn" onclick="panic()"><i data-lucide="zap"></i></button>
+    <button class="panic-btn" data-label="Quick exit" title="Quick exit" aria-label="Quick exit" onclick="panic()"><i data-lucide="zap"></i></button>
   </aside>
 
   <main class="main" id="main-area">
@@ -627,9 +633,8 @@ body.pfs-active #pfs-exit{display:flex}
 
     <section id="proxy" class="tab active">
           <div class="proxy-browser">
-            <div class="browser-tabs" role="tablist" aria-label="Browser tabs">
-              <button class="browser-tab active" type="button" role="tab" aria-selected="true" onclick="proxyHome()"><i data-lucide="globe-2"></i><span>Home</span><span class="browser-tab-close" aria-hidden="true">Ã—</span></button>
-              <button class="browser-tab-add" type="button" aria-label="New tab" title="New tab" onclick="proxyHome()"><i data-lucide="plus"></i></button>
+            <div class="browser-tabs" id="browser-tabs" role="tablist" aria-label="Browser tabs">
+              <button class="browser-tab-add" type="button" aria-label="New tab" title="New tab" onclick="createProxyTab()"><i data-lucide="plus"></i></button>
             </div>
             <div class="browser-toolbar">
               <div class="browser-nav-actions">
@@ -660,8 +665,9 @@ body.pfs-active #pfs-exit{display:flex}
                 <button class="proxy-shortcut" type="button" onclick="goTab('ai',document.querySelector('.nav-link[data-tab=ai]'))"><span class="proxy-shortcut-icon"><i data-lucide="bot"></i></span><span>AI</span></button>
                 <button class="proxy-shortcut" type="button" onclick="goTab('movies',document.querySelector('.nav-link[data-tab=movies]'))"><span class="proxy-shortcut-icon"><i data-lucide="clapperboard"></i></span><span>Movies</span></button>
                 <button class="proxy-shortcut" type="button" onclick="goTab('spotify',document.querySelector('.nav-link[data-tab=spotify]'))"><span class="proxy-shortcut-icon"><i data-lucide="music-2"></i></span><span>Music</span></button>
-                <button class="proxy-shortcut" type="button" onclick="openAddGameShortcut()"><span class="proxy-shortcut-icon"><i data-lucide="plus"></i></span><span>Add</span></button>
-                <button class="proxy-shortcut" type="button" onclick="toggleAppRail()"><span class="proxy-shortcut-icon"><i data-lucide="grid-3x3"></i></span><span>All Apps</span></button>
+                <div id="custom-shortcuts" style="display:contents"></div>
+                <button class="proxy-shortcut proxy-shortcut-add" type="button" onclick="openAddWebsiteShortcut()"><span class="proxy-shortcut-icon"><i data-lucide="plus"></i></span><span>Add</span></button>
+                <button class="proxy-shortcut" type="button" onclick="openAppSwitcher()"><span class="proxy-shortcut-icon"><i data-lucide="grid-3x3"></i></span><span>All Apps</span></button>
               </nav>
               <button class="proxy-community-link" type="button" onclick="goTab('chat',document.querySelector('.nav-link[data-tab=chat]'))"><i data-lucide="message-circle"></i>Open Starfall Chat <span>for more links</span></button>
               <div class="proxy-feature-cards">
@@ -821,6 +827,8 @@ body.pfs-active #pfs-exit{display:flex}
 </div>
 
 <div id="modal-addgame" class="modal-overlay" style="display:none"><div class="modal"><h3>Add a Game</h3><input type="text" id="ag-name" class="inp" placeholder="Game name" style="margin-bottom:8px" /><input type="text" id="ag-url" class="inp" placeholder="URL (https://...)" style="margin-bottom:8px" /><input type="text" id="ag-img" class="inp" placeholder="Thumbnail URL (optional)" style="margin-bottom:8px" /><input type="text" id="ag-cat" class="inp" placeholder="Category (e.g. Action)" style="margin-bottom:12px" /><button class="btn primary block" onclick="saveNewGame()"><i data-lucide="check"></i>Save Game</button><button class="cancel" onclick="closeModal('modal-addgame')">Cancel</button></div></div>
+<div id="modal-add-shortcut" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('modal-add-shortcut')"><form class="modal shortcut-modal" onsubmit="saveWebsiteShortcut(event)"><h3>Add a website shortcut</h3><p class="shortcut-modal-copy">Add a site to your Starfall home screen.</p><label for="shortcut-name">Name</label><input id="shortcut-name" class="inp" type="text" maxlength="28" placeholder="e.g. YouTube" autocomplete="off" required /><label for="shortcut-url">Website address</label><input id="shortcut-url" class="inp" type="url" placeholder="https://example.com" autocomplete="url" required /><div id="shortcut-error" class="shortcut-error" role="alert"></div><button class="btn primary block" type="submit"><i data-lucide="check"></i>Save shortcut</button><button class="cancel" type="button" onclick="closeModal('modal-add-shortcut')">Cancel</button></form></div>
+<div id="modal-app-switcher" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeModal('modal-app-switcher')"><div class="modal shortcut-modal"><h3>All apps</h3><p class="shortcut-modal-copy">Choose where you want to go.</p><div class="app-switcher-grid"><button type="button" onclick="closeModal('modal-app-switcher');goTab('vault',document.querySelector('.nav-link[data-tab=vault]'))"><i data-lucide="gamepad-2"></i>Games</button><button type="button" onclick="closeModal('modal-app-switcher');goTab('ai',document.querySelector('.nav-link[data-tab=ai]'))"><i data-lucide="sparkles"></i>AI</button><button type="button" onclick="closeModal('modal-app-switcher');goTab('chat',document.querySelector('.nav-link[data-tab=chat]'))"><i data-lucide="message-square"></i>Chat</button><button type="button" onclick="closeModal('modal-app-switcher');goTab('movies',document.querySelector('.nav-link[data-tab=movies]'))"><i data-lucide="film"></i>Movies</button><button type="button" onclick="closeModal('modal-app-switcher');goTab('spotify',document.querySelector('.nav-link[data-tab=spotify]'))"><i data-lucide="headphones"></i>Music</button><button type="button" onclick="closeModal('modal-app-switcher');goTab('settings',document.querySelector('.nav-link[data-tab=settings]'))"><i data-lucide="settings"></i>Settings</button></div><button class="cancel" type="button" onclick="closeModal('modal-app-switcher')">Close</button></div></div>
 
 <div id="modal-ban" class="modal-overlay" style="display:none"><div class="modal"><h3>Ban <span class="gold" id="ban-target-name"></span></h3><div class="ban-opts"><button class="ban-opt unban" onclick="executeUnban()">Unban</button><button class="ban-opt" onclick="executeBan(10,'10 minutes','m')">10 minutes</button><button class="ban-opt ban-opt-lim" onclick="executeBan(30,'30 minutes','m')">30 minutes</button><button class="ban-opt" onclick="executeBan(60,'1 hour','m')">1 hour</button><button class="ban-opt ban-opt-lim" onclick="executeBan(1,'1 day','d')">1 day</button><button class="ban-opt ban-opt-lim" onclick="executeBan(7,'1 week','d')">1 week</button><button class="ban-opt" onclick="executeBan(-1,'permanent','p')">Permanent</button></div><button class="cancel" onclick="closeModal('modal-ban')">Cancel</button></div></div>
 
