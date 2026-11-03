@@ -310,7 +310,7 @@ body.pfs-active #pfs-exit{display:flex}
 #app.pfs-on .proxy-wrap{position:absolute;inset:0}
 
 #spotify.tab.active{padding:0!important;overflow:hidden}
-.audius-frame{display:block;width:100%;height:100%;flex:1 1 auto;min-height:0;border:0;background:#0b0b0d}
+.music-frame{display:block;width:100%;height:100%;flex:1 1 auto;min-height:0;border:0;background:#0b0b0d}
 
 .gc-loading,.gc-error{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text-3);text-align:center;padding:40px}
 .gc-error h3{color:var(--red);margin:0}
@@ -860,8 +860,8 @@ body.pfs-active #pfs-exit{display:flex}
 .sf-profile-banner--golden-hour{background:radial-gradient(ellipse at 72% 25%,rgba(251,191,36,.9),transparent 35%),linear-gradient(120deg,rgba(234,88,12,.65),transparent 53%),linear-gradient(135deg,#28130b,#110c18)}
 .sf-profile-banner:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.82) .7px,transparent .9px);background-size:19px 19px;opacity:.35}
 .sf-name-tag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 5px;border:1px solid color-mix(in srgb,var(--shop-color) 60%,transparent);border-radius:5px;color:var(--shop-color);font-size:.55rem;font-weight:800;letter-spacing:.03em;vertical-align:middle}
-.gc-member-avatar.shop-frame,.sf-profile-av.shop-frame,.sf-msg-avatar.shop-frame{border:2px solid var(--shop-color);box-shadow:0 0 11px color-mix(in srgb,var(--shop-color) 50%,transparent)}
-.gc-member-avatar.shop-frame:before,.sf-profile-av.shop-frame:before,.sf-msg-avatar.shop-frame:before{position:absolute;z-index:1;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--shop-color) 38%,transparent);content:"";pointer-events:none}
+.gc-member-avatar.shop-frame,.sf-profile-av.shop-frame,.sf-msg-avatar.shop-frame{isolation:isolate;border:2px solid var(--shop-color);box-shadow:0 0 11px color-mix(in srgb,var(--shop-color) 50%,transparent)}
+.gc-member-avatar.shop-frame:before,.sf-profile-av.shop-frame:before,.sf-msg-avatar.shop-frame:before{position:absolute;z-index:1;inset:0;border-radius:inherit;background:var(--shop-color);content:"";opacity:.58;mix-blend-mode:color;pointer-events:none}
 .gc-member.shop-nameplate--starlit{border-color:rgba(129,140,248,.22);background:radial-gradient(ellipse at 85% 0,rgba(129,140,248,.22),transparent 55%),linear-gradient(110deg,rgba(49,46,129,.28),rgba(30,27,75,.18))}
 .gc-member.shop-nameplate--aurora{border-color:rgba(52,211,153,.28);background:linear-gradient(110deg,rgba(52,211,153,.2),rgba(45,212,191,.08) 58%,rgba(14,7,22,.55))}
 .gc-member.shop-nameplate--golden{border-color:rgba(251,191,36,.28);background:linear-gradient(110deg,rgba(251,191,36,.2),rgba(234,88,12,.08) 58%,rgba(14,7,22,.55))}
@@ -1025,7 +1025,7 @@ body.pfs-active #pfs-exit{display:flex}
     <section id="chat" class="tab">
       <div id="gc-boot" class="gc-loading">
         <div class="orbit" style="width:50px;height:50px"><div class="orbit-core" style="inset:19px"></div></div>
-        <p style="font-size:0.8rem;color:var(--text-3)">connecting to chatâ€¦</p>
+        <p style="font-size:0.8rem;color:var(--text-3)">connecting to chat…</p>
       </div>
       <div id="gc-err-wrap" class="gc-error" style="display:none"><h3>Chat unavailable</h3><p id="gc-err-msg" style="font-size:0.8rem">check console</p></div>
       <div id="gc-auth" class="gc-auth-wrap" style="display:none">
@@ -1100,7 +1100,7 @@ body.pfs-active #pfs-exit{display:flex}
                 <div class="gc-list" id="gc-dm-list"><div class="gc-placeholder" style="font-size:0.76rem">no DMs yet</div></div>
               </div>
               <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0">
-                <div id="gc-dm-empty" class="gc-placeholder"><div class="ic">âœ‰</div><p>search a username on the left to start.</p></div>
+                <div id="gc-dm-empty" class="gc-placeholder"><div class="ic">✉️</div><p>search a username on the left to start.</p></div>
                 <div id="gc-dm-thread" style="display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0">
                   <div class="gc-thread-head"><div class="gc-av" id="gc-dm-av"></div><span class="who" id="gc-dm-who"></span><div class="actions"><button class="btn small ghost" id="gc-dm-clear" style="display:none" onclick="clearAllDm()"><i data-lucide="trash-2"></i>clear all</button></div></div>
                   <div class="gc-msgs" id="gc-dm-msgs"></div>
@@ -1126,7 +1126,7 @@ body.pfs-active #pfs-exit{display:flex}
                 <div class="gc-list" id="gc-grp-list"><div class="gc-placeholder" style="font-size:0.76rem">no groups yet</div></div>
               </div>
               <div style="flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0">
-                <div id="gc-grp-empty" class="gc-placeholder"><div class="ic">ðŸ‘¥</div><p>create a group or pick one from the left.</p></div>
+                <div id="gc-grp-empty" class="gc-placeholder"><div class="ic">👥</div><p>create a group or pick one from the left.</p></div>
                 <div id="gc-grp-thread" style="display:none;flex:1;flex-direction:column;overflow:hidden;min-height:0">
                   <div class="gc-thread-head"><div class="gc-av" id="gc-grp-av"></div><span class="who" id="gc-grp-who"></span><span id="gc-grp-count" style="font-size:0.66rem;color:var(--text-3);margin-left:4px"></span><div class="actions"><button class="btn small ghost" onclick="openManageGroup()"><i data-lucide="settings-2"></i>manage</button><button class="btn small ghost" id="gc-grp-clear" style="display:none" onclick="clearAllGrp()"><i data-lucide="trash-2"></i>clear all</button></div></div>
                   <div class="gc-msgs" id="gc-grp-msgs"></div>
@@ -1154,7 +1154,7 @@ body.pfs-active #pfs-exit{display:flex}
     </section>
 
     <section id="spotify" class="tab">
-      <iframe id="audius-frame" class="audius-frame" src="https://audius.co/trending?timeRange=week" title="Trending • Audius" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <iframe id="music-frame" class="music-frame" src="https://freefy.app" title="Freefy Music" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </section>
 
     <section id="shop" class="tab">
@@ -1230,10 +1230,10 @@ body.pfs-active #pfs-exit{display:flex}
     <h3 style="color:var(--gold);margin-bottom:14px;display:flex;align-items:center;gap:8px"><i data-lucide="alert-triangle"></i>New Proxy</h3>
     <p style="font-size:.86rem;color:var(--text-2);line-height:1.6;margin:0 0 14px">This is a new proxy site we just added. It's <strong style="color:var(--green)">way faster</strong>, but keep two things in mind:</p>
     <ul style="font-size:.82rem;color:var(--text-2);line-height:1.7;padding-left:20px;margin:0 0 16px">
-      <li><strong style="color:var(--red)">Don't</strong> use the main search bar on the proxy page â€” it doesn't work. Use the search bar at the <strong>top</strong> instead.</li>
+      <li><strong style="color:var(--red)">Don't</strong> use the main search bar on the proxy page — it doesn't work. Use the search bar at the <strong>top</strong> instead.</li>
       <li>Be careful of <strong style="color:var(--gold)">ads</strong>.</li>
     </ul>
-    <p style="font-size:.82rem;color:var(--text-3);margin:0 0 18px">Hope you have a good time âœ¨</p>
+    <p style="font-size:.82rem;color:var(--text-3);margin:0 0 18px">Hope you have a good time ✨</p>
     <button class="btn primary block" onclick="dismissProxyWarning()">Got it</button>
   </div>
 </div>
@@ -1270,8 +1270,8 @@ body.pfs-active #pfs-exit{display:flex}
       </svg>
     </div>
     <h2 class="ban-title">You are banned</h2>
-    <div class="ban-info"><div class="ban-row"><span class="ban-key">Reason</span><span class="ban-val" id="ban-reason">â€”</span></div></div>
-    <div id="ban-timer" class="ban-timer"><div class="ban-label">Time remaining</div><div id="ban-count" class="ban-count">00:00:00</div><div id="ban-until" class="ban-until">until â€”</div></div>
+    <div class="ban-info"><div class="ban-row"><span class="ban-key">Reason</span><span class="ban-val" id="ban-reason">—</span></div></div>
+    <div id="ban-timer" class="ban-timer"><div class="ban-label">Time remaining</div><div id="ban-count" class="ban-count">00:00:00</div><div id="ban-until" class="ban-until">until —</div></div>
     <div id="ban-perm" class="ban-perm" style="display:none"><div class="ban-perm-label">Permanent ban</div><div class="ban-perm-sub">This account and device have been permanently removed.</div></div>
     <p class="ban-foot">If you think this was a mistake,<br>contact the admins.</p>
     <button class="ban-dismiss" onclick="dismissBanScreen()">Dismiss</button>
