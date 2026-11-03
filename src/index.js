@@ -29,6 +29,7 @@ const shopCatalog = [
   { id: "nebula-banner", name: "Nebula Drift", category: "banner", price: 120, description: "A violet cloud of distant stars.", color: "#a78bfa", style: "nebula" },
   { id: "aurora-banner", name: "Aurora Veil", category: "banner", price: 180, description: "Soft northern lights over Starfall.", color: "#34d399", style: "aurora" },
   { id: "eclipse-banner", name: "Eclipse", category: "banner", price: 250, description: "A rare dark-sky profile banner.", color: "#f472b6", style: "eclipse" },
+  { id: "golden-hour-banner", name: "Golden Hour", category: "banner", price: 220, description: "A warm golden glow for your profile.", color: "#fbbf24", style: "golden-hour" },
   { id: "starlight-tag", name: "Starlight", category: "tag", price: 75, description: "A little glow beside your name.", color: "#fbbf24", style: "tag" },
   { id: "nova-tag", name: "Nova", category: "tag", price: 130, description: "A bright mark for a rising star.", color: "#f472b6", style: "tag" },
   { id: "orbit-frame", name: "Orbit Frame", category: "frame", price: 100, description: "A cool blue ring around your avatar.", color: "#38bdf8", style: "orbit" },
@@ -397,6 +398,44 @@ fastify.post("/api/shop/session", async (request, reply) => {
   }
 });
 
+fastify.post("/api/shop/session/refresh", async (request, reply) => {
+  if (!isSameOriginRequest(request)) {
+    return reply.code(403).send({ error: "Forbidden" });
+  }
+  if (!(await requireShopStorage(reply))) return;
+  const usernameKey = getShopSessionUsername(request.headers.cookie);
+  if (!usernameKey) {
+    return reply.code(401).send({ error: "Verify your password to reconnect to the Star Shop." });
+  }
+  try {
+    const userSnapshot = await firebaseDatabase.ref(`users/${usernameKey}`).get();
+    const user = userSnapshot.val();
+    if (!user?.username || typeof user.passwordHash !== "string") {
+      return reply.code(401).send({ error: "Your Starfall account could not be verified." });
+    }
+    const banSnapshot = await firebaseDatabase.ref(`bans/${usernameKey}`).get();
+    const ban = banSnapshot.val();
+    if (
+      ban &&
+      (!ban.bannedTarget ||
+        (typeof ban.bannedTarget === "string" &&
+          ban.bannedTarget.toLowerCase() === user.username.toLowerCase())) &&
+      (ban.permanent || Date.now() < Number(ban.expiresAt))
+    ) {
+      return reply.code(403).send({ error: "This account is currently banned from Starfall." });
+    }
+    const expiresAt = Math.floor(Date.now() / 1000) + shopSessionDurationSeconds;
+    const secure = isProduction ? "; Secure" : "";
+    reply.header(
+      "Set-Cookie",
+      `${shopCookieName}=${usernameKey}.${expiresAt}.${signShopSession(usernameKey, expiresAt)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${shopSessionDurationSeconds}${secure}`,
+    );
+    return reply.code(204).send();
+  } catch (error) {
+    return sendShopApiError(reply, error, "Could not reconnect your Star Shop session right now.");
+  }
+});
+
 fastify.post("/api/shop/logout", async (request, reply) => {
   if (!isSameOriginRequest(request)) {
     return reply.code(403).send({ error: "Forbidden" });
@@ -525,16 +564,19 @@ fastify.post("/api/shop/purchase", async (request, reply) => {
       const stars = Number(account.stars) || 0;
       if (owned.includes(item.id)) return { error: "You already own this item." };
       if (stars < item.price) return { error: "You need more Stars to buy this item." };
+      const equipped = account.equipped && typeof account.equipped === "object" ? { ...account.equipped } : {};
+      equipped[item.category] = item.id;
       transaction.set(
         accountRef,
         {
           stars: stars - item.price,
           owned: [...owned, item.id],
+          equipped,
           updatedAt: FieldValue.serverTimestamp(),
         },
         { merge: true },
       );
-      return { stars: stars - item.price, owned: [...owned, item.id] };
+      return { stars: stars - item.price, owned: [...owned, item.id], equipped };
     });
     if (result.error) return reply.code(409).send({ error: result.error });
     return result;

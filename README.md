@@ -54,7 +54,10 @@ different port will prevent its local proxy modules from loading.
    a one-minute cooldown and a 20-Star daily cap. Only configured super admins
    can grant Stars, with a maximum of 150 per grant. Purchases, inventory,
    equipped cosmetics, reward claims, and grant audit records are stored in
-   Firestore transactions.
+   Firestore transactions. Newly purchased cosmetics equip immediately;
+   existing owned items can be equipped or removed from the shop. The signed
+   shop session refreshes alongside a remembered chat session, and expired
+   sessions offer a password recheck without signing the user out of chat.
 
 Render's free web services can spin down when idle, so the first request after
 idle may take longer while the service starts.

@@ -1291,22 +1291,35 @@ function drawTtt(gid, g, container){
 
 /* ============ AUTH ============ */
 var shopState=null;
+var shopSessionReadyPromise=Promise.resolve();
 var shopCosmeticQueue=new Set();
 var shopCosmeticTimer=null;
 var shopCosmeticsUnavailable=false;
+var shopPendingActions=new Set();
 function isShopStorageUnavailable(message){
   return message.indexOf('configured')!==-1||message.indexOf('Firestore is enabled')!==-1;
 }
 async function shopApi(path,options){
-  var response=await fetch('/api/shop'+path,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},options||{}));
+  var controller=new AbortController();
+  var timeout=setTimeout(function(){ controller.abort(); },10000);
+  var response;
+  try{
+    response=await fetch('/api/shop'+path,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'},signal:controller.signal},options||{}));
+  }finally{ clearTimeout(timeout); }
   if(response.status===204) return {};
   var data=await response.json().catch(function(){ return {}; });
-  if(!response.ok) throw new Error(data.error||'Star Shop request failed.');
+  if(!response.ok){ var error=new Error(data.error||'Star Shop request failed.'); error.status=response.status; throw error; }
   return data;
 }
 async function establishShopSession(username,password){
-  if(!password) return;
   await shopApi('/session',{method:'POST',body:JSON.stringify({username:username,password:password})});
+  await claimDailyShopReward();
+}
+async function refreshShopSession(){
+  await shopApi('/session/refresh',{method:'POST',body:'{}'});
+  await claimDailyShopReward();
+}
+async function claimDailyShopReward(){
   try{
     var daily=await shopApi('/daily',{method:'POST',body:'{}'});
     if(daily.awarded) toast('Daily login: +'+daily.awarded+' Stars','success');
@@ -1322,7 +1335,9 @@ async function loadStarShop(){
   }
   grid.innerHTML='<div class="shop-loading">Loading your Star Shop…</div>';
   $('shop-error').textContent='';
+  $('shop-reauth').hidden=true;
   try{
+    await shopSessionReadyPromise;
     shopState=await shopApi('/state');
     renderStarShop();
     queueCosmeticHydration([gcUser]);
@@ -1331,7 +1346,25 @@ async function loadStarShop(){
     $('shop-earnings').textContent='Your Stars are saved securely by Starfall.';
     grid.innerHTML='<div class="shop-loading">Shop items will appear when Starfall shop storage is ready.</div>';
     $('shop-error').textContent=error.message;
+    $('shop-reauth').hidden=error.status!==401;
   }
+}
+async function reauthenticateShop(event){
+  if(event) event.preventDefault();
+  var password=$('shop-reauth-password').value;
+  var button=$('shop-reauth-button');
+  if(!password||!gcUser) return;
+  button.disabled=true;
+  button.textContent='Reconnecting…';
+  $('shop-error').textContent='';
+  try{
+    await establishShopSession(gcUser,password);
+    $('shop-reauth-password').value='';
+    $('shop-reauth').hidden=true;
+    await loadStarShop();
+    refreshVisibleCosmetics();
+  }catch(error){ $('shop-error').textContent=error.message; }
+  finally{ button.disabled=false; button.textContent='Reconnect'; }
 }
 function renderStarShop(){
   if(!shopState) return;
@@ -1343,37 +1376,68 @@ function renderStarShop(){
   $('shop-grid').innerHTML=shopState.catalog.map(function(item){
     var hasItem=owned.indexOf(item.id)!==-1;
     var isEquipped=equipped[item.category]===item.id;
-    var icon=item.category==='banner'?'✦':item.category==='tag'?'✧':item.category==='frame'?'◉':'☄';
+    var pending=shopPendingActions.has(item.id)||shopPendingActions.has(item.category);
     var button=isEquipped
-      ? '<span class="shop-equipped">Equipped</span><button class="btn ghost" type="button" onclick="unequipShopItem(\''+escAttr(item.category)+'\')">Unequip</button>'
+      ? '<span class="shop-equipped">Equipped</span><button class="btn ghost" type="button" '+(pending?'disabled':'')+' onclick="unequipShopItem(\''+escAttr(item.category)+'\')">Unequip</button>'
       : hasItem
-        ? '<span class="shop-price">Owned</span><button class="btn primary" type="button" onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">Equip</button>'
-        : '<span class="shop-price">✦ '+item.price+'</span><button class="btn primary" type="button" '+(shopState.stars<item.price?'disabled':'')+' onclick="purchaseShopItem(\''+escAttr(item.id)+'\')">Buy</button>';
-    return '<article class="shop-item"><div class="shop-preview" style="--shop-color:'+escAttr(item.color)+'"><span class="shop-preview-mark">'+icon+'</span></div><div class="shop-item-copy"><div class="shop-item-meta"><strong>'+esc(item.name)+'</strong><span class="shop-category">'+esc(item.category)+'</span></div><p>'+esc(item.description)+'</p><div class="shop-item-actions">'+button+'</div></div></article>';
+        ? '<span class="shop-price">Owned</span><button class="btn primary" type="button" '+(pending?'disabled':'')+' onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">Equip</button>'
+        : '<span class="shop-price">✦ '+item.price+'</span><button class="btn primary" type="button" '+(shopState.stars<item.price||pending?'disabled':'')+' onclick="purchaseShopItem(\''+escAttr(item.id)+'\')">Buy</button>';
+    if(pending) button=button.replace(/>Buy<|>Equip<|>Unequip</g,'>Working…<');
+    return '<article class="shop-item"><div class="shop-preview shop-preview-'+escAttr(item.category)+' shop-preview-style-'+escAttr(item.style)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div><div class="shop-item-copy"><div class="shop-item-meta"><strong>'+esc(item.name)+'</strong><span class="shop-category">'+esc(item.category)+'</span></div><p>'+esc(item.description)+'</p><div class="shop-item-actions">'+button+'</div></div></article>';
   }).join('');
 }
+function shopItemPreview(item){
+  if(item.category==='banner') return '<span class="shop-preview-banner-mark">'+esc(item.name)+'</span>';
+  if(item.category==='tag') return '<span class="shop-preview-name">yourname <span class="sf-name-tag" style="--shop-color:'+escAttr(item.color)+'">'+esc(item.name)+'</span></span>';
+  if(item.category==='frame') return '<span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span>';
+  return '<span class="shop-preview-bubble" style="--shop-color:'+escAttr(item.color)+'">A message from space</span>';
+}
+function refreshVisibleCosmetics(){
+  if(!gcUser) return;
+  var cosmetics={};
+  Object.keys(shopState.equipped||{}).forEach(function(category){
+    var item=(shopState.catalog||[]).find(function(candidate){ return candidate.id===shopState.equipped[category]; });
+    if(item) cosmetics[category]={name:item.name,color:item.color,style:item.style};
+  });
+  applyShopCosmetics({[key(gcUser)]:cosmetics});
+  queueCosmeticHydration([gcUser]);
+}
 async function purchaseShopItem(itemId){
+  if(shopPendingActions.has(itemId)) return;
+  shopPendingActions.add(itemId);
+  renderStarShop();
   try{
-    await shopApi('/purchase',{method:'POST',body:JSON.stringify({itemId:itemId})});
-    toast('Added to your collection','success');
+    var result=await shopApi('/purchase',{method:'POST',body:JSON.stringify({itemId:itemId})});
+    shopState.stars=result.stars;
+    shopState.owned=result.owned;
+    shopState.equipped=result.equipped;
+    toast('Purchased and equipped','success');
     await loadStarShop();
+    refreshVisibleCosmetics();
   }catch(error){ $('shop-error').textContent=error.message; }
+  finally{ shopPendingActions.delete(itemId); if(shopState) renderStarShop(); }
 }
 async function equipShopItem(itemId,category){
+  if(shopPendingActions.has(itemId)||shopPendingActions.has(category)) return;
+  shopPendingActions.add(itemId); shopPendingActions.add(category); renderStarShop();
   try{
     await shopApi('/equip',{method:'POST',body:JSON.stringify({itemId:itemId,category:category})});
     toast('Cosmetic equipped','success');
     await loadStarShop();
-    queueCosmeticHydration([gcUser]);
+    refreshVisibleCosmetics();
   }catch(error){ $('shop-error').textContent=error.message; }
+  finally{ shopPendingActions.delete(itemId); shopPendingActions.delete(category); if(shopState) renderStarShop(); }
 }
 async function unequipShopItem(category){
+  if(shopPendingActions.has(category)) return;
+  shopPendingActions.add(category); renderStarShop();
   try{
     await shopApi('/equip',{method:'POST',body:JSON.stringify({category:category,unequip:true})});
     toast('Cosmetic removed','success');
     await loadStarShop();
-    queueCosmeticHydration([gcUser]);
+    refreshVisibleCosmetics();
   }catch(error){ $('shop-error').textContent=error.message; }
+  finally{ shopPendingActions.delete(category); if(shopState) renderStarShop(); }
 }
 async function grantShopStars(){
   var username=$('shop-grant-user').value.trim();
@@ -1404,7 +1468,7 @@ function queueCosmeticHydration(usernames){
       applyShopCosmetics(result.cosmetics||{});
       if(shopCosmeticQueue.size) queueCosmeticHydration([]);
     }catch(error){
-      if(!isShopStorageUnavailable(error.message)&&error.message.indexOf('Sign in')===-1){
+      if(error.status!==401&&!isShopStorageUnavailable(error.message)&&error.message.indexOf('Sign in')===-1){
         console.warn('[Starfall] profile cosmetics unavailable:',error.message);
       }
       if(isShopStorageUnavailable(error.message)) shopCosmeticsUnavailable=true;
@@ -1412,6 +1476,22 @@ function queueCosmeticHydration(usernames){
   },100);
 }
 function applyShopCosmetics(cosmetics){
+  Object.keys(cosmetics).forEach(function(userKey){
+    document.querySelectorAll('[data-cosmetic-user="'+userKey+'"]').forEach(function(root){
+      var oldTag=root.querySelector('.sf-name-tag');
+      if(oldTag) oldTag.remove();
+      root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
+        avatar.classList.remove('shop-frame');
+        avatar.style.removeProperty('--shop-color');
+      });
+      root.querySelectorAll('.gc-bubble').forEach(function(bubble){
+        bubble.classList.remove('shop-theme');
+        bubble.style.removeProperty('--shop-color');
+      });
+      var oldBanner=root.querySelector('.sf-profile-banner');
+      if(oldBanner) oldBanner.remove();
+    });
+  });
   Object.keys(cosmetics).forEach(function(userKey){
     var items=cosmetics[userKey]||{};
     document.querySelectorAll('[data-cosmetic-user="'+userKey+'"]').forEach(function(root){
@@ -1441,7 +1521,7 @@ function applyShopCosmetics(cosmetics){
       var banner=items.banner;
       if(banner&&root.id==='profile-modal-inner'&&!root.querySelector('.sf-profile-banner')){
         var block=document.createElement('div');
-        block.className='sf-profile-banner';
+        block.className='sf-profile-banner sf-profile-banner--'+String(banner.style||'nebula').replace(/[^a-z0-9-]/gi,'');
         block.style.setProperty('--shop-color',banner.color);
         root.prepend(block);
       }
@@ -1515,7 +1595,9 @@ function acceptTos(){ if(!tosPending) return; var pending=tosPending; localStora
 async function gcLoginUser(username,pfp,plainPw){
   gcUser=username; gcPfp=pfp;
   if(currentTab==='chat') setAppRoute('chat');
-  if(plainPw){ try{ await establishShopSession(username,plainPw); }catch(e){ console.warn('[Starfall] secure shop sign-in unavailable:',e.message); } }
+  shopSessionReadyPromise=(plainPw?establishShopSession(username,plainPw):refreshShopSession()).catch(function(e){
+    if(e.status!==401) console.warn('[Starfall] secure shop sign-in unavailable:',e.message);
+  });
   if(!authUid && auth){ try{ var cred = await auth.signInAnonymously(); authUid = cred.user.uid; }catch(e){ console.warn('[Starfall] auth wait failed:', e.message); } }
   if(authUid){
     try{ await db.ref('uids/'+authUid).set({username: username, key: key(username)}); await db.ref('users/'+key(username)+'/uid').set(authUid); }catch(e){ console.warn('[Starfall] uids write failed:', e.message); }
