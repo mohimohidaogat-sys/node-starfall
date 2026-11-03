@@ -17,7 +17,6 @@
 <link rel="dns-prefetch" href="https://openrouter.ai">
 <link rel="dns-prefetch" href="https://g.tenor.com">
 
-<script src="https://conductivebreeds.com/29/ca/11/29ca1106ccdb8770b9f25fc92d13fb21.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -149,6 +148,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .empty-state p{color:var(--text-3);font-size:.84rem;max-width:360px;margin:0 auto 16px}
 
 .ad-strip{display:flex;justify-content:center;align-items:center;padding:12px 0;margin:8px 0 18px;background:rgba(14,14,16,.5);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:10px;min-height:72px;overflow:hidden}
+.ad-placeholder{width:min(320px,100%);height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px dashed var(--border-strong);border-radius:8px;color:var(--text-3);font-size:.68rem}
+.ad-placeholder strong{color:var(--text-2);font-size:.72rem}
 
 .ai-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .ai-badge{background:var(--violet-soft);color:var(--violet);font-size:.58rem;font-weight:800;letter-spacing:1.2px;padding:4px 9px;border-radius:6px;border:1px solid rgba(217,70,239,.28);display:inline-flex;align-items:center;gap:5px}
@@ -177,6 +178,61 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 @keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
 .ai-row{display:flex;gap:8px;margin-top:10px}
 .ai-row .inp{flex:1}
+
+.main.route-visible{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.app-routebar{height:48px;flex:0 0 48px;display:none;align-items:center;gap:10px;padding:0 18px;background:rgba(13,3,20,.96);border-bottom:1px solid var(--border);backdrop-filter:blur(16px)}
+.main.route-visible .app-routebar{display:flex}
+.app-route-lock{width:15px;height:15px;color:var(--green);flex-shrink:0}
+.app-route-input{height:30px;flex:1;min-width:0;padding:0 12px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.035);color:var(--text-2);font:500 .78rem var(--font-mono);outline:none}
+.app-route-input:focus{border-color:var(--border-strong)}
+.main.route-visible>.tab.active{flex:1 1 auto;min-height:0;overflow-y:auto;padding:26px 30px}
+.main.route-visible>#chat.tab.active,.main.route-visible>#ai.tab.active{display:flex!important;flex-direction:column;overflow:hidden;padding:0}
+#ai.tab.active{min-width:0}
+.ai-workspace{display:grid;grid-template-columns:232px minmax(0,1fr);flex:1;min-height:0;background:rgba(8,3,13,.4)}
+.ai-sidebar{display:flex;flex-direction:column;gap:13px;min-height:0;padding:17px 12px;background:rgba(12,4,19,.9);border-right:1px solid var(--border)}
+.ai-sidebar-brand{display:flex;align-items:center;gap:9px;padding:4px 8px 13px;border-bottom:1px solid var(--border)}
+.ai-sidebar-brand .ai-brand-icon{width:31px;height:31px;display:grid;place-items:center;border:1px solid rgba(217,70,239,.28);border-radius:10px;background:var(--violet-soft);color:var(--violet-bright)}
+.ai-sidebar-brand .ai-brand-icon svg{width:17px;height:17px}
+.ai-sidebar-brand strong{display:block;color:var(--text);font-size:.88rem}
+.ai-sidebar-brand small{display:block;color:var(--text-3);font-size:.66rem}
+.ai-new-chat{display:flex;align-items:center;gap:9px;width:100%;padding:10px 11px;border:1px solid rgba(217,70,239,.25);border-radius:9px;background:linear-gradient(135deg,rgba(217,70,239,.17),rgba(217,70,239,.07));color:var(--text);font:600 .76rem var(--font-ui);cursor:pointer;text-align:left}
+.ai-new-chat:hover{border-color:rgba(217,70,239,.5);background:var(--violet-soft)}
+.ai-new-chat svg{width:15px;height:15px;color:var(--violet-bright)}
+.ai-history-search{height:36px;width:100%;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,.035);color:var(--text);font:400 .72rem var(--font-ui);outline:none}
+.ai-history-search:focus{border-color:var(--border-strong)}
+.ai-history-label{padding:3px 7px 0;color:var(--text-3);font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.ai-history-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;background:var(--violet-soft);color:var(--text-2);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-history-item svg{width:14px;height:14px;flex-shrink:0;color:var(--violet-bright)}
+.ai-sidebar-note{margin-top:auto;padding:10px 8px;border-top:1px solid var(--border);color:var(--text-3);font-size:.65rem;line-height:1.55}
+.ai-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ai-main-head{height:51px;flex:0 0 51px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 22px;border-bottom:1px solid var(--border);background:rgba(14,6,20,.75)}
+.ai-main-head h1{margin:0;font-size:.86rem;font-weight:650}
+.ai-mode-row{display:flex;align-items:center;gap:5px}
+.ai-main .ai-pills{margin:0}
+.ai-content{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:24px clamp(18px,5vw,70px)}
+.ai-content.has-messages{justify-content:flex-start}
+.ai-welcome{text-align:center;margin:auto}
+.ai-welcome-mark{width:44px;height:44px;display:grid;place-items:center;margin:0 auto 15px;border:1px solid rgba(217,70,239,.28);border-radius:15px;background:linear-gradient(135deg,rgba(217,70,239,.2),rgba(124,58,237,.13));color:var(--violet-bright);box-shadow:0 10px 35px rgba(217,70,239,.1)}
+.ai-welcome-mark svg{width:22px;height:22px}
+.ai-welcome h2{margin:0;color:var(--text);font-size:clamp(1.35rem,2.4vw,1.9rem);font-weight:680;letter-spacing:-.035em}
+.ai-welcome p{margin:7px 0 20px;color:var(--text-3);font-size:.8rem}
+.ai-suggestions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.ai-suggestion{display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.035);color:var(--text-2);font:500 .72rem var(--font-ui);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.ai-suggestion:hover{border-color:var(--border-strong);background:var(--violet-soft);color:var(--text)}
+.ai-suggestion svg{width:14px;height:14px;color:var(--violet-bright)}
+.ai-content .chat-window{width:100%;height:auto;min-height:0;flex:1;border:0;background:transparent;backdrop-filter:none;padding:0}
+.ai-content .chat-window:empty{display:none}
+.ai-content.has-messages #ai-welcome{display:none}
+.ai-content.has-messages #ai-msgs{display:flex}
+.ai-composer-wrap{padding:0 clamp(16px,5vw,70px) 9px}
+.ai-composer{display:flex;align-items:center;gap:9px;padding:8px 9px 8px 15px;border:1px solid var(--border);border-radius:15px;background:rgba(19,8,27,.92);box-shadow:0 12px 35px rgba(0,0,0,.2)}
+.ai-composer:focus-within{border-color:rgba(217,70,239,.45);box-shadow:0 0 0 3px rgba(217,70,239,.08)}
+.ai-composer .inp{min-width:0;border:0;background:transparent;padding:8px 0;box-shadow:none}
+.ai-composer .inp:focus{background:transparent}
+.ai-composer .btn{width:38px;height:38px;flex:0 0 38px;padding:0;border-radius:11px}
+.ai-composer .btn svg{width:16px;height:16px}
+.ai-composer-note{text-align:center;padding:0 12px 12px;color:var(--text-3);font-size:.62rem}
+.ai-search-empty{display:none;padding:8px;color:var(--text-3);font-size:.68rem}
 
 #chat.tab.active,#proxy.tab.active,#spotify.tab.active,#movies.tab.active{display:flex !important;flex-direction:column;flex:1 1 auto;min-height:0;width:100%;margin:0;padding:0}
 .proxy-browser{display:flex;flex-direction:column;flex:1;min-height:0;width:100%;background:#0b0013}
@@ -481,6 +537,61 @@ body.pfs-active #pfs-exit{display:flex}
 .tos-body ul{margin:4px 0 10px;padding-left:16px}
 .tos-foot{padding:12px 22px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;align-items:center;flex-shrink:0}
 .tos-foot .hint{font-size:.7rem;color:var(--text-4);font-weight:600;letter-spacing:.8px}
+.tos-box{max-width:560px;border-color:rgba(217,70,239,.3);box-shadow:0 28px 90px rgba(0,0,0,.7),0 0 55px rgba(217,70,239,.09)}
+.tos-head{padding:21px 24px 16px}
+.tos-head h3{display:flex;align-items:center;gap:9px;color:var(--text);font-size:1.12rem}
+.tos-head h3::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--violet-bright);box-shadow:0 0 14px rgba(217,70,239,.7)}
+.tos-head p{font-size:.76rem;line-height:1.5}
+.tos-body{padding:18px 24px;font-size:.81rem;line-height:1.75;color:#c5c2ca}
+.tos-body h4{margin:18px 0 6px;color:var(--violet-bright);font-size:.79rem;letter-spacing:.045em}
+.tos-body h4:first-child{margin-top:0}
+.tos-body ul{margin:0 0 10px;padding-left:19px}
+.tos-body li{padding-left:3px;margin:4px 0}
+.tos-foot{padding:14px 24px 17px}
+.tos-foot .hint{letter-spacing:0;font-weight:500;color:var(--text-3)}
+.tos-foot .btn{max-width:300px}
+
+.gc-auth-wrap{position:relative;overflow:auto;padding:30px 20px;background:radial-gradient(ellipse at 50% 40%,rgba(217,70,239,.09),transparent 48%)}
+.gc-auth-card{max-width:400px;padding:35px 34px 29px;border-radius:18px;border-color:rgba(217,70,239,.24);background:linear-gradient(155deg,rgba(23,10,31,.97),rgba(12,5,18,.97));box-shadow:0 24px 75px rgba(0,0,0,.4),0 0 55px rgba(217,70,239,.07)}
+.gc-auth-card h2{font-size:1.28rem;letter-spacing:.04em}
+.gc-auth-card>p{margin:6px 0 24px;color:var(--text-3)}
+.gc-auth-card .inp{height:43px;padding:0 14px;border-color:rgba(217,70,239,.14);background:rgba(255,255,255,.035)}
+.gc-auth-card .inp:focus{border-color:var(--violet);background:rgba(217,70,239,.055)}
+.gc-auth-card .gc-tog{margin:0 0 16px;background:rgba(0,0,0,.2)}
+.gc-auth-card .gc-tog-btn.active{background:linear-gradient(135deg,var(--violet),#a855f7)}
+.gc-auth-card #gc-auth-btn{height:43px;margin-top:3px;border-radius:10px;background:linear-gradient(135deg,var(--violet),#a855f7)}
+.gc-auth-card #gc-auth-btn:hover{filter:brightness(1.08)}
+.gc-auth-meta{margin:16px 0 0!important;padding-top:13px;border-top:1px solid var(--border);font-size:.68rem!important;color:var(--text-3)!important;line-height:1.6}
+
+.gc-shell{background:rgba(8,3,14,.68)}
+.gc-head{min-height:60px;padding:10px 18px;background:rgba(15,6,23,.94);border-bottom-color:rgba(217,70,239,.16)}
+.gc-me{gap:10px}
+.gc-av{width:32px;height:32px;box-shadow:0 0 0 3px rgba(217,70,239,.08)}
+.gc-tabs{justify-content:flex-start}
+.gc-tab{padding:8px 13px;border-radius:9px}
+.gc-tab.active{background:linear-gradient(135deg,rgba(217,70,239,.22),rgba(168,85,247,.13));border-color:rgba(217,70,239,.25)}
+.gc-body{background:linear-gradient(160deg,rgba(15,5,23,.38),rgba(8,3,13,.65))}
+.gc-msgs{padding:22px clamp(14px,3vw,34px);gap:5px}
+.gc-msg{max-width:min(78%,680px)}
+.gc-who .name{color:var(--violet-bright)}
+.gc-bubble{padding:10px 14px;border-radius:14px}
+.gc-bubble.self{background:linear-gradient(135deg,#bd35d3,#8739cf);box-shadow:0 4px 12px rgba(85,30,120,.18)}
+.gc-bubble.other{background:rgba(25,15,34,.88);border-color:rgba(217,70,239,.13)}
+.gc-input-row{gap:8px;padding:12px 18px;background:rgba(13,5,20,.96);border-top-color:rgba(217,70,239,.16)}
+.gc-input-row .inp{min-height:40px;border-radius:10px;background:rgba(255,255,255,.035)}
+.gc-input-row .btn.primary{border-radius:9px;background:linear-gradient(135deg,var(--violet),#a855f7)}
+.gc-sidebar{background:rgba(12,5,18,.87);border-right-color:rgba(217,70,239,.14)}
+.gc-sidebar-head{padding:10px;border-bottom-color:rgba(217,70,239,.13)}
+.gc-sidebar-head input{min-height:36px;border-radius:8px;background:rgba(255,255,255,.035)}
+.gc-sidebar-head button{border-radius:8px;background:linear-gradient(135deg,var(--violet),#a855f7)}
+.gc-list{padding:8px;gap:4px}
+.gc-list-item{padding:10px;border-radius:10px}
+.gc-list-item.active{background:rgba(217,70,239,.13);border-color:rgba(217,70,239,.22)}
+.gc-thread-head{padding:12px 18px;background:rgba(15,6,23,.75);border-bottom-color:rgba(217,70,239,.13)}
+.gc-placeholder{color:#777180}
+.gc-placeholder .ic{opacity:.55;color:var(--violet-bright)}
+.gc-placeholder .ic svg{width:38px;height:38px;stroke-width:1.6}
+.gc-loading{background:rgba(10,4,15,.55)}
 
 .ban-overlay{position:fixed;inset:0;z-index:800;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%, rgba(217,70,239,.14), rgba(0,0,0,.94) 70%);backdrop-filter:blur(10px);animation:banFade .35s ease;padding:20px}
 .ban-overlay.open{display:flex}
@@ -509,18 +620,6 @@ body.pfs-active #pfs-exit{display:flex}
 .ban-dismiss{position:relative;z-index:1;background:#c026d3;border:none;color:#fff;padding:12px 32px;border-radius:10px;font-weight:800;font-family:var(--font-ui);font-size:.88rem;cursor:pointer;transition:background .15s, transform .15s, box-shadow .15s}
 .ban-dismiss:hover{background:#d946ef;transform:translateY(-1px);box-shadow:0 8px 24px rgba(217,70,239,.4)}
 
-.adb-overlay{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%, rgba(217,70,239,.14), rgba(0,0,0,.96) 70%);backdrop-filter:blur(10px);padding:20px;animation:banFade .35s ease}
-.adb-overlay.open{display:flex}
-.adb-card{position:relative;background:linear-gradient(180deg,#101017 0%,#0b0b11 100%);border:1px solid rgba(217,70,239,.32);border-radius:20px;padding:36px 30px 34px;width:100%;max-width:420px;box-shadow:0 28px 70px rgba(0,0,0,.85),0 0 50px rgba(217,70,239,.14);text-align:center;overflow:hidden;animation:banPop .45s cubic-bezier(.34,1.56,.64,1)}
-.adb-card::after{content:'';position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(to top, rgba(217,70,239,.42), rgba(217,70,239,.12) 45%, transparent 100%);pointer-events:none;border-radius:0 0 20px 20px}
-.adb-card > *{position:relative;z-index:1}
-.adb-icon{display:flex;align-items:center;justify-content:center;margin-bottom:20px;color:#c084fc;filter:drop-shadow(0 0 20px rgba(192,38,211,.55));animation:iconPulse 3.4s ease-in-out infinite}
-.adb-icon svg{display:block;width:56px;height:56px}
-.adb-title{margin:0 0 12px;font-size:1.5rem;font-weight:800;color:#fff}
-.adb-sub{font-size:.86rem;color:#a8a8b4;line-height:1.6;margin:0 0 20px}
-.adb-foot{font-size:.78rem;color:#8a8a96;margin:0}
-.adb-retry{background:none;border:none;color:#c084fc;font-family:inherit;font-size:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:0}
-.adb-retry:hover{color:#e9d5ff}
 
 #admin-panel{position:fixed;bottom:18px;right:18px;display:none;flex-direction:column;gap:6px;align-items:flex-end;z-index:400}
 #admin-panel.show{display:flex}
@@ -546,6 +645,24 @@ body.pfs-active #pfs-exit{display:flex}
 #game-frame{width:100%;height:100%;border:none}
 
 @media (max-width:720px){
+  .main.route-visible>.tab.active{padding:18px 14px}
+  .main.route-visible>#chat.tab.active,.main.route-visible>#ai.tab.active{padding:0}
+  .app-routebar{height:44px;flex-basis:44px;padding:0 10px}
+  .ai-workspace{grid-template-columns:1fr}
+  .ai-sidebar{display:none}
+  .ai-main-head{height:auto;min-height:48px;flex-basis:auto;padding:8px 12px}
+  .ai-mode-row{gap:3px;overflow-x:auto}
+  .ai-mode-row .pill{padding:5px 7px;font-size:.66rem}
+  .ai-content{padding:18px 12px}
+  .ai-suggestion{font-size:.68rem}
+  .ai-composer-wrap{padding:0 12px 8px}
+  .ai-composer-note{padding-bottom:8px}
+  .gc-head{gap:8px;padding:9px 10px}
+  .gc-tabs{justify-content:flex-start}
+  .gc-msg{max-width:90%}
+  .gc-input-row{padding:9px 10px}
+  .tos-box{max-height:90vh}
+  .tos-head,.tos-body{padding-left:17px;padding-right:17px}
   .sidebar{width:52px;padding:12px 6px 14px}
   .sidebar .logo{width:36px;height:36px;margin-bottom:10px}
   .sidebar .logo img{width:36px;height:36px}
@@ -594,6 +711,10 @@ body.pfs-active #pfs-exit{display:flex}
   </aside>
 
   <main class="main" id="main-area">
+    <div class="app-routebar" aria-label="Starfall page address">
+      <i class="app-route-lock" data-lucide="lock-keyhole" aria-hidden="true"></i>
+      <input id="app-route-address" class="app-route-input" type="text" value="starfall://proxy" readonly aria-label="Current Starfall page">
+    </div>
     <section id="vault" class="tab">
       <h1 class="page-title">Game Vault</h1>
       <p class="page-sub">your private arcade. add anything.</p>
@@ -602,32 +723,59 @@ body.pfs-active #pfs-exit{display:flex}
         <button class="btn primary" onclick="openAddGameModal()"><i data-lucide="plus"></i>Add Game</button>
       </div>
       <div class="ad-strip">
-        <script type="text/javascript">
-          atOptions = { 'key':'cabcff8c1688868323d57f2f1583d419','format':'iframe','height':50,'width':320,'params':{} };
-        </script>
-        <script type="text/javascript" src="https://www.highrevenueformat.com/cabcff8c1688868323d57f2f1583d419/invoke.js"></script>
+        <div class="ad-placeholder" role="note" aria-label="Advertisement space">
+          <strong>Starfall promotions</strong>
+          <span>Sponsored space</span>
+        </div>
       </div>
       <div id="game-count" class="page-sub" style="margin-bottom:12px"></div>
       <div class="game-grid" id="game-grid"></div>
     </section>
 
     <section id="ai" class="tab">
-      <div class="ai-head">
-        <h1 class="page-title" style="margin:0">AI</h1>
-        <span class="ai-badge"><i data-lucide="sparkles"></i>FAST MODE</span>
-      </div>
-      <p class="page-sub">math Â· essays Â· code Â· word problems</p>
-      <div class="ai-pills">
-        <span class="pill active" data-mode="auto" onclick="setAiMode('auto',this)"><i data-lucide="zap"></i>Auto</span>
-        <span class="pill" data-mode="math" onclick="setAiMode('math',this)"><i data-lucide="calculator"></i>Math</span>
-        <span class="pill" data-mode="essay" onclick="setAiMode('essay',this)"><i data-lucide="pen-line"></i>Essay</span>
-        <span class="pill" data-mode="homework" onclick="setAiMode('homework',this)"><i data-lucide="book-open"></i>Homework</span>
-        <span class="pill" data-mode="code" onclick="setAiMode('code',this)"><i data-lucide="code"></i>Code</span>
-      </div>
-      <div class="chat-window" id="ai-msgs"></div>
-      <div class="ai-row">
-        <input type="text" id="ai-input" class="inp" placeholder="Ask anything..." />
-        <button class="btn primary" id="ai-send"><i data-lucide="send"></i>Send</button>
+      <div class="ai-workspace">
+        <aside class="ai-sidebar" aria-label="AI conversations">
+          <div class="ai-sidebar-brand"><span class="ai-brand-icon"><i data-lucide="sparkles"></i></span><span><strong>Starfall AI</strong><small>Your creative copilot</small></span></div>
+          <button class="ai-new-chat" type="button" onclick="newAiChat()"><i data-lucide="plus"></i>New chat</button>
+          <input id="ai-history-search" class="ai-history-search" type="search" placeholder="Search this chat..." aria-label="Search current AI chat" oninput="filterAiMessages(this.value)">
+          <span class="ai-history-label">Current chat</span>
+          <div id="ai-history-item" class="ai-history-item"><i data-lucide="message-circle"></i><span>New Chat</span></div>
+          <div class="ai-sidebar-note">Choose a prompt, or ask your own question.</div>
+        </aside>
+        <div class="ai-main">
+          <header class="ai-main-head">
+            <h1 id="ai-chat-title">New Chat</h1>
+            <div class="ai-mode-row" aria-label="AI response style">
+              <span class="pill active" data-mode="auto" onclick="setAiMode('auto',this)"><i data-lucide="zap"></i>Auto</span>
+              <span class="pill" data-mode="math" onclick="setAiMode('math',this)"><i data-lucide="calculator"></i>Math</span>
+              <span class="pill" data-mode="essay" onclick="setAiMode('essay',this)"><i data-lucide="pen-line"></i>Writing</span>
+              <span class="pill" data-mode="homework" onclick="setAiMode('homework',this)"><i data-lucide="book-open"></i>Study</span>
+              <span class="pill" data-mode="code" onclick="setAiMode('code',this)"><i data-lucide="code"></i>Code</span>
+            </div>
+          </header>
+          <div class="ai-content" id="ai-content">
+            <div class="ai-welcome" id="ai-welcome">
+              <div class="ai-welcome-mark"><i data-lucide="sparkles"></i></div>
+              <h2>What can I help you with today?</h2>
+              <p>Pick a starting point or ask anything.</p>
+              <div class="ai-suggestions">
+                <button class="ai-suggestion" type="button" onclick="useAiSuggestion('Explain a difficult idea in simple terms')"><i data-lucide="atom"></i>Explain a difficult idea</button>
+                <button class="ai-suggestion" type="button" onclick="useAiSuggestion('Help me write and improve some code')"><i data-lucide="code-2"></i>Help with code</button>
+                <button class="ai-suggestion" type="button" onclick="useAiSuggestion('Give me a few creative project ideas')"><i data-lucide="lightbulb"></i>Creative ideas</button>
+                <button class="ai-suggestion" type="button" onclick="useAiSuggestion('Help me make a clear study plan')"><i data-lucide="book-open-check"></i>Study plan</button>
+              </div>
+            </div>
+            <div class="chat-window" id="ai-msgs" aria-live="polite"></div>
+            <div id="ai-search-empty" class="ai-search-empty">No messages match that search.</div>
+          </div>
+          <div class="ai-composer-wrap">
+            <div class="ai-composer">
+              <input type="text" id="ai-input" class="inp" placeholder="Message Starfall AI..." aria-label="Message Starfall AI">
+              <button class="btn primary" id="ai-send" type="button" aria-label="Send message" title="Send message"><i data-lucide="arrow-up"></i></button>
+            </div>
+          </div>
+          <div class="ai-composer-note">Starfall AI can make mistakes. Check important information.</div>
+        </div>
       </div>
     </section>
 
@@ -689,14 +837,14 @@ body.pfs-active #pfs-exit{display:flex}
       <div id="gc-auth" class="gc-auth-wrap" style="display:none">
         <div class="gc-auth-card">
           <h2>STAR<span class="accent">CHAT</span></h2>
-          <p>one username, forever</p>
+          <p>Welcome back. Sign in to continue to Starfall Chat.</p>
           <div class="gc-tog"><button class="gc-tog-btn active" id="gct-login">Log In</button><button class="gc-tog-btn" id="gct-signup">Sign Up</button></div>
           <input type="text" id="gc-un" class="inp" placeholder="Username" style="margin-bottom:8px" oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'').substring(0,20)" />
           <input type="password" id="gc-pw" class="inp" placeholder="Password" style="margin-bottom:8px" />
           <input type="password" id="gc-pw2" class="inp" placeholder="Confirm password" style="display:none;margin-bottom:8px" />
           <div class="gc-err" id="gc-err"></div>
           <button class="btn primary block" id="gc-auth-btn">Log In</button>
-          <p style="margin-top:12px;font-size:0.68rem;color:var(--text-4);text-align:center">letters Â· numbers Â· underscores Â· max 20</p>
+          <p class="gc-auth-meta">Usernames use letters, numbers, and underscores (up to 20 characters).</p>
         </div>
       </div>
 
@@ -712,7 +860,7 @@ body.pfs-active #pfs-exit{display:flex}
         </div>
         <div class="gc-body">
           <div id="gc-sec-global" class="gc-sec">
-            <div class="gc-msgs" id="gc-global-msgs"><div class="gc-placeholder"><div class="ic">ðŸ’¬</div><p>nothing here yet. say something.</p></div></div>
+            <div class="gc-msgs" id="gc-global-msgs"><div class="gc-placeholder"><div class="ic"><i data-lucide="message-circle"></i></div><p>nothing here yet. say something.</p></div></div>
             <div class="gc-typing" id="gc-global-typing"></div>
             <div class="gc-reply-preview" id="gc-reply-preview-global"></div>
             <div class="gc-input-row">
@@ -855,7 +1003,27 @@ body.pfs-active #pfs-exit{display:flex}
   </div>
 </div>
 
-<div id="tos-modal"><div class="tos-box"><div class="tos-head"><h3>Terms of Service</h3><p>scroll to the bottom and accept to enter chat</p></div><div class="tos-body" id="tos-body"><h4>1. Be decent</h4><ul><li>No slurs, no hate speech, no targeted harassment. Permanent ban.</li><li>No bullying. No death threats. Ever.</li></ul><h4>2. Usernames</h4><ul><li>No slurs or offensive words in your username.</li><li>No impersonating admins.</li></ul><h4>3. Media</h4><ul><li>No NSFW, gore, or disturbing images. Auto-flagged and banned.</li><li>Admins remove anything they don't want here.</li></ul><h4>4. Language</h4><ul><li>Auto-mod catches profanity. 3 strikes = 24-hour ban.</li><li>Don't try to sneak past it. It gets you banned faster.</li></ul><h4>5. Admin</h4><ul><li>Admin decisions are final.</li><li>Evading a ban = permanent removal.</li></ul><h4>6. Stay safe</h4><ul><li>Don't share addresses, phone numbers, or school names.</li><li>No links to malware or adult content.</li></ul><h4>7. Your account</h4><ul><li>You're responsible for what happens on your account.</li><li>Sharing your password is on you.</li></ul><div style="text-align:center;margin-top:20px;padding-top:14px;border-top:1px solid var(--border);color:var(--text-4);font-size:.68rem;font-weight:700">end</div></div><div class="tos-foot"><div class="hint" id="tos-hint">scroll to read all terms</div><button class="btn primary block" id="tos-accept" style="opacity:.3;pointer-events:none">I Agree &amp; Enter</button></div></div></div>
+<div id="tos-modal">
+  <div class="tos-box" role="dialog" aria-modal="true" aria-labelledby="tos-title">
+    <div class="tos-head"><h3 id="tos-title">Starfall Chat — Terms of Service</h3><p>Please read these community rules before joining. Scroll to the end to accept.</p></div>
+    <div class="tos-body" id="tos-body">
+      <h4>1. Treat people with respect</h4>
+      <ul><li>Hate speech, slurs, targeted harassment, bullying, and threats are not allowed.</li><li>Serious violations may result in a permanent ban.</li></ul>
+      <h4>2. Choose a safe username</h4>
+      <ul><li>Usernames must not contain slurs or offensive terms.</li><li>Do not impersonate Starfall staff or other users.</li></ul>
+      <h4>3. Keep messages and media appropriate</h4>
+      <ul><li>Sexual content, graphic violence, and disturbing media are not allowed.</li><li>Do not share links to malware or adult content. Moderators may remove content that breaks these rules.</li></ul>
+      <h4>4. Follow moderation decisions</h4>
+      <ul><li>Automated moderation checks messages. Three profanity strikes result in a 24-hour ban; serious violations can result in a longer or permanent ban.</li><li>Do not try to evade moderation or a ban.</li></ul>
+      <h4>5. Protect your privacy</h4>
+      <ul><li>Do not post your address, phone number, school name, passwords, or other private information.</li><li>Use a unique password and do not share your account.</li></ul>
+      <h4>6. Your account and the community</h4>
+      <ul><li>You are responsible for activity on your account.</li><li>Admins may take action to protect the community and enforce these rules.</li></ul>
+      <div style="margin-top:20px;padding:14px 0 2px;border-top:1px solid var(--border);color:var(--text-3);font-size:.72rem">By continuing, you confirm that you have read and agree to follow these rules.</div>
+    </div>
+    <div class="tos-foot"><div class="hint" id="tos-hint">Scroll to the end to enable the button.</div><button class="btn primary block" id="tos-accept" style="opacity:.3;pointer-events:none">I Agree &amp; Enter Chat</button></div>
+  </div>
+</div>
 
 <div id="ban-screen" class="ban-overlay">
   <div class="ban-card">
@@ -883,20 +1051,6 @@ body.pfs-active #pfs-exit{display:flex}
     <h2 class="ban-title" style="color:#6ee7b7">You're back in</h2>
     <p class="ban-foot">Your ban expired. Log in when you're ready.</p>
     <button class="ban-dismiss" style="background:#10b981" onclick="dismissUnban()">Login</button>
-  </div>
-</div>
-
-<div id="adblock-overlay" class="adb-overlay">
-  <div class="adb-card">
-    <div class="adb-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        <line x1="4" y1="4" x2="20" y2="20"/>
-      </svg>
-    </div>
-    <h2 class="adb-title">Ads keep us free</h2>
-    <p class="adb-sub">Turn off your ad blocker for this site to keep using Starfall.</p>
-    <p class="adb-foot">Already disabled? <button class="adb-retry" onclick="window.__adbRetry&&window.__adbRetry()">Tap to re-check</button></p>
   </div>
 </div>
 
@@ -1022,69 +1176,5 @@ body.pfs-active #pfs-exit{display:flex}
   startApp();
 })();
 </script>
-
-<script>
-/* ============ ANTI-ADBLOCK DETECTION (multi-signal) ============ */
-(function(){
-  function showOverlay(){ var el = document.getElementById('adblock-overlay'); if(el) el.classList.add('open'); }
-  function hideOverlay(){ var el = document.getElementById('adblock-overlay'); if(el) el.classList.remove('open'); }
-  function baitBlocked(){
-    var b = document.createElement('div');
-    b.className = 'adsbox ad-banner ad-placement pub_300x250 text-ad ad-unit';
-    b.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:300px;height:250px;';
-    b.innerHTML = '&nbsp;';
-    document.body.appendChild(b);
-    var blocked = false;
-    try{
-      var cs = window.getComputedStyle(b);
-      if(b.offsetHeight === 0) blocked = true;
-      if(b.offsetWidth === 0) blocked = true;
-      if(cs.display === 'none') blocked = true;
-      if(cs.visibility === 'hidden') blocked = true;
-      if(cs.opacity === '0') blocked = true;
-    }catch(e){}
-    b.remove();
-    return blocked;
-  }
-  function scriptBlocked(){
-    return new Promise(function(resolve){
-      var s = document.createElement('script');
-      s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
-      var t = setTimeout(function(){ try{s.remove();}catch(e){} resolve(true); }, 2500);
-      s.onload = function(){ clearTimeout(t); try{s.remove();}catch(e){} resolve(false); };
-      s.onerror = function(){ clearTimeout(t); try{s.remove();}catch(e){} resolve(true); };
-      document.head.appendChild(s);
-    });
-  }
-  function imageBlocked(){
-    return new Promise(function(resolve){
-      var i = new Image();
-      var t = setTimeout(function(){ resolve(true); }, 2500);
-      i.onload = function(){ clearTimeout(t); resolve(false); };
-      i.onerror = function(){ clearTimeout(t); resolve(true); };
-      i.src = 'https://pagead2.googlesyndication.com/pagead/imgad?id=CICAgKCTtNjggAEQARgBMggVwq-6FbyfXA';
-    });
-  }
-  async function runCheck(){
-    var bait = baitBlocked();
-    var script = await scriptBlocked();
-    var image = await imageBlocked();
-    var score = (bait?1:0) + (script?1:0) + (image?1:0);
-    console.log('[Starfall] adblock signals:', { bait: bait, script: script, image: image, score: score });
-    if(score >= 2 || script) showOverlay();
-    else hideOverlay();
-  }
-  window.__adbRetry = function(){ location.reload(); };
-  function init(){
-    if(!document.body){ setTimeout(init, 50); return; }
-    setTimeout(runCheck, 1500);
-    setInterval(runCheck, 5000);
-  }
-  init();
-})();
-</script>
-
-<script src="https://pl31491530.profitableratecpmnetwork.com/b3/c1/5f/b3c15f726235ad9efb80c38f3710b0c4.js"></script>
-
 </body>
 </html>

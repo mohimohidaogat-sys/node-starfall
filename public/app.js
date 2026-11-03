@@ -191,6 +191,11 @@ function applyCloak(){ var v=$('cloak-sel').value; if(v==='custom'){ $('cloak-cu
 /* ============ GATE ============ */
 /* ============ TABS ============ */
 var currentTab='proxy';
+var STARFALL_APP_ROUTES={proxy:'proxy',vault:'games',ai:'ai',chat:'chat',movies:'movies',spotify:'music',settings:'settings'};
+function setAppRoute(route){
+  var address=$('app-route-address');
+  if(address) address.value='starfall://'+route;
+}
 function goTab(id,el){
   currentTab=id;
   if(id !== 'chat'){ clearReply('global'); clearReply('dm'); clearReply('group'); }
@@ -200,8 +205,9 @@ function goTab(id,el){
   if(el) el.classList.add('active');
   if(id!=='proxy') proxyExitFs();
   var main=$('main-area');
-  if(id==='chat' || id==='proxy' || id==='spotify' || id==='movies'){ main.style.cssText='padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column;'; }
-  else { main.style.cssText='padding:28px 32px;overflow-y:auto;'; }
+  main.classList.toggle('route-visible',id!=='proxy');
+  main.style.cssText='padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column;';
+  setAppRoute(id==='chat'&&!gcUser?'login':(STARFALL_APP_ROUTES[id]||id));
   if(id==='settings') refreshPfp();
   if(id==='proxy') loadProxyTab();
 }
@@ -1239,13 +1245,14 @@ async function submitAuth(){
   }catch(e){ var em=String(e.message||'Something went wrong.'); if(em.toLowerCase().indexOf('permission')!==-1) em='Database permission denied.'; $('gc-err').textContent=em; } finally { btn.disabled=false; btn.textContent = gcAuthMode==='login'?'Log In':'Create Account'; }
 }
 var tosPending=null;
-function showTos(username,pfp){ tosPending={username:username,pfp:pfp}; $('gc-auth').style.display='none'; $('tos-modal').classList.add('open'); var body=$('tos-body'); body.scrollTop=0; $('tos-accept').style.opacity='.3'; $('tos-accept').style.pointerEvents='none'; $('tos-hint').textContent='scroll to read all terms'; body.onscroll=function(){ checkTosScroll(body); }; }
+function showTos(username,pfp){ tosPending={username:username,pfp:pfp}; if(currentTab==='chat') setAppRoute('login'); $('gc-auth').style.display='none'; $('tos-modal').classList.add('open'); var body=$('tos-body'); body.scrollTop=0; $('tos-accept').style.opacity='.3'; $('tos-accept').style.pointerEvents='none'; $('tos-hint').textContent='Scroll to the end to enable the button.'; body.onscroll=function(){ checkTosScroll(body); }; checkTosScroll(body); }
 function checkTosScroll(el){ var atBottom=el.scrollHeight-el.scrollTop-el.clientHeight<20; if(atBottom){ $('tos-accept').style.opacity='1'; $('tos-accept').style.pointerEvents='auto'; $('tos-hint').textContent='you can accept now'; } }
 $('tos-accept').addEventListener('click',acceptTos);
 function acceptTos(){ if(!tosPending) return; localStorage.setItem('star_tos_'+key(tosPending.username),'1'); $('tos-modal').classList.remove('open'); gcLoginUser(tosPending.username,tosPending.pfp,null); tosPending=null; }
 
 async function gcLoginUser(username,pfp,plainPw){
   gcUser=username; gcPfp=pfp;
+  if(currentTab==='chat') setAppRoute('chat');
   if(!authUid && auth){ try{ var cred = await auth.signInAnonymously(); authUid = cred.user.uid; }catch(e){ console.warn('[Starfall] auth wait failed:', e.message); } }
   if(authUid){
     try{ await db.ref('uids/'+authUid).set({username: username, key: key(username)}); await db.ref('users/'+key(username)+'/uid').set(authUid); }catch(e){ console.warn('[Starfall] uids write failed:', e.message); }
@@ -1280,6 +1287,7 @@ function injectFriendsSidebar(){
 function gcLogout(){
   if(gcUser && db){ db.ref('presence/'+key(gcUser)).set({online:false,lastSeen:Date.now(),username:gcUser}).catch(function(){}); }
   gcUser=null; gcPfp=null;
+  if(currentTab==='chat') setAppRoute('login');
   try{ localStorage.removeItem('star_session'); }catch(e){}
   cleanup();
   if(banListener){ banListener(); banListener=null; }
@@ -2013,23 +2021,62 @@ async function executeBan(amount,label,unit){
 
 /* ============ AI CHAT (with KaTeX) ============ */
 var aiMode='auto', aiHistory=[], aiBusy=false;
-function setAiMode(m,el){ aiMode=m; $$('.pill').forEach(function(p){ p.classList.remove('active'); }); if(el) el.classList.add('active'); aiHistory=[]; $('ai-msgs').innerHTML=''; }
+var aiConversationId=0;
+function updateAiTitle(title){
+  var label=title||'New Chat';
+  var heading=$('ai-chat-title'),item=$('ai-history-item');
+  if(heading) heading.textContent=label;
+  if(item){
+    var text=item.querySelector('span');
+    if(text) text.textContent=label;
+    item.title=label;
+  }
+}
+function newAiChat(){
+  aiConversationId++;
+  aiHistory=[];
+  var messages=$('ai-msgs'),content=$('ai-content'),search=$('ai-history-search'),empty=$('ai-search-empty');
+  if(messages) messages.replaceChildren();
+  if(content) content.classList.remove('has-messages');
+  if(search) search.value='';
+  if(empty) empty.style.display='none';
+  updateAiTitle('New Chat');
+}
+function filterAiMessages(query){
+  var term=(query||'').trim().toLowerCase(),matches=0;
+  $$('#ai-msgs .msg').forEach(function(message){
+    var match=!term||message.textContent.toLowerCase().includes(term);
+    message.style.display=match?'':'none';
+    if(match) matches++;
+  });
+  var empty=$('ai-search-empty');
+  if(empty) empty.style.display=term&&matches===0?'block':'none';
+}
+function useAiSuggestion(prompt){
+  var input=$('ai-input');
+  if(!input||aiBusy) return;
+  input.value=prompt;
+  askAi();
+}
+function setAiMode(m,el){ aiMode=m; $$('.ai-mode-row .pill').forEach(function(p){ p.classList.remove('active'); }); if(el) el.classList.add('active'); newAiChat(); }
 $('ai-send').addEventListener('click',askAi);
 $('ai-input').addEventListener('keydown',function(e){ if(e.key==='Enter') askAi(); });
 async function askAi(){
   if(aiBusy) return;
   var inp=$('ai-input'); var q=inp.value.trim(); if(!q) return;
+  var conversationId=aiConversationId;
   aiBusy=true; inp.value='';
   addAiMsg(q,'user');
   aiHistory.push({role:'user',content:q});
   var tid='ai_'+Date.now(); addAiTyping(tid);
   try{
     var reply=await orChat({model:CONFIG.ai.model,system:AI_SYSTEMS[aiMode]||AI_SYSTEMS.auto,max_tokens:2000,messages:aiHistory.slice(-12)});
+    if(conversationId!==aiConversationId) return;
     reply=(reply||'').trim()||'no response';
     removeAiTyping(tid); addAiMsg(reply,'bot');
     aiHistory.push({role:'assistant',content:reply});
     if(aiHistory.length>20) aiHistory=aiHistory.slice(-20);
-  }catch(e){ removeAiTyping(tid); addAiMsg('Error: '+(e.message||'Unknown error'),'bot'); }
+  }catch(e){ removeAiTyping(tid); if(conversationId===aiConversationId) addAiMsg('Error: '+(e.message||'Unknown error'),'bot'); }
   finally { aiBusy=false; }
 }
 function renderMath(el){
@@ -2066,6 +2113,12 @@ function fmtAi(t){
 }
 function addAiMsg(text,who){
   var el=$('ai-msgs');
+  var content=$('ai-content');
+  if(content) content.classList.add('has-messages');
+  if(who==='user' && aiHistory.length===0){
+    var title=text.length>34?text.slice(0,31)+'...':text;
+    updateAiTitle(title);
+  }
   var d=document.createElement('div');
   d.className='msg '+who;
   if(who==='user'){ d.textContent=text; }
