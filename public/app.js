@@ -885,6 +885,8 @@ function toggleImageUploads(enabled){ if(!isAdmin() || !db) return; db.ref('conf
 var gcUser=null, gcPfp=null, gcAuthMode='login';
 var unsubs=[];
 var dmTo=null, activeGrp=null, activeGrpData=null;
+var activeChatRoom='general', roomUnsub=null;
+var memberRenderVersion=0;
 var dmUnread={}, grpUnread={};
 var _scannedMsgs={}, _recentScan={};
 var banListener=null, banCountdown=null;
@@ -916,6 +918,84 @@ function isOwnerName(name){
   var l = name.toLowerCase();
   var list = CONFIG.owners || [CONFIG.owner];
   return list.some(function(o){ return o && o.toLowerCase()===l; });
+}
+function isAdminName(name){
+  if(!name) return false;
+  var l=name.toLowerCase();
+  return CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){ return a.toLowerCase()===l; });
+}
+function chatRoomPath(room){
+  var allowed=['general','memes','hall-of-shame','hall-of-fame','links'];
+  if(allowed.indexOf(room)<0) throw new Error('Unknown chat channel');
+  return 'globalChat';
+}
+function messageInRoom(message,room){ return (message && message.channel || 'general')===room; }
+function chatRoomTopic(room){
+  var topics={
+    general:'A place for everyone to chat.',
+    memes:'Share memes and keep it fun.',
+    'hall-of-shame':'Discuss notable fails respectfully.',
+    'hall-of-fame':'Celebrate wins and community highlights.',
+    links:'Share useful links with the community.'
+  };
+  return topics[room]||topics.general;
+}
+function selectChatRoom(room){
+  try{ chatRoomPath(room); }catch(e){ toast(e.message,'warn'); return; }
+  activeChatRoom=room;
+  $$('.gc-room-channel').forEach(function(button){
+    var selected=button.dataset.roomChannel===room;
+    button.classList.toggle('active',selected);
+    button.setAttribute('aria-pressed',selected?'true':'false');
+  });
+  $('gc-room-title').textContent=room;
+  $('gc-room-topic').textContent=chatRoomTopic(room);
+  $('gc-room-mark').textContent='#';
+  $('gc-global-input').placeholder='Message #'+room;
+  $('gc-shell').classList.remove('members-open');
+  gcTab('global');
+  loadGlobal();
+}
+function toggleRoomMembers(){
+  $('gc-shell').classList.toggle('members-open');
+}
+function clearActiveRoom(){ clearAll(chatRoomPath(activeChatRoom),activeChatRoom); }
+async function renderMemberList(){
+  var container=$('gc-members-list');
+  if(!container) return;
+  var renderVersion=++memberRenderVersion;
+  var online=Object.keys(presence).map(function(userKey){
+    var user=presence[userKey]||{};
+    return {key:userKey,username:user.username||userKey,online:!!user.online,pfp:user.pfp||''};
+  }).filter(function(user){ return user.online; });
+  await Promise.all(online.map(async function(user){
+    if(user.pfp) return;
+    var data=await getUserData(user.key);
+    if(data && data.pfp) user.pfp=data.pfp;
+  }));
+  if(renderVersion!==memberRenderVersion) return;
+  var sections=[
+    {label:'OWNER',role:'owner',users:online.filter(function(user){ return isOwnerName(user.username); })},
+    {label:'ADMINISTRATORS',role:'admin',users:online.filter(function(user){ return !isOwnerName(user.username)&&isAdminName(user.username); })},
+    {label:'MEMBERS',role:'member',users:online.filter(function(user){ return !isOwnerName(user.username)&&!isAdminName(user.username); })}
+  ];
+  var total=online.length;
+  $('gc-member-count').textContent='('+total+')';
+  container.innerHTML=sections.map(function(section){
+    var users=section.users.map(function(user){
+      var badge=section.role==='owner'?'OWNER':section.role==='admin'?'ADMIN':'';
+      var pfp=user.pfp||'';
+      var avatarContent=pfp&&(pfp.indexOf('data:')===0||pfp.indexOf('http')===0)
+        ? '<img src="'+escAttr(pfp)+'" alt="" onerror="this.onerror=null;this.src=\'/starfall-logo.svg\';this.classList.add(\'member-logo\')">'
+        : pfp ? esc(pfp) : '<img class="member-logo" src="/starfall-logo.svg" alt="" />';
+      var avatar='<span class="gc-member-avatar">'+avatarContent+'</span>';
+      return '<div class="gc-member" data-profile="'+escAttr(user.username)+'">'+avatar+'<span class="gc-member-name">'+esc(user.username)+'</span>'+(badge?'<span class="gc-member-role '+section.role+'">'+badge+'</span>':'')+'</div>';
+    }).join('');
+    return '<section class="gc-members-group"><h4 class="gc-members-group-title"><span>'+section.label+'</span><span>'+section.users.length+'</span></h4>'+(users||'<div class="gc-empty-members">No one online</div>')+'</section>';
+  }).join('');
+  container.querySelectorAll('.gc-member[data-profile]').forEach(function(member){
+    member.onclick=function(){ openProfile(key(member.dataset.profile),false); };
+  });
 }
 function canBanTarget(t){
   if(!t) return false; if(isOwnerName(t)) return false;
@@ -1284,20 +1364,23 @@ async function gcLoginUser(username,pfp,plainPw){
   $('gc-shell').style.display='flex';
   $('gc-my-name').textContent=username;
   renderMyAvatar();
-  if(isAdmin()){ $('gc-my-av').classList.add('admin-av'); $('gc-admin-badge').style.display='inline-block'; $('gc-clear-global').style.display='inline-block'; $('admin-panel').classList.add('show'); $('moderation-card').style.display='block'; var sw=$('sw-image-uploads'); if(sw) sw.checked = IMAGE_UPLOADS_ENABLED; }
+  $('gc-my-role').textContent=isOwner(username)?'Owner':isAdmin()?'Admin':'Member';
+  $('gc-my-av').classList.remove('admin-av');
+  $('gc-clear-global').style.display='none';
+  if(isAdmin()||isOwner(username)){ $('gc-my-av').classList.add('admin-av'); $('gc-clear-global').style.display='inline-flex'; $('admin-panel').classList.add('show'); $('moderation-card').style.display='block'; var sw=$('sw-image-uploads'); if(sw) sw.checked = IMAGE_UPLOADS_ENABLED; }
   awardBadge(key(username),'newcomer');
   try{
     var pRef=db.ref('presence/'+key(username));
-    pRef.set({online:true,lastSeen:Date.now(),username:username});
-    pRef.onDisconnect().set({online:false,lastSeen:Date.now(),username:username});
-    var presRef=db.ref('presence'); var presH=function(snap){ presence=snap.val()||{}; renderFriendList(); };
+    pRef.set({online:true,lastSeen:Date.now(),username:username,pfp:gcPfp||''});
+    pRef.onDisconnect().set({online:false,lastSeen:Date.now(),username:username,pfp:gcPfp||''});
+    var presRef=db.ref('presence'); var presH=function(snap){ presence=snap.val()||{}; renderFriendList(); renderMemberList(); };
     presRef.on('value',presH); addUnsub(function(){ presRef.off('value',presH); });
   }catch(e){}
   injectFriendsSidebar();
   setupFriendsListeners();
   prefetchFriends();
   setupTimeoutListener();
-  gcTab('global'); loadGlobal(); loadDmList(); loadGrpList(); setupNotifDots(); setupLiveBan();
+  activeChatRoom='general'; selectChatRoom('general'); loadDmList(); loadGrpList(); setupNotifDots(); setupLiveBan();
 }
 function injectFriendsSidebar(){
   var dmList=$('gc-dm-list'); if(!dmList) return;
@@ -1313,6 +1396,7 @@ function gcLogout(){
   if(banListener){ banListener(); banListener=null; }
   if(banCountdown){ clearInterval(banCountdown); banCountdown=null; }
   dmTo=null; activeGrp=null; activeGrpData=null;
+  activeChatRoom='general'; roomUnsub=null;
   userCache={}; myFriends={}; myFriendReqs={};
   friendsUnsubs.forEach(function(f){ try{ f(); }catch(e){} }); friendsUnsubs=[];
   clearTttSubs();
@@ -1330,17 +1414,33 @@ function gcTab(which){
   if(which !== 'global') clearReply('global');
   if(which !== 'dms') clearReply('dm');
   if(which !== 'groups') clearReply('group');
-  $$('.gc-tab').forEach(function(t){ t.classList.toggle('active',t.dataset.gctab===which); });
+  $$('.gc-room-link').forEach(function(t){ t.classList.toggle('active',t.dataset.gctab===which); });
+  $$('.gc-room-channel').forEach(function(t){
+    var selected=which==='global'&&t.dataset.roomChannel===activeChatRoom;
+    t.classList.toggle('active',selected);
+    t.setAttribute('aria-pressed',selected?'true':'false');
+  });
   $('gc-sec-global').hidden = which!=='global';
   $('gc-sec-dms').hidden = which!=='dms';
   $('gc-sec-groups').hidden = which!=='groups';
+  $('gc-shell').classList.toggle('is-room',which==='global');
+  $('gc-shell').classList.remove('members-open');
+  if(which==='global'){
+    $('gc-room-title').textContent=activeChatRoom;
+    $('gc-room-topic').textContent=chatRoomTopic(activeChatRoom);
+    $('gc-room-mark').textContent='#';
+  }else{
+    $('gc-room-title').textContent=which==='dms'?'Direct messages':'Groups';
+    $('gc-room-topic').textContent=which==='dms'?'Private conversations with community members.':'Your group conversations.';
+    $('gc-room-mark').textContent=which==='dms'?'✉':'◉';
+  }
   if(which==='dms'){ $('dm-dot').classList.remove('show'); dmUnread={}; renderFriendList(); }
   if(which==='groups'){ $('grp-dot').classList.remove('show'); grpUnread={}; }
 }
 
 /* ============ PFP ============ */
 var PFP_EMOJIS=['\uD83D\uDE0E','\uD83D\uDD25','\uD83D\uDC51','\uD83D\uDC80','\uD83C\uDFAE','\uD83C\uDF19','\u26A1','\uD83E\uDD16','\uD83D\uDC09','\uD83D\uDC7E','\uD83E\uDD8A','\uD83D\uDC3A','\uD83C\uDFAD','\uD83E\uDD77','\uD83C\uDF00','\uD83D\uDC8E','\uD83C\uDF0A','\uD83C\uDFAF','\uD83C\uDF38','\u2B50','\uD83E\uDE90','\uD83C\uDF0C'];
-function renderAvatar(el,username,pfp){ if(!el) return; if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) el.innerHTML='<img src="'+escAttr(pfp)+'">'; else if(pfp){ el.innerHTML=pfp; el.style.fontSize='0.95rem'; } else { el.innerHTML=esc(initial(username)); el.style.fontSize='0.75rem'; } }
+function renderAvatar(el,username,pfp){ if(!el) return; if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) el.innerHTML='<img src="'+escAttr(pfp)+'" onerror="this.onerror=null;this.src=\'/starfall-logo.svg\';this.style.objectFit=\'contain\';this.style.padding=\'4px\'">'; else if(pfp){ el.innerHTML=esc(pfp); el.style.fontSize='0.95rem'; } else { el.innerHTML='<img src="/starfall-logo.svg" alt="" style="width:72%;height:72%;object-fit:contain">'; } }
 function renderMyAvatar(){ renderAvatar($('gc-my-av'),gcUser,gcPfp); }
 function refreshPfp(){
   var card=$('pfp-card'); if(!card) return;
@@ -1352,7 +1452,7 @@ function refreshPfp(){
   if(!$('pfp-grid').children.length){ PFP_EMOJIS.forEach(function(e){ var d=document.createElement('div'); d.className='pfp-opt'; d.textContent=e; d.onclick=function(){ setPfp(e); }; $('pfp-grid').appendChild(d); }); }
 }
 function renderPfpDisplay(){ var el=$('pfp-display'); if(!el) return; if(gcPfp && (gcPfp.indexOf('data:')===0 || gcPfp.indexOf('http')===0)) el.innerHTML='<img src="'+escAttr(gcPfp)+'">'; else if(gcPfp){ el.innerHTML=gcPfp; el.style.fontSize='2.5rem'; } else { el.textContent=initial(gcUser); el.style.fontSize='2rem'; } }
-async function setPfp(v){ if(!db || !gcUser) return; gcPfp=v; try{ await db.ref('users/'+key(gcUser)+'/pfp').set(v); if(userCache[key(gcUser)]) userCache[key(gcUser)].pfp=v; renderPfpDisplay(); renderMyAvatar(); var st=$('pfp-status'); if(st){ st.textContent='updated'; setTimeout(function(){ st.textContent=''; },2400); } }catch(e){ var st2=$('pfp-status'); if(st2) st2.textContent='error: '+e.message; } }
+async function setPfp(v){ if(!db || !gcUser) return; gcPfp=v; try{ await db.ref('users/'+key(gcUser)+'/pfp').set(v); if(userCache[key(gcUser)]) userCache[key(gcUser)].pfp=v; await db.ref('presence/'+key(gcUser)).update({pfp:v}); renderPfpDisplay(); renderMyAvatar(); renderMemberList(); var st=$('pfp-status'); if(st){ st.textContent='updated'; setTimeout(function(){ st.textContent=''; },2400); } }catch(e){ var st2=$('pfp-status'); if(st2) st2.textContent='error: '+e.message; } }
 async function uploadPfp(input){
   var f=input.files[0]; if(!f) return;
   if(f.size>2*1024*1024){ var st0=$('pfp-status'); if(st0) st0.textContent='max 2MB'; return; }
@@ -1571,8 +1671,19 @@ async function deleteMsg(path){
 function viewImg(url){ $('img-view-src').src=url; $('img-view').style.display='flex'; }
 
 /* ============ CLEAR CHAT ============ */
-async function clearAll(path){
+async function clearAll(path, room){
   if(!db) return; if(!isAdmin() && !isOwner(gcUser)){ toast('permission denied','warn'); return; } if(!path){ toast('no path','warn'); return; } if(!confirm('Delete ALL messages in this chat? This cannot be undone.')) return;
+  if(room){
+    try{
+      var roomSnap=await db.ref(path).once('value');
+      var roomUpdates={}, roomCount=0;
+      roomSnap.forEach(function(child){ if(messageInRoom(child.val(),room)){ roomUpdates[child.key]=null; roomCount++; } });
+      if(!roomCount){ toast('channel is already empty','warn'); return; }
+      await db.ref(path).update(roomUpdates);
+      toast('channel cleared','success');
+    }catch(roomError){ toast('channel clear failed: '+roomError.message,'warn'); }
+    return;
+  }
   try{ await db.ref(path).remove(); toast('chat cleared','success'); return; }catch(e){}
   try{ var snap=await db.ref(path).get(); if(!snap.exists()){ toast('chat is already empty','warn'); return; } var updates={}; var count=0; snap.forEach(function(c){ updates[c.key]=null; count++; }); if(count===0){ toast('chat is already empty','warn'); return; } await db.ref(path).update(updates); toast('cleared '+count+' message'+(count===1?'':'s'),'success'); }catch(e2){ toast('clear failed: '+e2.message,'warn'); }
 }
@@ -1590,18 +1701,35 @@ async function clearAllGrp(){
 /* ============ GLOBAL CHAT ============ */
 function loadGlobal(){
   if(!db || !gcUser) return;
+  if(roomUnsub){ roomUnsub(); roomUnsub=null; }
   var el=$('gc-global-msgs'); el.innerHTML='';
-  var ref=db.ref('globalChat').orderByChild('timestamp').limitToLast(120);
+  var path=chatRoomPath(activeChatRoom);
+  var ref=db.ref(path).orderByChild('timestamp').limitToLast(300);
   var count=0, prev=null;
-  var onAdd=function(snap){ count++; var ph=el.querySelector('.gc-placeholder'); if(ph) ph.remove(); var msg=snap.val(); checkAndClearPendingImage(msg); el.appendChild(msgEl(msg,snap.key,'globalChat',{prev:prev})); el.scrollTop=el.scrollHeight; prev=msg; };
+  var onAdd=function(snap){
+    var msg=snap.val();
+    if(!messageInRoom(msg,activeChatRoom)) return;
+    count++;
+    var ph=el.querySelector('.gc-placeholder'); if(ph) ph.remove();
+    checkAndClearPendingImage(msg);
+    el.appendChild(msgEl(msg,snap.key,path,{prev:prev}));
+    el.scrollTop=el.scrollHeight;
+    prev=msg;
+  };
   ref.on('child_added',onAdd);
-  var onRem=function(){ reload(el,'globalChat'); }; ref.on('child_removed',onRem);
-  var onChg=function(){ reload(el,'globalChat'); }; ref.on('child_changed',onChg);
-  addUnsub(function(){ ref.off('child_added',onAdd); ref.off('child_removed',onRem); ref.off('child_changed',onChg); });
+  var onRem=function(){ reload(el,path,activeChatRoom); }; ref.on('child_removed',onRem);
+  var onChg=function(){ reload(el,path,activeChatRoom); }; ref.on('child_changed',onChg);
+  var typingOff=watchTyping('global','gc-global-typing');
+  roomUnsub=function(){
+    ref.off('child_added',onAdd);
+    ref.off('child_removed',onRem);
+    ref.off('child_changed',onChg);
+    if(typingOff) typingOff();
+  };
+  addUnsub(roomUnsub);
   setTimeout(function(){ if(count===0 && !el.querySelector('.gc-placeholder')){ el.innerHTML='<div class="gc-placeholder"><div class="ic">ðŸ’¬</div><p>nothing here yet. say something.</p></div>'; } },1800);
-  setTimeout(function(){ watchTyping('global','gc-global-typing'); },200);
 }
-function reload(el,path){ db.ref(path).orderByChild('timestamp').limitToLast(120).once('value',function(s){ var frag=document.createDocumentFragment(); var prev=null, n=0; s.forEach(function(c){ n++; var m=c.val(); frag.appendChild(msgEl(m,c.key,path,{prev:prev})); prev=m; }); el.innerHTML=''; if(n===0) el.innerHTML='<div class="gc-placeholder"><div class="ic">ðŸ’¬</div></div>'; else el.appendChild(frag); el.scrollTop=el.scrollHeight; }); }
+function reload(el,path,room){ db.ref(path).orderByChild('timestamp').limitToLast(room?300:120).once('value',function(s){ var frag=document.createDocumentFragment(); var prev=null, n=0; s.forEach(function(c){ var m=c.val(); if(room&&!messageInRoom(m,room)) return; n++; frag.appendChild(msgEl(m,c.key,path,{prev:prev})); prev=m; }); el.innerHTML=''; if(n===0) el.innerHTML='<div class="gc-placeholder"><div class="ic">ðŸ’¬</div><p>nothing here yet. say something.</p></div>'; else el.appendChild(frag); el.scrollTop=el.scrollHeight; }); }
 async function sendGlobal(){
   if(!db || !gcUser) return;
   var inp=$('gc-global-input'); var text=inp.value.trim(); if(!text) return;
@@ -1610,12 +1738,13 @@ async function sendGlobal(){
   var qc=quickCheck(text); if(qc!=='clean'){ await handleQuickBan(qc); return; }
   if(await checkSpam()) return;
   var ref=null;
-  var payload = {username:gcUser,text:text,timestamp:Date.now(),pfp:gcPfp||''};
+  var payload = {username:gcUser,text:text,timestamp:Date.now(),pfp:gcPfp||'',channel:activeChatRoom};
   var rp = getReplyPayload('global'); if(rp) payload.replyTo = rp;
-  try{ ref=await db.ref('globalChat').push(payload); }catch(e){ inp.value=text; return; }
+  var path=chatRoomPath(activeChatRoom);
+  try{ ref=await db.ref(path).push(payload); }catch(e){ inp.value=text; toast('message failed: '+e.message,'warn'); return; }
   clearReply('global');
   incrementStat(key(gcUser),'messages',1).then(function(count){ if(count>=100) awardBadge(key(gcUser),'chatterbox'); });
-  if(ref && ref.key) moderateAfterSend(text,'globalChat',ref.key);
+  if(ref && ref.key) moderateAfterSend(text,path,ref.key);
 }
 
 /* ============ DM ============ */
@@ -1820,10 +1949,13 @@ function pingTyping(kind){
 function watchTyping(kind,elId){
   if(!db || !gcUser) return;
   var path = kind==='global' ? 'typing/global' : kind==='dm' && dmTo ? 'typing/dm_'+dmCid(gcUser,dmTo) : kind==='group' && activeGrp ? 'typing/grp_'+activeGrp : null;
-  if(!path) return;
+  if(!path) return null;
   var ref=db.ref(path);
   var h=function(snap){ var v=snap.val()||{}; var now=Date.now(); var names=Object.keys(v).filter(function(u){ return key(u)!==key(gcUser) && now-v[u]<4500; }); var el=$(elId); if(!el) return; if(names.length) el.textContent = names.length===1 ? names[0]+' is typing...' : names.length+' people are typing...'; else el.textContent=''; };
-  ref.on('value',h); addUnsub(function(){ ref.off('value',h); });
+  ref.on('value',h);
+  var off=function(){ ref.off('value',h); };
+  addUnsub(off);
+  return off;
 }
 
 /* ============ IMAGE UPLOAD ============ */
@@ -1944,9 +2076,9 @@ async function handleUpload(input,target){
   var now=Date.now();
   try{
     if(target==='global'){
-      var p={username:gcUser,text:'',imgUrl:hostedUrl,timestamp:now,pfp:gcPfp||''};
+      var p={username:gcUser,text:'',imgUrl:hostedUrl,timestamp:now,pfp:gcPfp||'',channel:activeChatRoom};
       var rp=getReplyPayload('global'); if(rp) p.replyTo=rp;
-      await db.ref('globalChat').push(p); clearReply('global');
+      await db.ref(chatRoomPath(activeChatRoom)).push(p); clearReply('global');
     } else if(target==='dm' && dmTo){
       var cid=dmCid(gcUser,dmTo);
       var p2={from:gcUser,text:'',imgUrl:hostedUrl,timestamp:now};
@@ -1993,7 +2125,7 @@ async function sendGif(url){
   }
   var now=Date.now();
   try{
-    if(gifTarget==='global'){ var p={username:gcUser,text:'',gifUrl:url,timestamp:now,pfp:gcPfp||''}; var rp=getReplyPayload('global'); if(rp) p.replyTo=rp; await db.ref('globalChat').push(p); clearReply('global'); }
+    if(gifTarget==='global'){ var p={username:gcUser,text:'',gifUrl:url,timestamp:now,pfp:gcPfp||'',channel:activeChatRoom}; var rp=getReplyPayload('global'); if(rp) p.replyTo=rp; await db.ref(chatRoomPath(activeChatRoom)).push(p); clearReply('global'); }
     else if(gifTarget==='dm' && dmTo){ var cid=dmCid(gcUser,dmTo); var p2={from:gcUser,text:'',gifUrl:url,timestamp:now}; var rp2=getReplyPayload('dm'); if(rp2) p2.replyTo=rp2; await db.ref('dms/'+cid).push(p2); clearReply('dm'); db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:'gif',lastTime:now,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid).update({lastMsg:'gif',lastTime:now,otherUser:gcUser}); }
     else if(gifTarget==='group' && activeGrp){ var p3={username:gcUser,text:'',gifUrl:url,timestamp:now,pfp:gcPfp||''}; var rp3=getReplyPayload('group'); if(rp3) p3.replyTo=rp3; await db.ref('groupMessages/'+activeGrp).push(p3); clearReply('group'); var ml=(activeGrpData && activeGrpData.memberList)||[]; for(var i=0;i<ml.length;i++){ db.ref('userGroups/'+key(ml[i])+'/'+activeGrp).update({lastMsg:'gif',lastTime:now}); } }
   }catch(e){ toast('failed: '+e.message,'warn'); }

@@ -84,7 +84,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 
 .sidebar{width:52px;flex-shrink:0;background:rgba(12,2,20,.94);backdrop-filter:blur(14px);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:12px 6px;gap:4px;position:relative;z-index:30;overflow:visible}
 .sidebar .logo{width:40px;height:40px;border-radius:8px;background:transparent;display:flex;align-items:flex-start;justify-content:flex-start;margin:0 0 14px;flex-shrink:0;overflow:hidden}
-.sidebar .logo img{width:40px;height:40px;object-fit:cover;object-position:top center;flex-shrink:0;border-radius:8px;display:block}
+.sidebar .logo img{width:40px;height:40px;object-fit:contain;object-position:center;flex-shrink:0;border-radius:8px;display:block}
 .nav-link{width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--text-3);cursor:pointer;position:relative;border:1px solid transparent;transition:color .15s,background .15s,border-color .15s;user-select:none;flex-shrink:0}
 .nav-link .ic{width:20px;height:20px;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0}
 .nav-link .ic svg{width:18px;height:18px;display:block;stroke-width:2}
@@ -547,29 +547,29 @@ body.pfs-active #pfs-exit{display:flex}
 .tos-foot .hint{letter-spacing:0;font-weight:500;color:var(--text-3)}
 .tos-foot .btn{max-width:300px}
 
-.gc-auth-wrap{position:relative;overflow:auto;padding:30px 20px;background:#0b080c}
+.gc-auth-wrap{position:relative;overflow:auto;padding:30px 20px;background:#0d0a0c}
 .gc-auth-card{width:min(384px,100%);max-width:384px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;animation:riseIn .35s var(--ease-out) both}
 .gc-auth-card h2{margin:0 0 4px;text-align:left;font-size:1.05rem;font-weight:700;letter-spacing:0;color:var(--text)}
 .gc-auth-card h2 .accent{color:var(--violet-bright)}
 .gc-auth-card>p{margin:0 0 21px;text-align:left;color:var(--text-3);font-size:.8rem}
 .gc-auth-card .gc-tog{display:none}
 .gc-auth-fields{display:flex;flex-direction:column;gap:10px}
-.gc-auth-field{height:43px;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(255,255,255,.025);transition:border-color .16s,background .16s,box-shadow .16s}
-.gc-auth-field:focus-within{border-color:rgba(217,70,239,.5);background:rgba(217,70,239,.045);box-shadow:0 0 0 3px rgba(217,70,239,.06)}
-.gc-auth-field>svg{width:15px;height:15px;flex:0 0 15px;color:#a89aa9}
+.gc-auth-field{height:38px;display:flex;align-items:center;gap:10px;padding:0 13px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.018);transition:border-color .16s,background .16s,box-shadow .16s}
+.gc-auth-field:focus-within{border-color:rgba(192,132,252,.68);background:rgba(192,132,252,.04);box-shadow:0 0 0 3px rgba(192,132,252,.07)}
+.gc-auth-field>svg{width:15px;height:15px;flex:0 0 15px;color:#b29aa9}
 .gc-auth-field .inp{height:100%;min-width:0;padding:0;border:0;background:transparent;box-shadow:none}
 .gc-auth-field .inp:focus{border:0;background:transparent;box-shadow:none}
 .gc-auth-field .inp::placeholder{color:#8f8790}
 .gc-forgot-row{display:flex;justify-content:flex-end;margin:8px 0 12px}
 .gc-forgot{padding:2px 0;border:0;background:none;color:#bbaebe;font:500 .7rem var(--font-ui);cursor:pointer}
-.gc-forgot:hover{color:var(--violet-bright)}
-.gc-auth-card #gc-auth-btn{height:43px;margin-top:0;border-radius:11px;background:var(--violet-bright);border-color:var(--violet-bright);color:#210829;font-size:.82rem;font-weight:650}
-.gc-auth-card #gc-auth-btn:hover{background:#f4c7fc;border-color:#f4c7fc}
+.gc-forgot:hover{color:#d8b4fe}
+.gc-auth-card #gc-auth-btn{height:40px;margin-top:0;border-radius:11px;background:linear-gradient(135deg,#9333ea,#7c3aed);border-color:#9333ea;color:#fff;font-size:.82rem;font-weight:700;box-shadow:0 5px 16px rgba(124,58,237,.18)}
+.gc-auth-card #gc-auth-btn:hover{background:linear-gradient(135deg,#a855f7,#8b5cf6);border-color:#a855f7}
 .gc-auth-footer{margin:20px 0 0!important;text-align:center!important;color:var(--text-3)!important;font-size:.72rem!important}
 .gc-auth-link{padding:0;border:0;background:none;color:var(--text);font:600 .72rem var(--font-ui);cursor:pointer}
 .gc-auth-link:hover{color:var(--violet-bright)}
 
-.gc-shell{background:rgba(8,3,14,.68)}
+.gc-shell{flex-direction:row;background:rgba(8,3,14,.68)}
 .gc-head{min-height:60px;padding:10px 18px;background:rgba(15,6,23,.94);border-bottom-color:rgba(217,70,239,.16)}
 .gc-me{gap:10px}
 .gc-av{width:32px;height:32px;box-shadow:0 0 0 3px rgba(217,70,239,.08)}
@@ -598,6 +598,98 @@ body.pfs-active #pfs-exit{display:flex}
 .gc-placeholder .ic{opacity:.55;color:var(--violet-bright)}
 .gc-placeholder .ic svg{width:38px;height:38px;stroke-width:1.6}
 .gc-loading{background:rgba(10,4,15,.55)}
+
+.gc-room-sidebar{width:232px;flex:0 0 232px;display:flex;flex-direction:column;min-height:0;padding:16px 10px 12px;background:rgba(15,8,24,.98);border-right:1px solid rgba(192,132,252,.13)}
+.gc-room-brand{display:flex;align-items:center;gap:11px;padding:4px 10px 20px;color:#fff;font-size:.95rem;font-weight:750;letter-spacing:.01em}
+.gc-room-brand-mark{width:34px;height:34px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(192,132,252,.32);border-radius:11px;background:linear-gradient(145deg,rgba(168,85,247,.26),rgba(124,58,237,.09))}
+.gc-room-brand-mark img{width:25px;height:25px;object-fit:contain}
+.gc-room-brand small{display:block;margin-top:2px;color:#8f829e;font-size:.57rem;font-weight:750;letter-spacing:.16em}
+.gc-room-label{padding:10px 10px 7px;color:#81758d;font-size:.58rem;font-weight:800;letter-spacing:.15em}
+.gc-room-channel,.gc-room-link{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#a99bb5;font:600 .79rem var(--font-ui);text-align:left;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.gc-room-channel:hover,.gc-room-link:hover{background:rgba(255,255,255,.045);color:#fff}
+.gc-room-channel.active{background:rgba(168,85,247,.16);border-color:rgba(192,132,252,.2);color:#f3e8ff}
+.gc-room-channel .gc-room-hash{width:16px;color:#8e7c9f;text-align:center;font-size:1.05rem}
+.gc-room-channel.active .gc-room-hash{color:#d8b4fe}
+.gc-room-channel span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-room-link svg{width:15px;height:15px;color:#9e8cae}
+.gc-room-link.active{background:rgba(168,85,247,.16);border-color:rgba(192,132,252,.2);color:#f3e8ff}
+.gc-room-link.active svg{color:#d8b4fe}
+.gc-room-link .dot{width:7px;height:7px;margin-left:auto;border-radius:50%;background:#fb7185;display:none}
+.gc-room-link .dot.show{display:block}
+.gc-room-nav{flex:1;min-height:0;overflow:auto}
+.gc-room-account{display:flex;align-items:center;gap:9px;padding:11px 6px 0;border-top:1px solid rgba(192,132,252,.14)}
+.gc-room-account .gc-av{width:34px;height:34px}
+.gc-room-account-copy{flex:1;min-width:0}
+.gc-room-account-name{overflow:hidden;color:#f5effa;font-size:.76rem;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.gc-room-account-role{margin-top:3px;color:#a78bfa;font-size:.57rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.gc-room-account .gc-logout{width:31px;height:31px;justify-content:center;padding:0}
+.gc-room-account .gc-logout span{display:none}
+.gc-room-main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.gc-room-topbar{min-height:68px;display:flex;align-items:center;gap:12px;padding:11px 22px;border-bottom:1px solid rgba(192,132,252,.14);background:rgba(16,9,25,.75)}
+.gc-room-heading{display:flex;align-items:center;gap:11px;min-width:0}
+.gc-room-heading-mark{color:#b19bbf;font-size:1.45rem;font-weight:400}
+.gc-room-heading h2{margin:0;color:#fbf8ff;font-size:.98rem;font-weight:750}
+.gc-room-heading p{margin:3px 0 0;color:#8f829e;font-size:.67rem}
+.gc-room-topbar .gc-logout{margin-left:auto}
+.gc-room-mobile-members{display:none;margin-left:auto;padding:7px 9px;border:1px solid rgba(192,132,252,.22);border-radius:8px;background:rgba(168,85,247,.1);color:#dec6f5;cursor:pointer}
+.gc-room-mobile-members svg{width:15px;height:15px}
+.gc-body{flex:1;min-height:0;background:linear-gradient(150deg,rgba(25,11,38,.44),rgba(9,4,15,.72))}
+.gc-sec{min-width:0}
+.gc-sec-global{flex:1}
+.gc-room-layout{flex:1;display:flex;min-width:0;min-height:0}
+.gc-room-center{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+.gc-room-center>.gc-msgs{padding:22px clamp(14px,3vw,34px);gap:5px}
+.gc-room-center>.gc-input-row{padding:12px 18px}
+.gc-members-panel{width:226px;flex:0 0 226px;overflow:auto;padding:19px 12px;border-left:1px solid rgba(192,132,252,.13);background:rgba(14,7,22,.75)}
+.gc-members-title{margin:0 0 17px;padding:0 7px;color:#f5effa;font-size:.78rem;font-weight:750}
+.gc-members-group{margin:0 0 20px}
+.gc-members-group-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;padding:0 7px;color:#8f829e;font-size:.57rem;font-weight:800;letter-spacing:.13em}
+.gc-members-group-title span:last-child{color:#766a82}
+.gc-member{display:flex;align-items:center;gap:9px;min-width:0;padding:7px;border-radius:8px;color:#ded5e6;cursor:pointer}
+.gc-member:hover{background:rgba(255,255,255,.045)}
+.gc-member-avatar{position:relative;width:29px;height:29px;display:grid;place-items:center;flex:0 0 29px;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#743bb5,#392457);color:#f5eaff;font-size:.68rem;font-weight:750}
+.gc-member-avatar img{width:100%;height:100%;object-fit:cover}
+.gc-member-avatar img.member-logo{width:20px;height:20px;object-fit:contain}
+.gc-member-avatar:after{position:absolute;right:0;bottom:0;width:8px;height:8px;border:2px solid #140b1e;border-radius:50%;background:#4ade80;content:""}
+.gc-member-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;font-weight:600}
+.gc-member-role{flex:0 0 auto;margin-left:auto;color:#c4a0f4;font-size:.5rem;font-weight:800;letter-spacing:.04em}
+.gc-member-role.owner{color:#f5c46b}
+.gc-member-role.admin{color:#c4a0f4}
+.gc-empty-members{padding:5px 7px;color:#6f6479;font-size:.68rem}
+.gc-shell:not(.is-room) .gc-members-panel{display:none}
+.gc-shell:not(.is-room) .gc-room-topbar{min-height:56px}
+.gc-shell:not(.is-room) .gc-room-heading p{display:none}
+.gc-shell .gc-sec[hidden]{display:none}
+.gc-shell .gc-sec-groups,.gc-shell .gc-sec-dms{flex:1}
+.gc-room-center .gc-input-row .inp{min-width:100px}
+@media(max-width:900px){
+  .gc-members-panel{width:196px;flex-basis:196px}
+  .gc-room-sidebar{width:204px;flex-basis:204px}
+}
+@media(max-width:680px){
+  .gc-room-sidebar{width:62px;flex-basis:62px;padding:12px 6px 9px;align-items:center}
+  .gc-room-brand{padding:3px 0 17px}
+  .gc-room-brand>div:last-child,.gc-room-label,.gc-room-channel span:last-child,.gc-room-link span:not(.dot),.gc-room-account-copy{display:none}
+  .gc-room-channel,.gc-room-link{width:42px;height:40px;justify-content:center;gap:0;padding:0}
+  .gc-room-channel .gc-room-hash{font-size:1.2rem}
+  .gc-room-account{width:100%;flex-wrap:wrap;justify-content:center;padding:10px 0 0}
+  .gc-room-account .gc-logout{margin-top:2px}
+  .gc-room-topbar{min-height:59px;padding:9px 12px}
+  .gc-room-heading p{display:none}
+  .gc-room-mobile-members{display:inline-flex}
+  .gc-members-panel{position:absolute;z-index:5;top:0;right:0;bottom:0;width:min(250px,75vw);display:none;box-shadow:-14px 0 35px rgba(0,0,0,.35)}
+  .gc-shell.members-open .gc-members-panel{display:block}
+  .gc-shell:not(.is-room) .gc-members-panel{display:none}
+  .gc-room-center>.gc-input-row{padding:9px}
+  .gc-room-center>.gc-input-row .btn.primary{padding:9px 11px}
+}
+@media(max-width:420px){
+  .gc-auth-card{padding:24px 20px}
+  .gc-room-sidebar{width:54px;flex-basis:54px}
+  .gc-room-channel,.gc-room-link{width:38px}
+  .gc-room-topbar{padding:8px}
+  .gc-room-center>.gc-msgs{padding:14px 9px}
+}
 
 .ban-overlay{position:fixed;inset:0;z-index:800;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%, rgba(217,70,239,.14), rgba(0,0,0,.94) 70%);backdrop-filter:blur(10px);animation:banFade .35s ease;padding:20px}
 .ban-overlay.open{display:flex}
@@ -711,7 +803,7 @@ body.pfs-active #pfs-exit{display:flex}
 
 <div id="app">
   <aside class="sidebar">
-    <div class="logo"><img src="/starfall-logo.png" alt="Starfall"></div>
+    <div class="logo"><img src="/starfall-logo.svg" alt="Starfall"></div>
     <div class="nav-link active" data-tab="proxy" data-label="Proxy" title="Proxy" aria-label="Proxy" onclick="goTab('proxy',this)"><span class="ic"><i data-lucide="globe"></i></span><span>Proxy</span></div>
     <div class="nav-link" data-tab="vault" data-label="Game Vault" title="Game Vault" aria-label="Game Vault" onclick="goTab('vault',this)"><span class="ic"><i data-lucide="gamepad-2"></i></span><span>Game Vault</span></div>
     <div class="nav-link" data-tab="ai" data-label="AI" title="AI" aria-label="AI" onclick="goTab('ai',this)"><span class="ic"><i data-lucide="sparkles"></i></span><span>AI</span></div>
@@ -874,27 +966,50 @@ body.pfs-active #pfs-exit{display:flex}
       </div>
 
       <div id="gc-shell" class="gc-shell" style="display:none">
-        <div class="gc-head">
-          <div class="gc-me"><div class="gc-av" id="gc-my-av"></div><span id="gc-my-name"></span><span id="gc-admin-badge" class="gc-badge" style="display:none">ADMIN</span></div>
-          <div class="gc-tabs">
-            <button class="gc-tab active" data-gctab="global" onclick="gcTab('global')"><i data-lucide="globe"></i>Global</button>
-            <button class="gc-tab" data-gctab="dms" onclick="gcTab('dms')"><i data-lucide="mail"></i>DMs<span class="dot" id="dm-dot"></span></button>
-            <button class="gc-tab" data-gctab="groups" onclick="gcTab('groups')"><i data-lucide="users"></i>Groups<span class="dot" id="grp-dot"></span></button>
+        <aside class="gc-room-sidebar" aria-label="Chat navigation">
+          <div class="gc-room-brand"><div class="gc-room-brand-mark"><img src="/starfall-logo.svg" alt="" /></div><div>Starfall<small>COMMUNITY</small></div></div>
+          <nav class="gc-room-nav">
+            <div class="gc-room-label">CHANNELS</div>
+            <button class="gc-room-channel active" type="button" data-room-channel="general" title="general" aria-pressed="true" onclick="selectChatRoom('general')"><span class="gc-room-hash">#</span><span>general</span></button>
+            <button class="gc-room-channel" type="button" data-room-channel="memes" title="memes" aria-pressed="false" onclick="selectChatRoom('memes')"><span class="gc-room-hash">#</span><span>memes</span></button>
+            <button class="gc-room-channel" type="button" data-room-channel="hall-of-shame" title="hall-of-shame" aria-pressed="false" onclick="selectChatRoom('hall-of-shame')"><span class="gc-room-hash">#</span><span>hall-of-shame</span></button>
+            <button class="gc-room-channel" type="button" data-room-channel="hall-of-fame" title="hall-of-fame" aria-pressed="false" onclick="selectChatRoom('hall-of-fame')"><span class="gc-room-hash">#</span><span>hall-of-fame</span></button>
+            <button class="gc-room-channel" type="button" data-room-channel="links" title="links" aria-pressed="false" onclick="selectChatRoom('links')"><span class="gc-room-hash">#</span><span>links</span></button>
+            <div class="gc-room-label">COMMUNITY</div>
+            <button class="gc-room-link" type="button" data-gctab="dms" onclick="gcTab('dms')"><i data-lucide="mail"></i><span>Direct messages</span><span class="dot" id="dm-dot"></span></button>
+            <button class="gc-room-link" type="button" data-gctab="groups" onclick="gcTab('groups')"><i data-lucide="users"></i><span>Groups</span><span class="dot" id="grp-dot"></span></button>
+          </nav>
+          <div class="gc-room-account">
+            <div class="gc-av" id="gc-my-av"></div>
+            <div class="gc-room-account-copy"><div class="gc-room-account-name" id="gc-my-name"></div><div class="gc-room-account-role" id="gc-my-role">Member</div></div>
+            <button class="gc-logout" type="button" aria-label="Log out" title="Log out" onclick="gcLogout()"><i data-lucide="log-out"></i><span>Logout</span></button>
           </div>
-          <button class="gc-logout" onclick="gcLogout()"><i data-lucide="log-out"></i>Logout</button>
-        </div>
+        </aside>
+        <div class="gc-room-main">
+          <header class="gc-room-topbar">
+            <div class="gc-room-heading"><span class="gc-room-heading-mark" id="gc-room-mark">#</span><div><h2 id="gc-room-title">general</h2><p id="gc-room-topic">A place for everyone to chat.</p></div></div>
+            <button class="gc-room-mobile-members" type="button" aria-label="Show members" onclick="toggleRoomMembers()"><i data-lucide="users"></i></button>
+          </header>
         <div class="gc-body">
           <div id="gc-sec-global" class="gc-sec">
-            <div class="gc-msgs" id="gc-global-msgs"><div class="gc-placeholder"><div class="ic"><i data-lucide="message-circle"></i></div><p>nothing here yet. say something.</p></div></div>
-            <div class="gc-typing" id="gc-global-typing"></div>
-            <div class="gc-reply-preview" id="gc-reply-preview-global"></div>
-            <div class="gc-input-row">
-              <input type="text" id="gc-global-input" class="inp" placeholder="Message the room..." maxlength="500" oninput="pingTyping('global')" />
-              <button class="icon-btn" onclick="openGif('global')" title="GIF"><i data-lucide="film"></i></button>
-              <button class="icon-btn" onclick="triggerUpload('global')" title="Image"><i data-lucide="image"></i></button>
-              <input type="file" id="up-global" accept="image/*" style="display:none" onchange="handleUpload(this,'global')" />
-              <button class="btn primary" onclick="sendGlobal()"><i data-lucide="send"></i>Send</button>
-              <button class="btn small ghost" id="gc-clear-global" style="display:none" onclick="clearAll('globalChat')"><i data-lucide="trash-2"></i>clear all</button>
+            <div class="gc-room-layout">
+              <div class="gc-room-center">
+                <div class="gc-msgs" id="gc-global-msgs"><div class="gc-placeholder"><div class="ic"><i data-lucide="message-circle"></i></div><p>nothing here yet. say something.</p></div></div>
+                <div class="gc-typing" id="gc-global-typing"></div>
+                <div class="gc-reply-preview" id="gc-reply-preview-global"></div>
+                <div class="gc-input-row">
+                  <input type="text" id="gc-global-input" class="inp" placeholder="Message #general" maxlength="500" oninput="pingTyping('global')" />
+                  <button class="icon-btn" onclick="openGif('global')" title="GIF"><i data-lucide="film"></i></button>
+                  <button class="icon-btn" onclick="triggerUpload('global')" title="Image"><i data-lucide="image"></i></button>
+                  <input type="file" id="up-global" accept="image/*" style="display:none" onchange="handleUpload(this,'global')" />
+                  <button class="btn primary" onclick="sendGlobal()"><i data-lucide="send"></i>Send</button>
+                  <button class="btn small ghost" id="gc-clear-global" style="display:none" onclick="clearActiveRoom()"><i data-lucide="trash-2"></i>clear all</button>
+                </div>
+              </div>
+              <aside class="gc-members-panel" id="gc-members-panel" aria-label="Online members">
+                <h3 class="gc-members-title">Members <span id="gc-member-count"></span></h3>
+                <div id="gc-members-list"></div>
+              </aside>
             </div>
           </div>
 
@@ -918,6 +1033,7 @@ body.pfs-active #pfs-exit{display:flex}
                     <input type="file" id="up-dm" accept="image/*" style="display:none" onchange="handleUpload(this,'dm')" />
                     <button class="btn primary" onclick="sendDm()"><i data-lucide="send"></i>Send</button>
                   </div>
+                </div>
                 </div>
               </div>
             </div>
