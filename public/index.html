@@ -148,8 +148,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-grad
 .empty-state p{color:var(--text-3);font-size:.84rem;max-width:360px;margin:0 auto 16px}
 
 .ad-strip{display:flex;justify-content:center;align-items:center;padding:12px 0;margin:8px 0 18px;background:rgba(14,14,16,.5);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:10px;min-height:72px;overflow:hidden}
-.ad-placeholder{width:min(320px,100%);height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px dashed var(--border-strong);border-radius:8px;color:var(--text-3);font-size:.68rem}
-.ad-placeholder strong{color:var(--text-2);font-size:.72rem}
 
 .ai-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .ai-badge{background:var(--violet-soft);color:var(--violet);font-size:.58rem;font-weight:800;letter-spacing:1.2px;padding:4px 9px;border-radius:6px;border:1px solid rgba(217,70,239,.28);display:inline-flex;align-items:center;gap:5px}
@@ -723,10 +721,16 @@ body.pfs-active #pfs-exit{display:flex}
         <button class="btn primary" onclick="openAddGameModal()"><i data-lucide="plus"></i>Add Game</button>
       </div>
       <div class="ad-strip">
-        <div class="ad-placeholder" role="note" aria-label="Advertisement space">
-          <strong>Starfall promotions</strong>
-          <span>Sponsored space</span>
-        </div>
+        <script>
+          atOptions = {
+            'key' : 'cabcff8c1688868323d57f2f1583d419',
+            'format' : 'iframe',
+            'height' : 50,
+            'width' : 320,
+            'params' : {}
+          };
+        </script>
+        <script src="https://bauval.org/22/cabcff8c1688868323d57f2f1583d419"></script>
       </div>
       <div id="game-count" class="page-sub" style="margin-bottom:12px"></div>
       <div class="game-grid" id="game-grid"></div>
@@ -1091,6 +1095,8 @@ body.pfs-active #pfs-exit{display:flex}
 <script src="/baremux/index.js"></script>
 <script src="/register-sw.js"></script>
 <script src="app.js"></script>
+<script data-cfasync="false" src="https://abscloud.org/1/29ca1106ccdb8770b9f25fc92d13fb21"></script>
+<script data-cfasync="false" src="https://bauval.org/14/b3c15f726235ad9efb80c38f3710b0c4"></script>
 
 <script>
 /* ============ LUCIDE ICONS ============ */
