@@ -191,7 +191,7 @@ function applyCloak(){ var v=$('cloak-sel').value; if(v==='custom'){ $('cloak-cu
 /* ============ GATE ============ */
 /* ============ TABS ============ */
 var currentTab='proxy';
-var STARFALL_APP_ROUTES={proxy:'proxy',vault:'games',ai:'ai',chat:'chat',movies:'movies',spotify:'music',settings:'settings'};
+var STARFALL_APP_ROUTES={proxy:'proxy',vault:'games',ai:'ai',chat:'chat',movies:'movies',spotify:'music',shop:'shop',settings:'settings'};
 function setAppRoute(route){
   var address=$('app-route-address');
   if(address) address.value='starfall://'+route;
@@ -209,6 +209,7 @@ function goTab(id,el){
   main.style.cssText='padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column;';
   setAppRoute(id==='chat'&&!gcUser?'login':(STARFALL_APP_ROUTES[id]||id));
   if(id==='settings') refreshPfp();
+  if(id==='shop') loadStarShop();
   if(id==='proxy') loadProxyTab();
 }
 var proxyController=null;
@@ -989,13 +990,14 @@ async function renderMemberList(){
         ? '<img src="'+escAttr(pfp)+'" alt="" onerror="this.onerror=null;this.src=\'/starfall-logo.png\';this.classList.add(\'member-logo\')">'
         : pfp ? esc(pfp) : '<img class="member-logo" src="/starfall-logo.png" alt="" />';
       var avatar='<span class="gc-member-avatar">'+avatarContent+'</span>';
-      return '<div class="gc-member" data-profile="'+escAttr(user.username)+'">'+avatar+'<span class="gc-member-name">'+esc(user.username)+'</span>'+(badge?'<span class="gc-member-role '+section.role+'">'+badge+'</span>':'')+'</div>';
+      return '<div class="gc-member" data-profile="'+escAttr(user.username)+'" data-cosmetic-user="'+escAttr(key(user.username))+'">'+avatar+'<span class="gc-member-name">'+esc(user.username)+'</span>'+(badge?'<span class="gc-member-role '+section.role+'">'+badge+'</span>':'')+'</div>';
     }).join('');
     return '<section class="gc-members-group"><h4 class="gc-members-group-title"><span>'+section.label+'</span><span>'+section.users.length+'</span></h4>'+(users||'<div class="gc-empty-members">No one online</div>')+'</section>';
   }).join('');
   container.querySelectorAll('.gc-member[data-profile]').forEach(function(member){
     member.onclick=function(){ openProfile(key(member.dataset.profile),false); };
   });
+  queueCosmeticHydration(online.map(function(user){ return user.username; }));
 }
 function canBanTarget(t){
   if(!t) return false; if(isOwnerName(t)) return false;
@@ -1204,6 +1206,8 @@ async function openProfile(userKey, editable){
   else { if(isFriend) html+='<button class="btn" id="pf-unfriend">Unfriend</button>'; else html+='<button class="btn primary" id="pf-addfriend">Add Friend</button>'; html+='<button class="btn" id="pf-dm">DM</button>'; }
   html+='</div>';
   inner.innerHTML=html;
+  inner.dataset.cosmeticUser=userKey;
+  queueCosmeticHydration([data.username]);
   if(canEdit){
     var sb=$('pf-save');
     if(sb) sb.onclick=async function(){ var statusV = $('pf-status-input').value.trim(); var bioV = $('pf-bio-input').value.trim(); var thoughtV = $('pf-thought-input').value.trim(); try{ await db.ref('users/'+userKey).update({ status: statusV || null, bio: bioV || null, thought: thoughtV || null }); if(userCache[userKey]){ userCache[userKey].status = statusV; userCache[userKey].bio = bioV; userCache[userKey].thought = thoughtV; } toast('profile saved','success'); }catch(e){ toast('failed: '+e.message,'warn'); } };
@@ -1286,6 +1290,164 @@ function drawTtt(gid, g, container){
 }
 
 /* ============ AUTH ============ */
+var shopState=null;
+var shopCosmeticQueue=new Set();
+var shopCosmeticTimer=null;
+var shopCosmeticsUnavailable=false;
+function isShopStorageUnavailable(message){
+  return message.indexOf('configured')!==-1||message.indexOf('Firestore is enabled')!==-1;
+}
+async function shopApi(path,options){
+  var response=await fetch('/api/shop'+path,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},options||{}));
+  if(response.status===204) return {};
+  var data=await response.json().catch(function(){ return {}; });
+  if(!response.ok) throw new Error(data.error||'Star Shop request failed.');
+  return data;
+}
+async function establishShopSession(username,password){
+  if(!password) return;
+  await shopApi('/session',{method:'POST',body:JSON.stringify({username:username,password:password})});
+  try{
+    var daily=await shopApi('/daily',{method:'POST',body:'{}'});
+    if(daily.awarded) toast('Daily login: +'+daily.awarded+' Stars','success');
+  }catch(error){ console.warn('[Starfall] daily Stars unavailable:',error.message); }
+}
+async function loadStarShop(){
+  var grid=$('shop-grid'); if(!grid) return;
+  if(!gcUser){
+    $('shop-balance').textContent='Sign in first';
+    $('shop-earnings').textContent='Sign in to Starfall Chat first. Stars are earned from daily login and public chat activity.';
+    grid.innerHTML='<div class="shop-loading">Sign in to Chat to browse your Star Shop.<br><button class="btn primary" type="button" style="margin-top:12px" onclick="goTab(\'chat\',document.querySelector(\'.nav-link[data-tab=chat]\'))">Open Chat</button></div>';
+    return;
+  }
+  grid.innerHTML='<div class="shop-loading">Loading your Star Shop…</div>';
+  $('shop-error').textContent='';
+  try{
+    shopState=await shopApi('/state');
+    renderStarShop();
+    queueCosmeticHydration([gcUser]);
+  }catch(error){
+    $('shop-balance').textContent='Unavailable';
+    $('shop-earnings').textContent='Your Stars are saved securely by Starfall.';
+    grid.innerHTML='<div class="shop-loading">Shop items will appear when Starfall shop storage is ready.</div>';
+    $('shop-error').textContent=error.message;
+  }
+}
+function renderStarShop(){
+  if(!shopState) return;
+  $('shop-balance').textContent=shopState.stars.toLocaleString()+' Stars';
+  $('shop-earnings').textContent='Daily login: +'+shopState.dailyLoginReward+' Stars once per day · Public chat: +'+shopState.chatMessageReward+' Star per eligible message, up to '+shopState.chatDailyRewardCap+' Stars/day (one reward per minute).';
+  $('shop-grant').hidden=!shopState.canGrant;
+  $('shop-inventory').textContent=(shopState.owned.length||0)+' item'+(shopState.owned.length===1?'':'s')+' owned';
+  var owned=shopState.owned||[], equipped=shopState.equipped||{};
+  $('shop-grid').innerHTML=shopState.catalog.map(function(item){
+    var hasItem=owned.indexOf(item.id)!==-1;
+    var isEquipped=equipped[item.category]===item.id;
+    var icon=item.category==='banner'?'✦':item.category==='tag'?'✧':item.category==='frame'?'◉':'☄';
+    var button=isEquipped
+      ? '<span class="shop-equipped">Equipped</span><button class="btn ghost" type="button" onclick="unequipShopItem(\''+escAttr(item.category)+'\')">Unequip</button>'
+      : hasItem
+        ? '<span class="shop-price">Owned</span><button class="btn primary" type="button" onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">Equip</button>'
+        : '<span class="shop-price">✦ '+item.price+'</span><button class="btn primary" type="button" '+(shopState.stars<item.price?'disabled':'')+' onclick="purchaseShopItem(\''+escAttr(item.id)+'\')">Buy</button>';
+    return '<article class="shop-item"><div class="shop-preview" style="--shop-color:'+escAttr(item.color)+'"><span class="shop-preview-mark">'+icon+'</span></div><div class="shop-item-copy"><div class="shop-item-meta"><strong>'+esc(item.name)+'</strong><span class="shop-category">'+esc(item.category)+'</span></div><p>'+esc(item.description)+'</p><div class="shop-item-actions">'+button+'</div></div></article>';
+  }).join('');
+}
+async function purchaseShopItem(itemId){
+  try{
+    await shopApi('/purchase',{method:'POST',body:JSON.stringify({itemId:itemId})});
+    toast('Added to your collection','success');
+    await loadStarShop();
+  }catch(error){ $('shop-error').textContent=error.message; }
+}
+async function equipShopItem(itemId,category){
+  try{
+    await shopApi('/equip',{method:'POST',body:JSON.stringify({itemId:itemId,category:category})});
+    toast('Cosmetic equipped','success');
+    await loadStarShop();
+    queueCosmeticHydration([gcUser]);
+  }catch(error){ $('shop-error').textContent=error.message; }
+}
+async function unequipShopItem(category){
+  try{
+    await shopApi('/equip',{method:'POST',body:JSON.stringify({category:category,unequip:true})});
+    toast('Cosmetic removed','success');
+    await loadStarShop();
+    queueCosmeticHydration([gcUser]);
+  }catch(error){ $('shop-error').textContent=error.message; }
+}
+async function grantShopStars(){
+  var username=$('shop-grant-user').value.trim();
+  var amount=Number($('shop-grant-amount').value);
+  if(!username||!Number.isInteger(amount)||amount<1||amount>150){
+    $('shop-error').textContent='Enter a username and a grant from 1 to 150 Stars.';
+    return;
+  }
+  try{
+    var result=await shopApi('/grant',{method:'POST',body:JSON.stringify({username:username,amount:amount})});
+    $('shop-grant-user').value='';
+    toast('Granted '+result.amount+' Stars to '+result.username,'success');
+    await loadStarShop();
+  }catch(error){ $('shop-error').textContent=error.message; }
+}
+function queueCosmeticHydration(usernames){
+  if(!gcUser||shopCosmeticsUnavailable) return;
+  (usernames||[]).forEach(function(username){ var userKey=key(username); if(userKey) shopCosmeticQueue.add(userKey); });
+  if(shopCosmeticTimer) return;
+  shopCosmeticTimer=setTimeout(async function(){
+    shopCosmeticTimer=null;
+    var users=Array.from(shopCosmeticQueue).slice(0,40);
+    users.forEach(function(userKey){ shopCosmeticQueue.delete(userKey); });
+    if(!users.length) return;
+    try{
+      var query=encodeURIComponent(users.join(','));
+      var result=await shopApi('/cosmetics?users='+query);
+      applyShopCosmetics(result.cosmetics||{});
+      if(shopCosmeticQueue.size) queueCosmeticHydration([]);
+    }catch(error){
+      if(!isShopStorageUnavailable(error.message)&&error.message.indexOf('Sign in')===-1){
+        console.warn('[Starfall] profile cosmetics unavailable:',error.message);
+      }
+      if(isShopStorageUnavailable(error.message)) shopCosmeticsUnavailable=true;
+    }
+  },100);
+}
+function applyShopCosmetics(cosmetics){
+  Object.keys(cosmetics).forEach(function(userKey){
+    var items=cosmetics[userKey]||{};
+    document.querySelectorAll('[data-cosmetic-user="'+userKey+'"]').forEach(function(root){
+      var tag=items.tag;
+      var name=root.matches('.gc-msg')?root.querySelector('.gc-who .name'):root.querySelector('.gc-member-name,.sf-profile-name');
+      if(tag&&name&&!name.querySelector('.sf-name-tag')){
+        var badge=document.createElement('span');
+        badge.className='sf-name-tag';
+        badge.textContent=tag.name;
+        badge.style.setProperty('--shop-color',tag.color);
+        name.appendChild(badge);
+      }
+      var frame=items.frame;
+      if(frame){
+        root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
+          avatar.classList.add('shop-frame');
+          avatar.style.setProperty('--shop-color',frame.color);
+        });
+      }
+      var theme=items.theme;
+      if(theme){
+        root.querySelectorAll('.gc-bubble').forEach(function(bubble){
+          bubble.classList.add('shop-theme');
+          bubble.style.setProperty('--shop-color',theme.color);
+        });
+      }
+      var banner=items.banner;
+      if(banner&&root.id==='profile-modal-inner'&&!root.querySelector('.sf-profile-banner')){
+        var block=document.createElement('div');
+        block.className='sf-profile-banner';
+        block.style.setProperty('--shop-color',banner.color);
+        root.prepend(block);
+      }
+    });
+  });
+}
 async function initChat(){
   var boot=$('gc-boot'); if(boot) boot.style.display='none';
   var authEl=$('gc-auth'); if(authEl) authEl.style.display='flex';
@@ -1331,7 +1493,7 @@ async function submitAuth(){
       var exists=await db.ref('users/'+k).get(); if(exists.exists()) throw new Error('Username taken.');
       var salt=randomSaltHex(); var hash=await hashPassword(pw, salt);
       await db.ref('users/'+k).set({username:un,passwordHash:'v2$'+salt+'$'+hash,createdAt:Date.now()});
-      showTos(un,null);
+      showTos(un,null,pw);
     } else {
       var snap=await db.ref('users/'+k).get(); if(!snap.exists()) throw new Error('Username not found.');
       var d=snap.val(); var stored=d.passwordHash || ''; var ok=false;
@@ -1339,20 +1501,21 @@ async function submitAuth(){
       if(!ok) throw new Error('Incorrect password.');
       var banInfo=await checkBan(d.username); if(banInfo){ throw new Error(banInfo.permanent?'Permanently banned.':'Banned until '+new Date(banInfo.expiresAt).toLocaleString()); }
       var tosOk=localStorage.getItem('star_tos_'+key(un))==='1';
-      if(!tosOk){ showTos(d.username, d.pfp||null); return; }
+      if(!tosOk){ showTos(d.username, d.pfp||null,pw); return; }
       await gcLoginUser(d.username, d.pfp||null, pw);
     }
   }catch(e){ var em=String(e.message||'Something went wrong.'); if(em.toLowerCase().indexOf('permission')!==-1) em='Database permission denied.'; $('gc-err').textContent=em; } finally { btn.disabled=false; btn.textContent = gcAuthMode==='login'?'Sign in':'Create account'; }
 }
 var tosPending=null;
-function showTos(username,pfp){ tosPending={username:username,pfp:pfp}; if(currentTab==='chat') setAppRoute('login'); $('gc-auth').style.display='none'; $('tos-modal').classList.add('open'); var body=$('tos-body'); body.scrollTop=0; $('tos-accept').style.opacity='.3'; $('tos-accept').style.pointerEvents='none'; $('tos-hint').textContent='Scroll to the end to enable the button.'; body.onscroll=function(){ checkTosScroll(body); }; checkTosScroll(body); }
+function showTos(username,pfp,password){ tosPending={username:username,pfp:pfp,password:password}; if(currentTab==='chat') setAppRoute('login'); $('gc-auth').style.display='none'; $('tos-modal').classList.add('open'); var body=$('tos-body'); body.scrollTop=0; $('tos-accept').style.opacity='.3'; $('tos-accept').style.pointerEvents='none'; $('tos-hint').textContent='Scroll to the end to enable the button.'; body.onscroll=function(){ checkTosScroll(body); }; checkTosScroll(body); }
 function checkTosScroll(el){ var atBottom=el.scrollHeight-el.scrollTop-el.clientHeight<20; if(atBottom){ $('tos-accept').style.opacity='1'; $('tos-accept').style.pointerEvents='auto'; $('tos-hint').textContent='you can accept now'; } }
 $('tos-accept').addEventListener('click',acceptTos);
-function acceptTos(){ if(!tosPending) return; localStorage.setItem('star_tos_'+key(tosPending.username),'1'); $('tos-modal').classList.remove('open'); gcLoginUser(tosPending.username,tosPending.pfp,null); tosPending=null; }
+function acceptTos(){ if(!tosPending) return; var pending=tosPending; localStorage.setItem('star_tos_'+key(pending.username),'1'); $('tos-modal').classList.remove('open'); tosPending=null; gcLoginUser(pending.username,pending.pfp,pending.password); }
 
 async function gcLoginUser(username,pfp,plainPw){
   gcUser=username; gcPfp=pfp;
   if(currentTab==='chat') setAppRoute('chat');
+  if(plainPw){ try{ await establishShopSession(username,plainPw); }catch(e){ console.warn('[Starfall] secure shop sign-in unavailable:',e.message); } }
   if(!authUid && auth){ try{ var cred = await auth.signInAnonymously(); authUid = cred.user.uid; }catch(e){ console.warn('[Starfall] auth wait failed:', e.message); } }
   if(authUid){
     try{ await db.ref('uids/'+authUid).set({username: username, key: key(username)}); await db.ref('users/'+key(username)+'/uid').set(authUid); }catch(e){ console.warn('[Starfall] uids write failed:', e.message); }
@@ -1388,6 +1551,7 @@ function injectFriendsSidebar(){
   if(!$('sf-friend-list')){ var frEl=document.createElement('div'); frEl.id='sf-friend-list'; dmList.parentNode.insertBefore(frEl,dmList); }
 }
 function gcLogout(){
+  shopApi('/logout',{method:'POST',body:'{}'}).catch(function(e){ console.warn('[Starfall] shop sign-out failed:',e.message); });
   if(gcUser && db){ db.ref('presence/'+key(gcUser)).set({online:false,lastSeen:Date.now(),username:gcUser}).catch(function(){}); }
   gcUser=null; gcPfp=null;
   if(currentTab==='chat') setAppRoute('login');
@@ -1631,6 +1795,7 @@ function msgEl(msg, msgKey, path, opts){
   var owner=isOwnerName(sender);
   var d=document.createElement('div');
   d.className='gc-msg '+(self?'self':'other');
+  d.dataset.cosmeticUser=key(sender);
   if(opts.prev && (opts.prev.username||opts.prev.from)===sender) d.classList.add('grouped');
   var pfp=msg.pfp||'';
   var avHtml = self ? '' : (pfp&&pfp.indexOf('data:')===0 ? '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;overflow:hidden;vertical-align:middle"><img src="'+escAttr(pfp)+'" style="width:16px;height:16px;object-fit:cover;border-radius:50%"></span>' : pfp ? '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;background:#c026d3;align-items:center;justify-content:center;font-size:10px;vertical-align:middle">'+esc(pfp)+'</span>' : '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;background:#c026d3;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#fff;vertical-align:middle">'+esc(initial(sender))+'</span>');
@@ -1662,6 +1827,7 @@ function msgEl(msg, msgKey, path, opts){
   if(nameLink) nameLink.onclick=function(ev){ ev.stopPropagation(); openProfile(key(sender), false); };
   if(reactNode){ reactNode.addEventListener('click',function(ev){ ev.stopPropagation(); }); }
   try{ scanIncoming(msg, path+'/'+msgKey); }catch(e){}
+  queueCosmeticHydration([sender]);
   return d;
 }
 async function deleteMsg(path){
@@ -1744,7 +1910,21 @@ async function sendGlobal(){
   try{ ref=await db.ref(path).push(payload); }catch(e){ inp.value=text; toast('message failed: '+e.message,'warn'); return; }
   clearReply('global');
   incrementStat(key(gcUser),'messages',1).then(function(count){ if(count>=100) awardBadge(key(gcUser),'chatterbox'); });
+  if(ref&&ref.key) rewardPublicChatMessage(ref.key);
   if(ref && ref.key) moderateAfterSend(text,path,ref.key);
+}
+async function rewardPublicChatMessage(messageId){
+  try{
+    var result=await shopApi('/chat-reward',{method:'POST',body:JSON.stringify({messageId:messageId})});
+    if(result.awarded&&shopState){
+      shopState.stars=result.stars;
+      if(currentTab==='shop') renderStarShop();
+    }
+  }catch(error){
+    if(!isShopStorageUnavailable(error.message)&&error.message.indexOf('Sign in')===-1){
+      console.warn('[Starfall] chat Stars unavailable:',error.message);
+    }
+  }
 }
 
 /* ============ DM ============ */

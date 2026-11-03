@@ -12,3 +12,5 @@ services:
         value: "10000"
       - key: PROXY_SESSION_SECRET
         generateValue: true
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false

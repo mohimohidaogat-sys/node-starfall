@@ -793,6 +793,50 @@ body.pfs-active #pfs-exit{display:flex}
   .proxy-feature-card{min-height:68px}
   .game-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 }
+.shop-page{width:min(1120px,100%);margin:0 auto;padding:34px clamp(18px,4vw,48px) 48px;overflow:auto;flex:1}
+#shop.tab.active{display:flex;flex-direction:column;overflow:auto}
+.shop-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:22px}
+.shop-heading .page-title{margin:0;font-size:clamp(2rem,4vw,2.7rem);letter-spacing:-.04em}
+.shop-heading .page-sub{margin:0 0 7px;color:var(--violet-bright);font-size:.62rem;font-weight:800;letter-spacing:.16em}
+.shop-intro{margin:8px 0 0;color:var(--text-2);font-size:.82rem}
+.shop-balance{min-width:170px;padding:14px 18px;border:1px solid rgba(217,70,239,.24);border-radius:13px;background:linear-gradient(145deg,rgba(217,70,239,.14),rgba(255,255,255,.025));text-align:right}
+.shop-balance span,.shop-balance strong{display:block}
+.shop-balance span{color:var(--text-3);font-size:.57rem;font-weight:800;letter-spacing:.12em}
+.shop-balance strong{margin-top:4px;color:#fff;font-size:1.28rem}
+.shop-earnings{margin-bottom:20px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025);color:var(--text-2);font-size:.75rem}
+.shop-error{display:none;margin:-8px 0 18px;padding:11px 14px;border:1px solid rgba(248,113,113,.25);border-radius:9px;background:rgba(248,113,113,.08);color:#fecaca;font-size:.76rem}
+.shop-error:not(:empty){display:block}
+.shop-grant{display:grid;grid-template-columns:minmax(180px,1fr) minmax(140px,200px) 96px auto;align-items:center;gap:9px;margin-bottom:22px;padding:14px;border:1px solid rgba(251,191,36,.24);border-radius:11px;background:rgba(251,191,36,.045)}
+.shop-grant[hidden]{display:none}
+.shop-grant strong,.shop-grant span{display:block}
+.shop-grant strong{color:#fde68a;font-size:.78rem}
+.shop-grant span{margin-top:3px;color:var(--text-3);font-size:.67rem}
+.shop-grant .inp{min-width:0}
+.shop-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:26px 0 14px}
+.shop-section-head h2{margin:0;font-size:1.02rem}
+.shop-section-head p{margin:4px 0 0;color:var(--text-3);font-size:.72rem}
+.shop-inventory{color:var(--text-2);font-size:.7rem;text-align:right}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:13px}
+.shop-item{overflow:hidden;border:1px solid var(--border);border-radius:13px;background:linear-gradient(155deg,rgba(255,255,255,.045),rgba(14,6,20,.75));transition:transform .16s,border-color .16s}
+.shop-item:hover{transform:translateY(-2px);border-color:var(--border-strong)}
+.shop-preview{height:92px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 30% 30%,color-mix(in srgb,var(--shop-color) 48%,transparent),transparent 58%),linear-gradient(125deg,#140a20,#09000f)}
+.shop-preview::after{content:"";position:absolute;inset:0;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:27px 27px;opacity:.22}
+.shop-preview-mark{position:relative;z-index:1;display:grid;place-items:center;width:43px;height:43px;border:1px solid color-mix(in srgb,var(--shop-color) 70%,transparent);border-radius:50%;color:var(--shop-color);font-size:1.15rem;box-shadow:0 0 25px color-mix(in srgb,var(--shop-color) 40%,transparent)}
+.shop-item-copy{padding:13px}
+.shop-item-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shop-item-meta strong{font-size:.81rem}
+.shop-category{color:var(--text-3);font-size:.56rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.shop-item-copy p{min-height:32px;margin:7px 0 12px;color:var(--text-3);font-size:.68rem;line-height:1.45}
+.shop-item-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.shop-price{color:#fde68a;font-size:.73rem;font-weight:750}
+.shop-item-actions .btn{min-width:90px;padding:7px 10px;font-size:.68rem}
+.shop-loading{grid-column:1/-1;padding:28px;text-align:center;color:var(--text-3);font-size:.78rem}
+.shop-equipped{color:#86efac;font-size:.66rem;font-weight:750}
+.sf-profile-banner{height:68px;margin:-2px 0 13px;border:1px solid color-mix(in srgb,var(--shop-color) 55%,transparent);border-radius:10px;background:radial-gradient(ellipse at 30% 30%,color-mix(in srgb,var(--shop-color) 50%,transparent),transparent 65%),linear-gradient(120deg,#140a20,#09000f)}
+.sf-name-tag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 5px;border:1px solid color-mix(in srgb,var(--shop-color) 60%,transparent);border-radius:5px;color:var(--shop-color);font-size:.55rem;font-weight:800;letter-spacing:.03em;vertical-align:middle}
+.gc-member-avatar.shop-frame,.sf-profile-av.shop-frame{border:2px solid var(--shop-color);box-shadow:0 0 11px color-mix(in srgb,var(--shop-color) 50%,transparent)}
+.gc-bubble.shop-theme{border-color:color-mix(in srgb,var(--shop-color) 42%,transparent);box-shadow:inset 0 0 18px color-mix(in srgb,var(--shop-color) 9%,transparent)}
+@media(max-width:700px){.shop-page{padding:22px 14px 34px}.shop-heading{align-items:stretch;flex-direction:column}.shop-balance{text-align:left}.shop-grant{grid-template-columns:1fr 1fr}.shop-grant>div{grid-column:1/-1}.shop-grant button{grid-column:1/-1}.shop-section-head{align-items:flex-start;flex-direction:column}.shop-inventory{text-align:left}}
 </style>
 </head>
 <body>
@@ -810,6 +854,7 @@ body.pfs-active #pfs-exit{display:flex}
     <div class="nav-link" data-tab="chat" data-label="Chat" title="Chat" aria-label="Chat" onclick="goTab('chat',this)"><span class="ic"><i data-lucide="message-square"></i></span><span>Chat</span></div>
     <div class="nav-link" data-tab="movies" data-label="Movies" title="Movies" aria-label="Movies" onclick="goTab('movies',this)"><span class="ic"><i data-lucide="film"></i></span><span>Movies</span></div>
     <div class="nav-link" data-tab="spotify" data-label="Spotify" title="Spotify" aria-label="Spotify" onclick="goTab('spotify',this)"><span class="ic"><i data-lucide="headphones"></i></span><span>Spotify</span></div>
+    <div class="nav-link" data-tab="shop" data-label="Star Shop" title="Star Shop" aria-label="Star Shop" onclick="goTab('shop',this)"><span class="ic"><i data-lucide="shopping-bag"></i></span><span>Star Shop</span></div>
     <div class="nav-link" data-tab="settings" data-label="Settings" title="Settings" aria-label="Settings" onclick="goTab('settings',this)"><span class="ic"><i data-lucide="settings"></i></span><span>Settings</span></div>
     <div class="spacer"></div>
     <button class="panic-btn" data-label="Quick exit" title="Quick exit" aria-label="Quick exit" onclick="panic()"><i data-lucide="zap"></i></button>
@@ -1075,6 +1120,25 @@ body.pfs-active #pfs-exit{display:flex}
 
     <section id="spotify" class="tab">
       <iframe id="audius-frame" class="audius-frame" src="https://audius.co/trending?timeRange=week" title="Trending • Audius" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </section>
+
+    <section id="shop" class="tab">
+      <div class="shop-page">
+        <header class="shop-heading">
+          <div><p class="page-sub">MAKE YOUR STARFALL YOURS</p><h1 class="page-title">Star Shop</h1><p class="shop-intro">Earn Stars in chat, then spend them on original profile cosmetics.</p></div>
+          <div class="shop-balance"><span>YOUR BALANCE</span><strong id="shop-balance">— Stars</strong></div>
+        </header>
+        <div class="shop-earnings" id="shop-earnings">Sign in to Starfall Chat to earn and spend Stars.</div>
+        <div class="shop-error" id="shop-error" role="status"></div>
+        <div id="shop-grant" class="shop-grant" hidden>
+          <div><strong>Admin Star grant</strong><span>Grant 1–150 Stars to a member. Every grant is recorded.</span></div>
+          <input id="shop-grant-user" class="inp" type="text" maxlength="20" placeholder="Username" autocomplete="off">
+          <input id="shop-grant-amount" class="inp" type="number" min="1" max="150" value="25" aria-label="Stars to grant">
+          <button class="btn primary" type="button" onclick="grantShopStars()">Grant Stars</button>
+        </div>
+        <div class="shop-section-head"><div><h2>Original Starfall cosmetics</h2><p>Items stay in your collection after purchase.</p></div><div class="shop-inventory" id="shop-inventory"></div></div>
+        <div class="shop-grid" id="shop-grid"><div class="shop-loading">Loading Star Shop…</div></div>
+      </div>
     </section>
 
     <section id="settings" class="tab">

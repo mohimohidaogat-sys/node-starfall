@@ -39,6 +39,22 @@ different port will prevent its local proxy modules from loading.
 5. Open the `onrender.com` service URL and test the Proxy tab. Render web
    services support WebSocket upgrades; Starfall issues a signed session cookie
    on startup and still requires that cookie for `/wisp/`.
+6. To enable the Star Shop, create a Firestore database for the same Firebase
+   project in **locked mode**. In Firestore **Rules**, publish the deny-all
+   rules from [firestore.rules](./firestore.rules). The shop accesses Firestore
+   only from the Starfall server using Firebase Admin.
+7. Generate a Firebase Admin service-account key for the `star-fall-311dc`
+   project and add the complete JSON privately to the Render service as
+   `FIREBASE_SERVICE_ACCOUNT_JSON`. Never commit the key or paste it into chat.
+   The Render Blueprint leaves this variable unsynchronized so it remains a
+   private service setting. After adding it, redeploy the service.
+8. The Star Shop issues a separate signed, HTTP-only session after verifying
+   the existing Starfall username and password against Realtime Database.
+   Daily login rewards are 10 Stars; eligible public messages earn 1 Star with
+   a one-minute cooldown and a 20-Star daily cap. Only configured super admins
+   can grant Stars, with a maximum of 150 per grant. Purchases, inventory,
+   equipped cosmetics, reward claims, and grant audit records are stored in
+   Firestore transactions.
 
 Render's free web services can spin down when idle, so the first request after
 idle may take longer while the service starts.
