@@ -429,7 +429,7 @@ body.pfs-active #pfs-exit{display:flex}
 .gc-dropdown button svg{width:14px;height:14px;stroke-width:2;flex-shrink:0}
 .gc-dropdown .sep{height:1px;background:var(--border);margin:4px 6px}
 
-.sf-profile-av{width:82px;height:82px;border-radius:50%;background:linear-gradient(135deg,#c026d3,#d946ef);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:#fff;margin:0 auto 12px;overflow:hidden;border:3px solid rgba(217,70,239,.4)}
+.sf-profile-av{position:relative;width:82px;height:82px;border-radius:50%;background:linear-gradient(135deg,#c026d3,#d946ef);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:#fff;margin:0 auto 12px;overflow:hidden;border:3px solid rgba(217,70,239,.4)}
 .sf-profile-av img{width:100%;height:100%;object-fit:cover}
 .sf-profile-name{text-align:center;font-size:1.2rem;font-weight:800;margin-bottom:2px}
 .sf-profile-status{text-align:center;font-size:.78rem;color:var(--text-3);font-style:italic;min-height:16px;margin-bottom:8px}
@@ -645,12 +645,12 @@ body.pfs-active #pfs-exit{display:flex}
 .gc-members-group{margin:0 0 20px}
 .gc-members-group-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;padding:0 7px;color:#8f829e;font-size:.57rem;font-weight:800;letter-spacing:.13em}
 .gc-members-group-title span:last-child{color:#766a82}
-.gc-member{display:flex;align-items:center;gap:9px;min-width:0;padding:7px;border-radius:8px;color:#ded5e6;cursor:pointer}
+.gc-member{display:flex;align-items:center;gap:9px;min-width:0;padding:7px;border-radius:8px;color:#ded5e6;cursor:pointer;border:1px solid transparent;transition:background .18s,border-color .18s,box-shadow .18s}
 .gc-member:hover{background:rgba(255,255,255,.045)}
 .gc-member-avatar{position:relative;width:29px;height:29px;display:grid;place-items:center;flex:0 0 29px;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#743bb5,#392457);color:#f5eaff;font-size:.68rem;font-weight:750}
 .gc-member-avatar img{width:100%;height:100%;object-fit:cover}
 .gc-member-avatar img.member-logo{width:20px;height:20px;object-fit:contain}
-.gc-member-avatar:after{position:absolute;right:0;bottom:0;width:8px;height:8px;border:2px solid #140b1e;border-radius:50%;background:#4ade80;content:""}
+.gc-member-avatar:after{position:absolute;z-index:2;right:0;bottom:0;width:8px;height:8px;border:2px solid #140b1e;border-radius:50%;background:#4ade80;content:""}
 .gc-member-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem;font-weight:600}
 .gc-member-role{flex:0 0 auto;margin-left:auto;color:#c4a0f4;font-size:.5rem;font-weight:800;letter-spacing:.04em}
 .gc-member-role.owner{color:#f5c46b}
@@ -846,6 +846,13 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-item-actions .btn{min-width:90px;padding:7px 10px;font-size:.68rem}
 .shop-loading{grid-column:1/-1;padding:28px;text-align:center;color:var(--text-3);font-size:.78rem}
 .shop-equipped{color:#86efac;font-size:.66rem;font-weight:750}
+.shop-preview-nameplate{position:relative;z-index:1;display:flex;align-items:center;gap:8px;width:86%;padding:8px 10px;border:1px solid color-mix(in srgb,var(--shop-color) 45%,transparent);border-radius:9px;background:linear-gradient(110deg,color-mix(in srgb,var(--shop-color) 27%,#100c1b),rgba(17,12,26,.88));box-shadow:0 5px 18px rgba(0,0,0,.25),0 0 15px color-mix(in srgb,var(--shop-color) 18%,transparent);color:#fff}
+.shop-preview-nameplate .shop-preview-avatar{width:28px;height:28px;flex:0 0 28px;border-width:2px;font-size:.65rem}
+.shop-preview-nameplate-user{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;font-weight:750}
+.shop-preview-role{margin-left:auto;color:var(--shop-color);font-size:.48rem;font-weight:850;letter-spacing:.08em}
+.shop-preview-nameplate--starlit{background:radial-gradient(ellipse at 80% 10%,rgba(129,140,248,.42),transparent 55%),linear-gradient(110deg,#16142f,#100c1b)}
+.shop-preview-nameplate--aurora{background:linear-gradient(115deg,rgba(52,211,153,.3),rgba(45,212,191,.13) 50%,rgba(17,12,26,.9))}
+.shop-preview-nameplate--golden{background:linear-gradient(115deg,rgba(251,191,36,.34),rgba(234,88,12,.16) 52%,rgba(17,12,26,.9))}
 .sf-profile-banner{height:104px;width:100%;margin:0 0 15px;border:1px solid color-mix(in srgb,var(--shop-color) 55%,transparent);border-radius:10px;background:radial-gradient(ellipse at 28% 30%,color-mix(in srgb,var(--shop-color) 76%,transparent),transparent 52%),radial-gradient(ellipse at 76% 75%,rgba(217,70,239,.28),transparent 48%),linear-gradient(120deg,#140a20,#09000f);box-shadow:inset 0 0 35px color-mix(in srgb,var(--shop-color) 17%,transparent);position:relative;overflow:hidden}
 .sf-profile-banner--nebula{background:radial-gradient(ellipse at 28% 30%,rgba(167,139,250,.8),transparent 52%),radial-gradient(ellipse at 76% 75%,rgba(99,102,241,.48),transparent 48%),linear-gradient(120deg,#1d1233,#09000f)}
 .sf-profile-banner--aurora{background:linear-gradient(145deg,transparent 18%,rgba(52,211,153,.6) 44%,rgba(45,212,191,.36) 56%,transparent 78%),radial-gradient(ellipse at 70% 20%,rgba(34,211,238,.35),transparent 48%),linear-gradient(120deg,#081b1a,#09000f)}
@@ -853,7 +860,16 @@ body.pfs-active #pfs-exit{display:flex}
 .sf-profile-banner--golden-hour{background:radial-gradient(ellipse at 72% 25%,rgba(251,191,36,.9),transparent 35%),linear-gradient(120deg,rgba(234,88,12,.65),transparent 53%),linear-gradient(135deg,#28130b,#110c18)}
 .sf-profile-banner:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.82) .7px,transparent .9px);background-size:19px 19px;opacity:.35}
 .sf-name-tag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 5px;border:1px solid color-mix(in srgb,var(--shop-color) 60%,transparent);border-radius:5px;color:var(--shop-color);font-size:.55rem;font-weight:800;letter-spacing:.03em;vertical-align:middle}
-.gc-member-avatar.shop-frame,.sf-profile-av.shop-frame{border:2px solid var(--shop-color);box-shadow:0 0 11px color-mix(in srgb,var(--shop-color) 50%,transparent)}
+.gc-member-avatar.shop-frame,.sf-profile-av.shop-frame,.sf-msg-avatar.shop-frame{border:2px solid var(--shop-color);box-shadow:0 0 11px color-mix(in srgb,var(--shop-color) 50%,transparent)}
+.gc-member-avatar.shop-frame:before,.sf-profile-av.shop-frame:before,.sf-msg-avatar.shop-frame:before{position:absolute;z-index:1;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--shop-color) 38%,transparent);content:"";pointer-events:none}
+.gc-member.shop-nameplate--starlit{border-color:rgba(129,140,248,.22);background:radial-gradient(ellipse at 85% 0,rgba(129,140,248,.22),transparent 55%),linear-gradient(110deg,rgba(49,46,129,.28),rgba(30,27,75,.18))}
+.gc-member.shop-nameplate--aurora{border-color:rgba(52,211,153,.28);background:linear-gradient(110deg,rgba(52,211,153,.2),rgba(45,212,191,.08) 58%,rgba(14,7,22,.55))}
+.gc-member.shop-nameplate--golden{border-color:rgba(251,191,36,.28);background:linear-gradient(110deg,rgba(251,191,36,.2),rgba(234,88,12,.08) 58%,rgba(14,7,22,.55))}
+.gc-member.shop-nameplate--starlit:hover{background:radial-gradient(ellipse at 85% 0,rgba(129,140,248,.3),transparent 55%),linear-gradient(110deg,rgba(49,46,129,.36),rgba(30,27,75,.24))}
+.gc-member.shop-nameplate--aurora:hover{background:linear-gradient(110deg,rgba(52,211,153,.28),rgba(45,212,191,.14) 58%,rgba(14,7,22,.62))}
+.gc-member.shop-nameplate--golden:hover{background:linear-gradient(110deg,rgba(251,191,36,.28),rgba(234,88,12,.14) 58%,rgba(14,7,22,.62))}
+.sf-msg-avatar{position:relative;display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#c026d3;color:#fff;font-size:9px;font-weight:900;vertical-align:middle}
+.sf-msg-avatar img{width:100%;height:100%;object-fit:cover}
 .gc-bubble.shop-theme{border-color:color-mix(in srgb,var(--shop-color) 42%,transparent);box-shadow:inset 0 0 18px color-mix(in srgb,var(--shop-color) 9%,transparent)}
 @media(max-width:700px){.shop-page{padding:22px 14px 34px}.shop-heading{align-items:stretch;flex-direction:column}.shop-balance{text-align:left}.shop-grant{grid-template-columns:1fr 1fr}.shop-grant>div{grid-column:1/-1}.shop-grant button{grid-column:1/-1}.shop-reauth{grid-template-columns:1fr}.shop-section-head{align-items:flex-start;flex-direction:column}.shop-inventory{text-align:left}}
 </style>
@@ -1144,11 +1160,11 @@ body.pfs-active #pfs-exit{display:flex}
     <section id="shop" class="tab">
       <div class="shop-page">
         <header class="shop-heading">
-          <div><p class="page-sub">MAKE YOUR STARFALL YOURS</p><h1 class="page-title">Star Shop</h1><p class="shop-intro">Earn Stars in chat, then spend them on original profile cosmetics.</p></div>
+          <div><p class="page-sub">MAKE YOUR STARFALL YOURS</p><h1 class="page-title">Star Shop</h1><p class="shop-intro">Earn Stars in chat, then spend them on original profile and chat cosmetics.</p></div>
           <div class="shop-balance"><span>YOUR BALANCE</span><strong id="shop-balance">— Stars</strong></div>
         </header>
         <div class="shop-earnings" id="shop-earnings">Sign in to Starfall Chat to earn and spend Stars.</div>
-        <div class="shop-equipped-status" id="shop-equipped-status">Only one reward can be equipped at a time.</div>
+        <div class="shop-equipped-status" id="shop-equipped-status">You can equip one cosmetic of each type at a time.</div>
         <div class="shop-error" id="shop-error" role="status"></div>
         <form class="shop-reauth" id="shop-reauth" onsubmit="reauthenticateShop(event)" hidden>
           <div><strong>Reconnect your shop</strong><span>Your chat session is still active. Verify your password to securely continue.</span></div>

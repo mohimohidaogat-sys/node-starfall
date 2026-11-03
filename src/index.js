@@ -36,6 +36,9 @@ const shopCatalog = [
   { id: "flare-frame", name: "Solar Flare", category: "frame", price: 190, description: "A warm, radiant avatar frame.", color: "#fb923c", style: "flare" },
   { id: "violet-theme", name: "Violet Comet", category: "theme", price: 120, description: "Bring a violet comet glow to your messages.", color: "#c084fc", style: "theme" },
   { id: "deep-space-theme", name: "Deep Space", category: "theme", price: 200, description: "A quiet midnight tint for your messages.", color: "#60a5fa", style: "theme" },
+  { id: "starlit-nameplate", name: "Starlit", category: "nameplate", price: 160, description: "A deep-space member card dusted with stars.", color: "#818cf8", style: "starlit" },
+  { id: "aurora-nameplate", name: "Aurora Nameplate", category: "nameplate", price: 220, description: "A glowing aurora card behind your name.", color: "#34d399", style: "aurora" },
+  { id: "golden-nameplate", name: "Golden Nameplate", category: "nameplate", price: 250, description: "A warm gold member card with a soft glow.", color: "#fbbf24", style: "golden" },
 ];
 const shopAdmins = new Set(["mohi", "abner124", "kingslay"]);
 const dailyLoginReward = 10;
@@ -175,15 +178,16 @@ function getShopAccountRef(usernameKey) {
   return shopFirestore.collection("starEconomy").doc(usernameKey);
 }
 
-function getSingleEquipped(equipped, owned) {
+function getValidEquipped(equipped, owned) {
   if (!equipped || typeof equipped !== "object" || Array.isArray(equipped)) return {};
   const ownedItems = Array.isArray(owned) ? owned : [];
+  const validEquipped = {};
   for (const item of shopCatalog) {
     if (equipped[item.category] === item.id && ownedItems.includes(item.id)) {
-      return { [item.category]: item.id };
+      validEquipped[item.category] = item.id;
     }
   }
-  return {};
+  return validEquipped;
 }
 
 function getShopAccount(data, username) {
@@ -192,7 +196,7 @@ function getShopAccount(data, username) {
     username,
     stars: Number.isSafeInteger(data?.stars) && data.stars >= 0 ? data.stars : 0,
     owned,
-    equipped: getSingleEquipped(data?.equipped, owned),
+    equipped: getValidEquipped(data?.equipped, owned),
   };
 }
 
@@ -250,7 +254,7 @@ async function getAccountSnapshot(usernameKey) {
     const snapshot = await transaction.get(accountRef);
     const account = snapshot.data() ?? {};
     const owned = Array.isArray(account.owned) ? account.owned : [];
-    const equipped = getSingleEquipped(account.equipped, owned);
+    const equipped = getValidEquipped(account.equipped, owned);
     if (JSON.stringify(equipped) !== JSON.stringify(account.equipped ?? {})) {
       transaction.set(accountRef, { equipped, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     }
@@ -585,7 +589,8 @@ fastify.post("/api/shop/purchase", async (request, reply) => {
       const stars = Number(account.stars) || 0;
       if (owned.includes(item.id)) return { error: "You already own this item." };
       if (stars < item.price) return { error: "You need more Stars to buy this item." };
-      const equipped = { [item.category]: item.id };
+      const equipped = getValidEquipped(account.equipped, owned);
+      equipped[item.category] = item.id;
       transaction.set(
         accountRef,
         {
@@ -613,7 +618,7 @@ fastify.post("/api/shop/equip", async (request, reply) => {
   const item = itemId ? getShopItem(itemId) : null;
   const category = typeof request.body?.category === "string" ? request.body.category : "";
   const unequip = request.body?.unequip === true;
-  if ((!item && !unequip) || (item && item.category !== category) || !["banner", "tag", "frame", "theme"].includes(category)) {
+  if ((!item && !unequip) || (item && item.category !== category) || !["banner", "tag", "frame", "theme", "nameplate"].includes(category)) {
     return reply.code(400).send({ error: "Choose a valid cosmetic to equip." });
   }
   try {
@@ -623,12 +628,9 @@ fastify.post("/api/shop/equip", async (request, reply) => {
       const account = snapshot.data() ?? {};
       const owned = Array.isArray(account.owned) ? account.owned : [];
       if (item && !owned.includes(item.id)) return { error: "You need to own this item before equipping it." };
-      const equipped = getSingleEquipped(account.equipped, owned);
+      const equipped = getValidEquipped(account.equipped, owned);
       if (unequip) delete equipped[category];
-      else {
-        for (const equippedCategory of Object.keys(equipped)) delete equipped[equippedCategory];
-        equipped[item.category] = item.id;
-      }
+      else equipped[item.category] = item.id;
       transaction.set(accountRef, { equipped, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       return { equipped };
     });
@@ -690,7 +692,7 @@ fastify.get("/api/shop/cosmetics", async (request, reply) => {
     const cosmetics = {};
     for (const snapshot of snapshots) {
       const account = snapshot.data() ?? {};
-      const equipped = getSingleEquipped(account.equipped, account.owned);
+      const equipped = getValidEquipped(account.equipped, account.owned);
       cosmetics[snapshot.id] = Object.fromEntries(
         Object.entries(equipped)
           .map(([category, itemId]) => {

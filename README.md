@@ -54,10 +54,11 @@ different port will prevent its local proxy modules from loading.
    a one-minute cooldown and a 20-Star daily cap. Only configured super admins
    can grant Stars, with a maximum of 150 per grant. Purchases, inventory,
    equipped cosmetics, reward claims, and grant audit records are stored in
-   Firestore transactions. Only one cosmetic reward may be equipped at a time:
-   newly purchased rewards replace the current one, and legacy multi-equipped
-   accounts are normalized to one owned reward. Existing owned items can be
-   equipped or removed from the shop. The signed
+   Firestore transactions. One cosmetic per category may be equipped at a time;
+   equipping or buying an item replaces only the equipped item in that category.
+   Existing owned items can be equipped or removed from the shop. Banners and
+   avatar frames appear on profiles, name tags and themes appear in chat, and
+   nameplates style a member's row in the chat sidebar. The signed
    shop session refreshes alongside a remembered chat session, and expired
    sessions offer a password recheck without signing the user out of chat.
 

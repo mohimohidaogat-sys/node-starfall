@@ -1370,11 +1370,12 @@ function renderStarShop(){
   if(!shopState) return;
   $('shop-balance').textContent=shopState.stars.toLocaleString()+' Stars';
   $('shop-earnings').textContent='Daily login: +'+shopState.dailyLoginReward+' Stars once per day · Public chat: +'+shopState.chatMessageReward+' Star per eligible message, up to '+shopState.chatDailyRewardCap+' Stars/day (one reward per minute).';
-  var activeId=Object.values(shopState.equipped||{})[0];
-  var activeItem=(shopState.catalog||[]).find(function(item){ return item.id===activeId; });
-  $('shop-equipped-status').textContent=activeItem
-    ? 'Currently equipped: '+activeItem.name+'. Equipping another reward will replace it.'
-    : 'No reward equipped. Only one reward can be equipped at a time.';
+  var equippedItems=Object.keys(shopState.equipped||{}).map(function(category){
+    return (shopState.catalog||[]).find(function(item){ return item.id===shopState.equipped[category]; });
+  }).filter(Boolean);
+  $('shop-equipped-status').textContent=equippedItems.length
+    ? 'Equipped: '+equippedItems.map(function(item){ return item.name; }).join(', ')+'. One item per cosmetic type.'
+    : 'No rewards equipped. You can equip one item per cosmetic type.';
   $('shop-grant').hidden=!shopState.canGrant;
   $('shop-inventory').textContent=(shopState.owned.length||0)+' item'+(shopState.owned.length===1?'':'s')+' owned';
   var owned=shopState.owned||[], equipped=shopState.equipped||{};
@@ -1385,7 +1386,7 @@ function renderStarShop(){
     var button=isEquipped
       ? '<span class="shop-equipped">Equipped</span><button class="btn ghost" type="button" '+(pending?'disabled':'')+' onclick="unequipShopItem(\''+escAttr(item.category)+'\')">Unequip</button>'
       : hasItem
-        ? '<span class="shop-price">Owned</span><button class="btn primary" type="button" '+(pending?'disabled':'')+' onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">Equip instead</button>'
+        ? '<span class="shop-price">Owned</span><button class="btn primary" type="button" '+(pending?'disabled':'')+' onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">Equip</button>'
         : '<span class="shop-price">✦ '+item.price+'</span><button class="btn primary" type="button" '+(shopState.stars<item.price||pending?'disabled':'')+' onclick="purchaseShopItem(\''+escAttr(item.id)+'\')">Buy</button>';
     if(pending) button=button.replace(/>Buy<|>Equip<|>Unequip</g,'>Working…<');
     return '<article class="shop-item"><div class="shop-preview shop-preview-'+escAttr(item.category)+' shop-preview-style-'+escAttr(item.style)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div><div class="shop-item-copy"><div class="shop-item-meta"><strong>'+esc(item.name)+'</strong><span class="shop-category">'+esc(item.category)+'</span></div><p>'+esc(item.description)+'</p><div class="shop-item-actions">'+button+'</div></div></article>';
@@ -1395,6 +1396,7 @@ function shopItemPreview(item){
   if(item.category==='banner') return '<span class="shop-preview-banner-mark">'+esc(item.name)+'</span>';
   if(item.category==='tag') return '<span class="shop-preview-name">yourname <span class="sf-name-tag" style="--shop-color:'+escAttr(item.color)+'">'+esc(item.name)+'</span></span>';
   if(item.category==='frame') return '<span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span>';
+  if(item.category==='nameplate') return '<span class="shop-preview-nameplate shop-preview-nameplate--'+escAttr(item.style)+'"><span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span><span class="shop-preview-nameplate-user">Mohi</span><span class="shop-preview-role">OWNER</span></span>';
   return '<span class="shop-preview-bubble" style="--shop-color:'+escAttr(item.color)+'">A message from space</span>';
 }
 function refreshVisibleCosmetics(){
@@ -1488,7 +1490,20 @@ function applyShopCosmetics(cosmetics){
       root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
         avatar.classList.remove('shop-frame');
         avatar.style.removeProperty('--shop-color');
+        avatar.style.removeProperty('--shop-style');
       });
+      root.querySelectorAll('.sf-msg-avatar').forEach(function(avatar){
+        avatar.classList.remove('shop-frame');
+        avatar.style.removeProperty('--shop-color');
+        avatar.style.removeProperty('--shop-style');
+      });
+      if(root.dataset.shopNameplateClass){
+        root.classList.remove(root.dataset.shopNameplateClass);
+        root.classList.remove('shop-nameplate');
+        delete root.dataset.shopNameplateClass;
+      }
+      root.style.removeProperty('--shop-color');
+      root.style.removeProperty('--shop-style');
       root.querySelectorAll('.gc-bubble').forEach(function(bubble){
         bubble.classList.remove('shop-theme');
         bubble.style.removeProperty('--shop-color');
@@ -1514,6 +1529,12 @@ function applyShopCosmetics(cosmetics){
         root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
           avatar.classList.add('shop-frame');
           avatar.style.setProperty('--shop-color',frame.color);
+          avatar.style.setProperty('--shop-style',frame.style||'orbit');
+        });
+        root.querySelectorAll('.sf-msg-avatar').forEach(function(avatar){
+          avatar.classList.add('shop-frame');
+          avatar.style.setProperty('--shop-color',frame.color);
+          avatar.style.setProperty('--shop-style',frame.style||'orbit');
         });
       }
       var theme=items.theme;
@@ -1529,6 +1550,13 @@ function applyShopCosmetics(cosmetics){
         block.className='sf-profile-banner sf-profile-banner--'+String(banner.style||'nebula').replace(/[^a-z0-9-]/gi,'');
         block.style.setProperty('--shop-color',banner.color);
         root.prepend(block);
+      }
+      var nameplate=items.nameplate;
+      if(nameplate&&root.classList.contains('gc-member')){
+        var className='shop-nameplate--'+String(nameplate.style||'starlit').replace(/[^a-z0-9-]/gi,'');
+        root.classList.add('shop-nameplate',className);
+        root.dataset.shopNameplateClass=className;
+        root.style.setProperty('--shop-color',nameplate.color);
       }
     });
   });
@@ -1885,7 +1913,7 @@ function msgEl(msg, msgKey, path, opts){
   d.dataset.cosmeticUser=key(sender);
   if(opts.prev && (opts.prev.username||opts.prev.from)===sender) d.classList.add('grouped');
   var pfp=msg.pfp||'';
-  var avHtml = self ? '' : (pfp&&pfp.indexOf('data:')===0 ? '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;overflow:hidden;vertical-align:middle"><img src="'+escAttr(pfp)+'" style="width:16px;height:16px;object-fit:cover;border-radius:50%"></span>' : pfp ? '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;background:#c026d3;align-items:center;justify-content:center;font-size:10px;vertical-align:middle">'+esc(pfp)+'</span>' : '<span style="display:inline-flex;width:16px;height:16px;border-radius:50%;background:#c026d3;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#fff;vertical-align:middle">'+esc(initial(sender))+'</span>');
+  var avHtml = self ? '' : (pfp&&pfp.indexOf('data:')===0 ? '<span class="sf-msg-avatar"><img src="'+escAttr(pfp)+'" alt=""></span>' : pfp ? '<span class="sf-msg-avatar">'+esc(pfp)+'</span>' : '<span class="sf-msg-avatar">'+esc(initial(sender))+'</span>');
   var contentInner='';
   if(msg.imgUrl) contentInner='<div class="sf-img-wrap"><div class="sf-img-shimmer"></div><img src="'+escAttr(msg.imgUrl)+'" loading="lazy" decoding="async" onload="this.parentNode.classList.add(\'loaded\')" onerror="this.parentNode.classList.add(\'errored\')" onclick="event.stopPropagation();viewImg(\''+escAttr(msg.imgUrl)+'\')"></div>';
   else if(msg.gifUrl) contentInner='<div class="sf-img-wrap"><div class="sf-img-shimmer"></div><img src="'+escAttr(msg.gifUrl)+'" loading="lazy" decoding="async" onload="this.parentNode.classList.add(\'loaded\')" onerror="this.parentNode.classList.add(\'errored\')" onclick="event.stopPropagation();viewImg(\''+escAttr(msg.gifUrl)+'\')"></div>';
