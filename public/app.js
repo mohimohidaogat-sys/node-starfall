@@ -1370,6 +1370,11 @@ function renderStarShop(){
   if(!shopState) return;
   $('shop-balance').textContent=shopState.stars.toLocaleString()+' Stars';
   $('shop-earnings').textContent='Daily login: +'+shopState.dailyLoginReward+' Stars once per day · Public chat: +'+shopState.chatMessageReward+' Star per eligible message, up to '+shopState.chatDailyRewardCap+' Stars/day (one reward per minute).';
+  var activeId=Object.values(shopState.equipped||{})[0];
+  var activeItem=(shopState.catalog||[]).find(function(item){ return item.id===activeId; });
+  $('shop-equipped-status').textContent=activeItem
+    ? 'Currently equipped: '+activeItem.name+'. Equipping another reward will replace it.'
+    : 'No reward equipped. Only one reward can be equipped at a time.';
   $('shop-grant').hidden=!shopState.canGrant;
   $('shop-inventory').textContent=(shopState.owned.length||0)+' item'+(shopState.owned.length===1?'':'s')+' owned';
   var owned=shopState.owned||[], equipped=shopState.equipped||{};
@@ -1380,7 +1385,7 @@ function renderStarShop(){
     var button=isEquipped
       ? '<span class="shop-equipped">Equipped</span><button class="btn ghost" type="button" '+(pending?'disabled':'')+' onclick="unequipShopItem(\''+escAttr(item.category)+'\')">Unequip</button>'
       : hasItem
-        ? '<span class="shop-price">Owned</span><button class="btn primary" type="button" '+(pending?'disabled':'')+' onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">Equip</button>'
+        ? '<span class="shop-price">Owned</span><button class="btn primary" type="button" '+(pending?'disabled':'')+' onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">Equip instead</button>'
         : '<span class="shop-price">✦ '+item.price+'</span><button class="btn primary" type="button" '+(shopState.stars<item.price||pending?'disabled':'')+' onclick="purchaseShopItem(\''+escAttr(item.id)+'\')">Buy</button>';
     if(pending) button=button.replace(/>Buy<|>Equip<|>Unequip</g,'>Working…<');
     return '<article class="shop-item"><div class="shop-preview shop-preview-'+escAttr(item.category)+' shop-preview-style-'+escAttr(item.style)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div><div class="shop-item-copy"><div class="shop-item-meta"><strong>'+esc(item.name)+'</strong><span class="shop-category">'+esc(item.category)+'</span></div><p>'+esc(item.description)+'</p><div class="shop-item-actions">'+button+'</div></div></article>';

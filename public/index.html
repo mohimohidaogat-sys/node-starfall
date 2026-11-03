@@ -804,6 +804,7 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-balance span{color:var(--text-3);font-size:.57rem;font-weight:800;letter-spacing:.12em}
 .shop-balance strong{margin-top:4px;color:#fff;font-size:1.28rem}
 .shop-earnings{margin-bottom:20px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.025);color:var(--text-2);font-size:.75rem}
+.shop-equipped-status{margin:-9px 0 20px;color:var(--text-3);font-size:.7rem}
 .shop-error{display:none;margin:-8px 0 18px;padding:11px 14px;border:1px solid rgba(248,113,113,.25);border-radius:9px;background:rgba(248,113,113,.08);color:#fecaca;font-size:.76rem}
 .shop-error:not(:empty){display:block}
 .shop-reauth{display:grid;grid-template-columns:minmax(180px,1fr) minmax(160px,240px) auto;align-items:center;gap:10px;margin:-7px 0 20px;padding:14px;border:1px solid rgba(217,70,239,.22);border-radius:11px;background:rgba(217,70,239,.055)}
@@ -1147,6 +1148,7 @@ body.pfs-active #pfs-exit{display:flex}
           <div class="shop-balance"><span>YOUR BALANCE</span><strong id="shop-balance">— Stars</strong></div>
         </header>
         <div class="shop-earnings" id="shop-earnings">Sign in to Starfall Chat to earn and spend Stars.</div>
+        <div class="shop-equipped-status" id="shop-equipped-status">Only one reward can be equipped at a time.</div>
         <div class="shop-error" id="shop-error" role="status"></div>
         <form class="shop-reauth" id="shop-reauth" onsubmit="reauthenticateShop(event)" hidden>
           <div><strong>Reconnect your shop</strong><span>Your chat session is still active. Verify your password to securely continue.</span></div>
