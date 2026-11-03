@@ -125,7 +125,7 @@ function withTimeout(promise, ms, label){
 
 /* ============ TAB CLOAK ============ */
 var CLOAKS = {
-  starfall:{name:'Starfall',icon:'/starfall-logo.svg'},
+  starfall:{name:'Starfall',icon:'/starfall-logo.png'},
   docs:{name:'Google Docs',icon:'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico'},
   drive:{name:'My Drive - Google Drive',icon:'https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png'},
   sheets:{name:'Google Sheets',icon:'https://ssl.gstatic.com/docs/spreadsheets/favicon3.ico'},
@@ -986,8 +986,8 @@ async function renderMemberList(){
       var badge=section.role==='owner'?'OWNER':section.role==='admin'?'ADMIN':'';
       var pfp=user.pfp||'';
       var avatarContent=pfp&&(pfp.indexOf('data:')===0||pfp.indexOf('http')===0)
-        ? '<img src="'+escAttr(pfp)+'" alt="" onerror="this.onerror=null;this.src=\'/starfall-logo.svg\';this.classList.add(\'member-logo\')">'
-        : pfp ? esc(pfp) : '<img class="member-logo" src="/starfall-logo.svg" alt="" />';
+        ? '<img src="'+escAttr(pfp)+'" alt="" onerror="this.onerror=null;this.src=\'/starfall-logo.png\';this.classList.add(\'member-logo\')">'
+        : pfp ? esc(pfp) : '<img class="member-logo" src="/starfall-logo.png" alt="" />';
       var avatar='<span class="gc-member-avatar">'+avatarContent+'</span>';
       return '<div class="gc-member" data-profile="'+escAttr(user.username)+'">'+avatar+'<span class="gc-member-name">'+esc(user.username)+'</span>'+(badge?'<span class="gc-member-role '+section.role+'">'+badge+'</span>':'')+'</div>';
     }).join('');
@@ -1440,7 +1440,7 @@ function gcTab(which){
 
 /* ============ PFP ============ */
 var PFP_EMOJIS=['\uD83D\uDE0E','\uD83D\uDD25','\uD83D\uDC51','\uD83D\uDC80','\uD83C\uDFAE','\uD83C\uDF19','\u26A1','\uD83E\uDD16','\uD83D\uDC09','\uD83D\uDC7E','\uD83E\uDD8A','\uD83D\uDC3A','\uD83C\uDFAD','\uD83E\uDD77','\uD83C\uDF00','\uD83D\uDC8E','\uD83C\uDF0A','\uD83C\uDFAF','\uD83C\uDF38','\u2B50','\uD83E\uDE90','\uD83C\uDF0C'];
-function renderAvatar(el,username,pfp){ if(!el) return; if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) el.innerHTML='<img src="'+escAttr(pfp)+'" onerror="this.onerror=null;this.src=\'/starfall-logo.svg\';this.style.objectFit=\'contain\';this.style.padding=\'4px\'">'; else if(pfp){ el.innerHTML=esc(pfp); el.style.fontSize='0.95rem'; } else { el.innerHTML='<img src="/starfall-logo.svg" alt="" style="width:72%;height:72%;object-fit:contain">'; } }
+function renderAvatar(el,username,pfp){ if(!el) return; if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) el.innerHTML='<img src="'+escAttr(pfp)+'" onerror="this.onerror=null;this.src=\'/starfall-logo.png\';this.style.objectFit=\'contain\';this.style.padding=\'4px\'">'; else if(pfp){ el.innerHTML=esc(pfp); el.style.fontSize='0.95rem'; } else { el.innerHTML='<img src="/starfall-logo.png" alt="" style="width:72%;height:72%;object-fit:contain">'; } }
 function renderMyAvatar(){ renderAvatar($('gc-my-av'),gcUser,gcPfp); }
 function refreshPfp(){
   var card=$('pfp-card'); if(!card) return;
