@@ -1505,6 +1505,10 @@ function applyShopCosmetics(cosmetics){
       root.style.removeProperty('--shop-color');
       root.style.removeProperty('--shop-style');
       root.classList.remove('shop-profile-cosmetic');
+      if(root.dataset.shopProfileCosmeticClass){
+        root.classList.remove(root.dataset.shopProfileCosmeticClass);
+        delete root.dataset.shopProfileCosmeticClass;
+      }
       root.style.removeProperty('--profile-cosmetic-color');
       root.querySelectorAll('.gc-bubble').forEach(function(bubble){
         bubble.classList.remove('shop-theme');
@@ -1565,6 +1569,11 @@ function applyShopCosmetics(cosmetics){
         if(profileCosmetic&&profileCosmetic.color){
           root.classList.add('shop-profile-cosmetic');
           root.style.setProperty('--profile-cosmetic-color',profileCosmetic.color);
+          if(items.banner){
+            var profileStyle='shop-profile-cosmetic--'+String(items.banner.style||'nebula').replace(/[^a-z0-9-]/gi,'');
+            root.classList.add(profileStyle);
+            root.dataset.shopProfileCosmeticClass=profileStyle;
+          }
         }
       }
     });

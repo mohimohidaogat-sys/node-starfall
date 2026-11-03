@@ -435,7 +435,7 @@ body.pfs-active #pfs-exit{display:flex}
 .sf-profile-status{text-align:center;font-size:.78rem;color:var(--text-3);font-style:italic;min-height:16px;margin-bottom:8px}
 .sf-profile-meta{text-align:center;font-size:.7rem;color:var(--text-4);margin-bottom:12px}
 .sf-profile-stats{display:flex;gap:6px;justify-content:center;margin:12px 0;font-size:.72rem;color:var(--text-3)}
-.sf-profile-stats span{background:rgba(217,70,239,.08);border:1px solid rgba(217,70,239,.2);border-radius:10px;padding:5px 12px}
+.sf-profile-stats span{padding:0}
 .sf-profile-actions{display:flex;gap:8px;margin-top:14px}
 .sf-profile-actions .btn{flex:1}
 .sf-badge-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(217,70,239,.18);border:1px solid rgba(217,70,239,.42);color:#fff;font-size:.62rem;font-weight:800;padding:3px 9px;border-radius:9px}
@@ -864,6 +864,11 @@ body.pfs-active #pfs-exit{display:flex}
 #profile-modal-inner.shop-profile-cosmetic .sf-profile-actions .btn:hover{border-color:color-mix(in srgb,var(--profile-cosmetic-color) 80%,#08070a);background:color-mix(in srgb,var(--profile-cosmetic-color) 52%,#08070a)}
 #profile-modal-inner.shop-profile-cosmetic .sf-profile-actions .btn.primary{border-color:color-mix(in srgb,var(--profile-cosmetic-color) 72%,#08070a);background:color-mix(in srgb,var(--profile-cosmetic-color) 48%,#08070a)}
 #profile-modal-inner.shop-profile-cosmetic .sf-profile-actions .btn.primary:hover{background:color-mix(in srgb,var(--profile-cosmetic-color) 58%,#08070a)}
+#profile-modal-inner.shop-profile-cosmetic--golden-hour{background-color:#1b100d;background-image:radial-gradient(ellipse 46% 32% at 72% 14%,rgba(255,195,49,.92),rgba(251,191,36,.52) 38%,transparent 76%),radial-gradient(ellipse 72% 60% at 0 16%,rgba(234,88,12,.82),transparent 68%),radial-gradient(rgba(255,232,186,.46) .7px,transparent .9px),linear-gradient(112deg,#71320c 0%,#351a12 48%,#160f13 100%);background-size:auto,auto,19px 19px,auto}
+#profile-modal-inner.shop-profile-cosmetic--golden-hour .sf-profile-actions .btn{border-color:#71320c;background:#54240c}
+#profile-modal-inner.shop-profile-cosmetic--golden-hour .sf-profile-actions .btn:hover{border-color:#94400e;background:#71320c}
+#profile-modal-inner.shop-profile-cosmetic--golden-hour .sf-profile-actions .btn.primary{border-color:#94400e;background:#71320c}
+#profile-modal-inner.shop-profile-cosmetic--golden-hour .sf-profile-actions .btn.primary:hover{background:#8c390e}
 .sf-name-tag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 5px;border:1px solid color-mix(in srgb,var(--shop-color) 60%,transparent);border-radius:5px;color:var(--shop-color);font-size:.55rem;font-weight:800;letter-spacing:.03em;vertical-align:middle}
 .gc-member-avatar.shop-frame,.sf-profile-av.shop-frame,.sf-msg-avatar.shop-frame{isolation:isolate;border:2px solid var(--shop-color);box-shadow:0 0 11px color-mix(in srgb,var(--shop-color) 50%,transparent)}
 .gc-member-avatar.shop-frame:before,.sf-profile-av.shop-frame:before,.sf-msg-avatar.shop-frame:before{position:absolute;z-index:1;inset:0;border-radius:inherit;background:var(--shop-color);content:"";opacity:.58;mix-blend-mode:color;pointer-events:none}
