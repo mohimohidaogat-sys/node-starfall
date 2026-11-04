@@ -1551,12 +1551,6 @@ function applyShopCosmetics(cosmetics){
         });
       }
       var banner=items.banner;
-      if(banner&&root.id==='profile-modal-inner'&&!root.querySelector('.sf-profile-banner')){
-        var block=document.createElement('div');
-        block.className='sf-profile-banner sf-profile-banner--'+String(banner.style||'nebula').replace(/[^a-z0-9-]/gi,'');
-        block.style.setProperty('--shop-color',banner.color);
-        root.prepend(block);
-      }
       var nameplate=items.nameplate;
       if(nameplate&&root.classList.contains('gc-member')){
         var className='shop-nameplate--'+String(nameplate.style||'starlit').replace(/[^a-z0-9-]/gi,'');
