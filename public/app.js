@@ -1207,6 +1207,7 @@ async function openProfile(userKey, editable){
   html+='</div>';
   inner.innerHTML=html;
   inner.dataset.cosmeticUser=userKey;
+  applyCustomProfileBanner(inner,data.profileBanner||'');
   queueCosmeticHydration([data.username]);
   if(canEdit){
     var sb=$('pf-save');
@@ -1396,6 +1397,7 @@ function shopItemPreview(item){
   if(item.category==='banner') return '<span class="shop-preview-banner-mark">'+esc(item.name)+'</span>';
   if(item.category==='tag') return '<span class="shop-preview-name">yourname <span class="sf-name-tag" style="--shop-color:'+escAttr(item.color)+'">'+esc(item.name)+'</span></span>';
   if(item.category==='frame') return '<span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span>';
+  if(item.category==='decoration') return '<span class="shop-preview-avatar shop-decoration-preview shop-decoration-preview--'+escAttr(item.style)+'" style="--shop-color:'+escAttr(item.color)+'">S</span>';
   if(item.category==='nameplate') return '<span class="shop-preview-nameplate shop-preview-nameplate--'+escAttr(item.style)+'"><span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span><span class="shop-preview-nameplate-user">Mohi</span><span class="shop-preview-role">OWNER</span></span>';
   return '<span class="shop-preview-bubble" style="--shop-color:'+escAttr(item.color)+'">A message from space</span>';
 }
@@ -1497,6 +1499,7 @@ function applyShopCosmetics(cosmetics){
         avatar.style.removeProperty('--shop-color');
         avatar.style.removeProperty('--shop-style');
       });
+      root.querySelectorAll('.shop-avatar-decoration').forEach(function(decoration){ decoration.remove(); });
       if(root.dataset.shopNameplateClass){
         root.classList.remove(root.dataset.shopNameplateClass);
         root.classList.remove('shop-nameplate');
@@ -1543,6 +1546,16 @@ function applyShopCosmetics(cosmetics){
           avatar.style.setProperty('--shop-style',frame.style||'orbit');
         });
       }
+      var decoration=items.decoration;
+      if(decoration){
+        root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
+          var overlay=document.createElement('span');
+          overlay.className='shop-avatar-decoration shop-avatar-decoration--'+String(decoration.style||'foliage').replace(/[^a-z0-9-]/gi,'');
+          overlay.style.setProperty('--shop-color',decoration.color);
+          overlay.setAttribute('aria-hidden','true');
+          avatar.appendChild(overlay);
+        });
+      }
       var theme=items.theme;
       if(theme){
         root.querySelectorAll('.gc-bubble').forEach(function(bubble){
@@ -1559,7 +1572,7 @@ function applyShopCosmetics(cosmetics){
         root.style.setProperty('--shop-color',nameplate.color);
       }
       if(root.id==='profile-modal-inner'){
-        var profileCosmetic=items.banner||items.frame||items.nameplate||items.tag||items.theme;
+        var profileCosmetic=items.banner||items.decoration||items.frame||items.nameplate||items.tag||items.theme;
         if(profileCosmetic&&profileCosmetic.color){
           root.classList.add('shop-profile-cosmetic');
           root.style.setProperty('--profile-cosmetic-color',profileCosmetic.color);
@@ -1733,6 +1746,33 @@ function gcTab(which){
 var PFP_EMOJIS=['\uD83D\uDE0E','\uD83D\uDD25','\uD83D\uDC51','\uD83D\uDC80','\uD83C\uDFAE','\uD83C\uDF19','\u26A1','\uD83E\uDD16','\uD83D\uDC09','\uD83D\uDC7E','\uD83E\uDD8A','\uD83D\uDC3A','\uD83C\uDFAD','\uD83E\uDD77','\uD83C\uDF00','\uD83D\uDC8E','\uD83C\uDF0A','\uD83C\uDFAF','\uD83C\uDF38','\u2B50','\uD83E\uDE90','\uD83C\uDF0C'];
 function renderAvatar(el,username,pfp){ if(!el) return; if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) el.innerHTML='<img src="'+escAttr(pfp)+'" onerror="this.onerror=null;this.src=\'/starfall-logo.png\';this.style.objectFit=\'contain\';this.style.padding=\'4px\'">'; else if(pfp){ el.innerHTML=esc(pfp); el.style.fontSize='0.95rem'; } else { el.innerHTML='<img src="/starfall-logo.png" alt="" style="width:72%;height:72%;object-fit:contain">'; } }
 function renderMyAvatar(){ renderAvatar($('gc-my-av'),gcUser,gcPfp); }
+function getSafeProfileBannerUrl(value){
+  if(typeof value!=='string'||!value.trim()) return '';
+  try{
+    var url=new URL(value,location.origin);
+    if(url.protocol!=='https:'&&url.origin!==location.origin) return '';
+    return url.href;
+  }catch(e){ return ''; }
+}
+function applyCustomProfileBanner(root,value){
+  if(!root) return;
+  var imageUrl=getSafeProfileBannerUrl(value);
+  if(!imageUrl){
+    root.classList.remove('has-custom-profile-banner');
+    root.style.removeProperty('--custom-profile-banner-image');
+    return;
+  }
+  root.classList.add('has-custom-profile-banner');
+  root.style.setProperty('--custom-profile-banner-image','url('+JSON.stringify(imageUrl)+')');
+}
+function renderCustomProfileBannerPreview(value){
+  var preview=$('custom-profile-banner-preview');
+  var remove=$('remove-profile-banner');
+  if(!preview) return;
+  var imageUrl=getSafeProfileBannerUrl(value);
+  preview.style.backgroundImage=imageUrl?'linear-gradient(180deg,rgba(8,7,12,.18),rgba(8,7,12,.3)),url('+JSON.stringify(imageUrl)+')':'linear-gradient(135deg,#15101d,#09090d)';
+  if(remove) remove.hidden=!imageUrl;
+}
 function refreshPfp(){
   var card=$('pfp-card'); if(!card) return;
   card.style.display='block';
@@ -1740,6 +1780,7 @@ function refreshPfp(){
   if(!gcUser){ if(lo) lo.style.display='block'; if(editor) editor.style.display='none'; return; }
   if(lo) lo.style.display='none'; if(editor) editor.style.display='block';
   renderPfpDisplay();
+  getUserData(key(gcUser)).then(function(data){ renderCustomProfileBannerPreview(data&&data.profileBanner||''); });
   if(!$('pfp-grid').children.length){ PFP_EMOJIS.forEach(function(e){ var d=document.createElement('div'); d.className='pfp-opt'; d.textContent=e; d.onclick=function(){ setPfp(e); }; $('pfp-grid').appendChild(d); }); }
 }
 function renderPfpDisplay(){ var el=$('pfp-display'); if(!el) return; if(gcPfp && (gcPfp.indexOf('data:')===0 || gcPfp.indexOf('http')===0)) el.innerHTML='<img src="'+escAttr(gcPfp)+'">'; else if(gcPfp){ el.innerHTML=gcPfp; el.style.fontSize='2.5rem'; } else { el.textContent=initial(gcUser); el.style.fontSize='2rem'; } }
@@ -1751,6 +1792,43 @@ async function uploadPfp(input){
   try{ var compressed = await compressImage(f, 512, 0.85); var url = await uploadImage(compressed); await setPfp(url); }
   catch(e){ var st2=$('pfp-status'); if(st2) st2.textContent='upload failed: '+e.message; }
   input.value='';
+}
+async function uploadCustomProfileBanner(input){
+  var file=input.files&&input.files[0];
+  if(!file) return;
+  var status=$('profile-banner-status');
+  if(!file.type||file.type.indexOf('image/')!==0){ if(status) status.textContent='Choose an image file.'; input.value=''; return; }
+  if(file.size>5*1024*1024){ if(status) status.textContent='Banner images must be 5 MB or smaller.'; input.value=''; return; }
+  if(status) status.textContent='Uploading banner...';
+  try{
+    var compressed=await compressImage(file,1600,.82);
+    var imageUrl=await uploadImage(compressed);
+    var safeUrl=getSafeProfileBannerUrl(imageUrl);
+    if(!safeUrl) throw new Error('The uploaded image URL was invalid.');
+    await db.ref('users/'+key(gcUser)+'/profileBanner').set(safeUrl);
+    if(userCache[key(gcUser)]) userCache[key(gcUser)].profileBanner=safeUrl;
+    renderCustomProfileBannerPreview(safeUrl);
+    var profile=$('profile-modal-inner');
+    if(profile&&profile.dataset.cosmeticUser===key(gcUser)) applyCustomProfileBanner(profile,safeUrl);
+    if(status) status.textContent='Profile banner updated.';
+  }catch(error){
+    if(status) status.textContent='Banner upload failed: '+error.message;
+  }finally{ input.value=''; }
+}
+async function removeCustomProfileBanner(){
+  if(!db||!gcUser) return;
+  var status=$('profile-banner-status');
+  if(status) status.textContent='Removing banner...';
+  try{
+    await db.ref('users/'+key(gcUser)+'/profileBanner').remove();
+    if(userCache[key(gcUser)]) delete userCache[key(gcUser)].profileBanner;
+    renderCustomProfileBannerPreview('');
+    var profile=$('profile-modal-inner');
+    if(profile&&profile.dataset.cosmeticUser===key(gcUser)) applyCustomProfileBanner(profile,'');
+    if(status) status.textContent='Custom banner removed.';
+  }catch(error){
+    if(status) status.textContent='Could not remove banner: '+error.message;
+  }
 }
 
 /* ============ DEVICE BAN ============ */

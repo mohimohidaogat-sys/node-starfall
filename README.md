@@ -56,9 +56,11 @@ different port will prevent its local proxy modules from loading.
    equipped cosmetics, reward claims, and grant audit records are stored in
    Firestore transactions. One cosmetic per category may be equipped at a time;
    equipping or buying an item replaces only the equipped item in that category.
-   Existing owned items can be equipped or removed from the shop. Banners and
-   avatar frames appear on profiles, name tags and themes appear in chat, and
-   nameplates style a member's row in the chat sidebar. The signed
+   Existing owned items can be equipped or removed from the shop. Profile
+   banners and avatar decorations/frames appear on profiles, name tags and
+   themes appear in chat, and nameplates style a member's row in the chat
+   sidebar. Members can also upload a custom profile-card banner from Settings.
+   The signed
    shop session refreshes alongside a remembered chat session, and expired
    sessions offer a password recheck without signing the user out of chat.
 

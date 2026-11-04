@@ -431,6 +431,16 @@ body.pfs-active #pfs-exit{display:flex}
 
 .sf-profile-av{position:relative;width:82px;height:82px;border-radius:50%;background:linear-gradient(135deg,#c026d3,#d946ef);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:#fff;margin:0 auto 12px;overflow:hidden;border:3px solid rgba(217,70,239,.4)}
 .sf-profile-av img{width:100%;height:100%;object-fit:cover}
+.shop-avatar-decoration{position:absolute;z-index:1;inset:-4px;border:3px solid transparent;border-radius:inherit;pointer-events:none}
+.shop-avatar-decoration--foliage{border-color:rgba(249,115,22,.86);box-shadow:0 0 12px rgba(249,115,22,.5),inset 0 0 8px rgba(249,115,22,.25)}
+.shop-avatar-decoration--foliage:before{content:"🍂";position:absolute;top:-8px;left:-5px;font-size:17px;text-shadow:32px 4px #fbbf24,58px 54px #ea580c,8px 65px #f59e0b}
+.shop-avatar-decoration--maple{border-color:rgba(239,68,68,.72);box-shadow:0 0 12px rgba(239,68,68,.42),inset 0 0 8px rgba(239,68,68,.22)}
+.shop-avatar-decoration--maple:before{content:"🍁";position:absolute;top:-9px;left:-5px;font-size:17px;text-shadow:30px 2px #dc2626,55px 45px #f97316,7px 61px #ef4444}
+.shop-avatar-decoration--leaf-loaf{border-color:rgba(245,158,11,.66);box-shadow:0 0 13px rgba(245,158,11,.45),inset 0 -12px 8px rgba(234,88,12,.32)}
+.shop-avatar-decoration--leaf-loaf:after{content:"🍂 🍁 🍂";position:absolute;left:1px;right:1px;bottom:-6px;text-align:center;font-size:13px}
+.shop-avatar-decoration--borealis{border:4px solid transparent;background:linear-gradient(transparent,transparent) padding-box,conic-gradient(from 25deg,#22d3ee,#818cf8,#34d399,#22d3ee) border-box;box-shadow:0 0 14px rgba(34,211,238,.5)}
+.shop-avatar-decoration--starwaves{border:3px solid rgba(129,140,248,.8);box-shadow:0 0 12px rgba(129,140,248,.55),inset 0 0 12px rgba(129,140,248,.25)}
+.shop-avatar-decoration--starwaves:before{content:"✦";position:absolute;top:-9px;left:3px;color:#fff;font-size:13px;text-shadow:20px -2px #c4b5fd,39px 4px #fff,54px 27px #a5b4fc,5px 48px #c4b5fd}
 .sf-profile-name{text-align:center;font-size:1.2rem;font-weight:800;margin-bottom:2px}
 .sf-profile-status{text-align:center;font-size:.78rem;color:var(--text-3);font-style:italic;min-height:16px;margin-bottom:8px}
 .sf-profile-meta{text-align:center;font-size:.7rem;color:var(--text-4);margin-bottom:12px}
@@ -835,6 +845,13 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-preview-banner-mark{position:relative;z-index:1;width:84%;padding:11px 14px;border:1px solid color-mix(in srgb,var(--shop-color) 70%,transparent);border-radius:8px;background:linear-gradient(110deg,color-mix(in srgb,var(--shop-color) 38%,#13091e),rgba(9,0,15,.8));box-shadow:0 5px 20px rgba(0,0,0,.26),inset 0 0 25px color-mix(in srgb,var(--shop-color) 24%,transparent);color:#fff;font-size:.67rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
 .shop-preview-name{position:relative;z-index:1;color:#eee4f4;font-size:.75rem;font-weight:700}
 .shop-preview-avatar{position:relative;z-index:1;display:grid;place-items:center;width:47px;height:47px;border:3px solid var(--shop-color);border-radius:50%;background:#21152c;box-shadow:0 0 20px color-mix(in srgb,var(--shop-color) 55%,transparent);color:#fff;font-size:1rem;font-weight:800}
+.shop-preview-avatar.shop-decoration-preview{overflow:visible}
+.shop-preview-avatar.shop-decoration-preview:after{position:absolute;inset:-6px;border:3px solid var(--shop-color);border-radius:50%;content:"";box-shadow:0 0 12px color-mix(in srgb,var(--shop-color) 55%,transparent)}
+.shop-preview-avatar.shop-decoration-preview--foliage:after{border-color:#f97316;box-shadow:0 0 12px rgba(249,115,22,.65),inset 0 0 9px rgba(249,115,22,.4)}
+.shop-preview-avatar.shop-decoration-preview--maple:after{border-color:#ef4444;box-shadow:0 0 12px rgba(239,68,68,.65),inset 0 0 9px rgba(239,68,68,.35)}
+.shop-preview-avatar.shop-decoration-preview--leaf-loaf:after{border-color:#f59e0b;box-shadow:0 6px 12px rgba(245,158,11,.65),inset 0 -8px 8px rgba(234,88,12,.45)}
+.shop-preview-avatar.shop-decoration-preview--borealis:after{border:4px solid transparent;background:linear-gradient(transparent,transparent) padding-box,conic-gradient(#22d3ee,#818cf8,#34d399,#22d3ee) border-box}
+.shop-preview-avatar.shop-decoration-preview--starwaves:after{border-color:#818cf8;box-shadow:0 0 12px rgba(129,140,248,.7),inset 0 0 10px rgba(129,140,248,.3)}
 .shop-preview-bubble{position:relative;z-index:1;padding:9px 13px;border:1px solid color-mix(in srgb,var(--shop-color) 48%,transparent);border-radius:12px;background:color-mix(in srgb,var(--shop-color) 15%,#17101d);box-shadow:0 0 18px color-mix(in srgb,var(--shop-color) 18%,transparent);color:#f4edf8;font-size:.66rem}
 .shop-item-copy{padding:13px}
 .shop-item-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -863,6 +880,7 @@ body.pfs-active #pfs-exit{display:flex}
 #profile-modal-inner.shop-profile-cosmetic--golden-hour .sf-profile-actions .btn:hover{border-color:#94400e;background:#71320c}
 #profile-modal-inner.shop-profile-cosmetic--golden-hour .sf-profile-actions .btn.primary{border-color:#94400e;background:#71320c}
 #profile-modal-inner.shop-profile-cosmetic--golden-hour .sf-profile-actions .btn.primary:hover{background:#8c390e}
+#profile-modal-inner.has-custom-profile-banner{background-image:linear-gradient(180deg,rgba(8,7,12,.48),rgba(8,7,12,.84)),var(--custom-profile-banner-image);background-size:cover;background-position:center}
 .sf-name-tag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 5px;border:1px solid color-mix(in srgb,var(--shop-color) 60%,transparent);border-radius:5px;color:var(--shop-color);font-size:.55rem;font-weight:800;letter-spacing:.03em;vertical-align:middle}
 .gc-member-avatar.shop-frame,.sf-profile-av.shop-frame,.sf-msg-avatar.shop-frame{isolation:isolate;border:2px solid var(--shop-color);box-shadow:0 0 11px color-mix(in srgb,var(--shop-color) 50%,transparent)}
 .gc-member-avatar.shop-frame:before,.sf-profile-av.shop-frame:before,.sf-msg-avatar.shop-frame:before{position:absolute;z-index:1;inset:0;border-radius:inherit;background:var(--shop-color);content:"";opacity:.58;mix-blend-mode:color;pointer-events:none}
@@ -875,6 +893,9 @@ body.pfs-active #pfs-exit{display:flex}
 .sf-msg-avatar{position:relative;display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#c026d3;color:#fff;font-size:9px;font-weight:900;vertical-align:middle}
 .sf-msg-avatar img{width:100%;height:100%;object-fit:cover}
 .gc-bubble.shop-theme{border-color:color-mix(in srgb,var(--shop-color) 42%,transparent);box-shadow:inset 0 0 18px color-mix(in srgb,var(--shop-color) 9%,transparent)}
+.custom-profile-banner-preview{width:100%;height:76px;margin:9px 0 10px;border:1px solid var(--border);border-radius:9px;background:linear-gradient(135deg,#15101d,#09090d);background-position:center;background-size:cover}
+.custom-profile-banner-actions{display:flex;gap:8px}
+.custom-profile-banner-actions .btn{flex:1}
 @media(max-width:700px){.shop-page{padding:22px 14px 34px}.shop-heading{align-items:stretch;flex-direction:column}.shop-balance{text-align:left}.shop-grant{grid-template-columns:1fr 1fr}.shop-grant>div{grid-column:1/-1}.shop-grant button{grid-column:1/-1}.shop-reauth{grid-template-columns:1fr}.shop-section-head{align-items:flex-start;flex-direction:column}.shop-inventory{text-align:left}}
 </style>
 </head>
@@ -1203,6 +1224,15 @@ body.pfs-active #pfs-exit{display:flex}
           <div class="pfp-grid" id="pfp-grid"></div>
           <button class="btn block" onclick="document.getElementById('pfp-file').click()"><i data-lucide="image"></i>Upload Image</button>
           <input type="file" id="pfp-file" accept="image/*" style="display:none" onchange="uploadPfp(this)" />
+          <div class="sf-profile-bio-label" style="margin-top:18px">profile banner</div>
+          <p style="font-size:.72rem;color:var(--text-3);margin:0">Choose an image to use as the background of your profile card.</p>
+          <div id="custom-profile-banner-preview" class="custom-profile-banner-preview" aria-label="Custom profile banner preview"></div>
+          <div class="custom-profile-banner-actions">
+            <button class="btn" type="button" onclick="document.getElementById('profile-banner-file').click()"><i data-lucide="image"></i>Choose banner</button>
+            <button class="btn ghost" id="remove-profile-banner" type="button" onclick="removeCustomProfileBanner()" hidden>Remove</button>
+          </div>
+          <input type="file" id="profile-banner-file" accept="image/*" style="display:none" onchange="uploadCustomProfileBanner(this)" />
+          <div id="profile-banner-status" role="status" style="text-align:center;font-size:.74rem;color:var(--green);margin-top:8px;min-height:18px"></div>
           <div id="pfp-status" style="text-align:center;font-size:.74rem;color:var(--green);margin-top:8px;min-height:18px"></div>
           <button class="btn block ghost" style="margin-top:10px" onclick="openProfile(key(gcUser),true)"><i data-lucide="user-cog"></i>Edit bio &amp; thought</button>
         </div>

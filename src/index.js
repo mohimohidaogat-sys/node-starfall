@@ -30,15 +30,33 @@ const shopCatalog = [
   { id: "aurora-banner", name: "Aurora Veil", category: "banner", price: 180, description: "Soft northern lights over Starfall.", color: "#34d399", style: "aurora" },
   { id: "eclipse-banner", name: "Eclipse", category: "banner", price: 250, description: "A rare dark-sky profile banner.", color: "#f472b6", style: "eclipse" },
   { id: "golden-hour-banner", name: "Golden Hour", category: "banner", price: 220, description: "A warm golden glow for your profile.", color: "#fbbf24", style: "golden-hour" },
+  { id: "cosmic-tide-banner", name: "Cosmic Tide", category: "banner", price: 260, description: "A deep blue nebula rolling across your profile.", color: "#38bdf8", style: "cosmic-tide" },
+  { id: "rose-nebula-banner", name: "Rose Nebula", category: "banner", price: 240, description: "A cloud of rose and violet stardust.", color: "#f472b6", style: "rose-nebula" },
+  { id: "moonlit-garden-banner", name: "Moonlit Garden", category: "banner", price: 280, description: "Silver moonlight over a midnight garden.", color: "#a5b4fc", style: "moonlit-garden" },
+  { id: "emerald-comet-banner", name: "Emerald Comet", category: "banner", price: 300, description: "A bright green comet crossing the dark.", color: "#34d399", style: "emerald-comet" },
   { id: "starlight-tag", name: "Starlight", category: "tag", price: 75, description: "A little glow beside your name.", color: "#fbbf24", style: "tag" },
   { id: "nova-tag", name: "Nova", category: "tag", price: 130, description: "A bright mark for a rising star.", color: "#f472b6", style: "tag" },
+  { id: "comet-tag", name: "Comet Trail", category: "tag", price: 150, description: "A bright trail beside your name.", color: "#38bdf8", style: "tag" },
+  { id: "moonbeam-tag", name: "Moonbeam", category: "tag", price: 170, description: "A cool silver-blue glow for your name.", color: "#c4b5fd", style: "tag" },
   { id: "orbit-frame", name: "Orbit Frame", category: "frame", price: 100, description: "A cool blue ring around your avatar.", color: "#38bdf8", style: "orbit" },
   { id: "flare-frame", name: "Solar Flare", category: "frame", price: 190, description: "A warm, radiant avatar frame.", color: "#fb923c", style: "flare" },
+  { id: "moonstone-frame", name: "Moonstone", category: "frame", price: 220, description: "A shimmering lavender halo around your avatar.", color: "#c4b5fd", style: "moonstone" },
+  { id: "tidepool-frame", name: "Tidepool", category: "frame", price: 240, description: "An ocean-blue glow for your avatar.", color: "#22d3ee", style: "tidepool" },
+  { id: "rose-gold-frame", name: "Rose Gold", category: "frame", price: 260, description: "A warm pink-gold ring around your avatar.", color: "#fb7185", style: "rose-gold" },
+  { id: "foliage-decoration", name: "Fall Foliage", category: "decoration", price: 130, description: "Autumn leaves curl around your profile picture.", color: "#f97316", style: "foliage" },
+  { id: "maple-decoration", name: "Japanese Maple", category: "decoration", price: 150, description: "Crimson maple leaves frame your avatar.", color: "#ef4444", style: "maple" },
+  { id: "leaf-loaf-decoration", name: "Leaf Loaf", category: "decoration", price: 140, description: "A cozy bed of glowing autumn leaves.", color: "#f59e0b", style: "leaf-loaf" },
+  { id: "borealis-decoration", name: "Borealis", category: "decoration", price: 180, description: "A shimmering aurora halo surrounds your avatar.", color: "#22d3ee", style: "borealis" },
+  { id: "starwaves-decoration", name: "Starwaves", category: "decoration", price: 170, description: "Ribbons of starlight rise around your picture.", color: "#818cf8", style: "starwaves" },
   { id: "violet-theme", name: "Violet Comet", category: "theme", price: 120, description: "Bring a violet comet glow to your messages.", color: "#c084fc", style: "theme" },
   { id: "deep-space-theme", name: "Deep Space", category: "theme", price: 200, description: "A quiet midnight tint for your messages.", color: "#60a5fa", style: "theme" },
+  { id: "stardust-theme", name: "Stardust", category: "theme", price: 230, description: "A soft pink-purple shimmer for your messages.", color: "#e879f9", style: "theme" },
+  { id: "ocean-glass-theme", name: "Ocean Glass", category: "theme", price: 240, description: "A calm sea-glass tint for your messages.", color: "#2dd4bf", style: "theme" },
   { id: "starlit-nameplate", name: "Starlit", category: "nameplate", price: 160, description: "A deep-space member card dusted with stars.", color: "#818cf8", style: "starlit" },
   { id: "aurora-nameplate", name: "Aurora Nameplate", category: "nameplate", price: 220, description: "A glowing aurora card behind your name.", color: "#34d399", style: "aurora" },
   { id: "golden-nameplate", name: "Golden Nameplate", category: "nameplate", price: 250, description: "A warm gold member card with a soft glow.", color: "#fbbf24", style: "golden" },
+  { id: "rose-nameplate", name: "Rose Nebula", category: "nameplate", price: 230, description: "A rosy nebula glow behind your name.", color: "#f472b6", style: "rose" },
+  { id: "ocean-nameplate", name: "Ocean Glow", category: "nameplate", price: 240, description: "A deep ocean glow for your member card.", color: "#22d3ee", style: "ocean" },
 ];
 const shopAdmins = new Set(["mohi", "abner124", "kingslay"]);
 const dailyLoginReward = 10;
@@ -618,7 +636,7 @@ fastify.post("/api/shop/equip", async (request, reply) => {
   const item = itemId ? getShopItem(itemId) : null;
   const category = typeof request.body?.category === "string" ? request.body.category : "";
   const unequip = request.body?.unequip === true;
-  if ((!item && !unequip) || (item && item.category !== category) || !["banner", "tag", "frame", "theme", "nameplate"].includes(category)) {
+  if ((!item && !unequip) || (item && item.category !== category) || !["banner", "tag", "frame", "decoration", "theme", "nameplate"].includes(category)) {
     return reply.code(400).send({ error: "Choose a valid cosmetic to equip." });
   }
   try {
