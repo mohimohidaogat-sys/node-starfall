@@ -431,16 +431,6 @@ body.pfs-active #pfs-exit{display:flex}
 
 .sf-profile-av{position:relative;width:82px;height:82px;border-radius:50%;background:linear-gradient(135deg,#c026d3,#d946ef);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:900;color:#fff;margin:0 auto 12px;overflow:hidden;border:3px solid rgba(217,70,239,.4)}
 .sf-profile-av img{width:100%;height:100%;object-fit:cover}
-.shop-avatar-decoration{position:absolute;z-index:1;inset:-4px;border:3px solid transparent;border-radius:inherit;pointer-events:none}
-.shop-avatar-decoration--foliage{border-color:rgba(249,115,22,.86);box-shadow:0 0 12px rgba(249,115,22,.5),inset 0 0 8px rgba(249,115,22,.25)}
-.shop-avatar-decoration--foliage:before{content:"🍂";position:absolute;top:-8px;left:-5px;font-size:17px;text-shadow:32px 4px #fbbf24,58px 54px #ea580c,8px 65px #f59e0b}
-.shop-avatar-decoration--maple{border-color:rgba(239,68,68,.72);box-shadow:0 0 12px rgba(239,68,68,.42),inset 0 0 8px rgba(239,68,68,.22)}
-.shop-avatar-decoration--maple:before{content:"🍁";position:absolute;top:-9px;left:-5px;font-size:17px;text-shadow:30px 2px #dc2626,55px 45px #f97316,7px 61px #ef4444}
-.shop-avatar-decoration--leaf-loaf{border-color:rgba(245,158,11,.66);box-shadow:0 0 13px rgba(245,158,11,.45),inset 0 -12px 8px rgba(234,88,12,.32)}
-.shop-avatar-decoration--leaf-loaf:after{content:"🍂 🍁 🍂";position:absolute;left:1px;right:1px;bottom:-6px;text-align:center;font-size:13px}
-.shop-avatar-decoration--borealis{border:4px solid transparent;background:linear-gradient(transparent,transparent) padding-box,conic-gradient(from 25deg,#22d3ee,#818cf8,#34d399,#22d3ee) border-box;box-shadow:0 0 14px rgba(34,211,238,.5)}
-.shop-avatar-decoration--starwaves{border:3px solid rgba(129,140,248,.8);box-shadow:0 0 12px rgba(129,140,248,.55),inset 0 0 12px rgba(129,140,248,.25)}
-.shop-avatar-decoration--starwaves:before{content:"✦";position:absolute;top:-9px;left:3px;color:#fff;font-size:13px;text-shadow:20px -2px #c4b5fd,39px 4px #fff,54px 27px #a5b4fc,5px 48px #c4b5fd}
 .sf-profile-name{text-align:center;font-size:1.2rem;font-weight:800;margin-bottom:2px}
 .sf-profile-status{text-align:center;font-size:.78rem;color:var(--text-3);font-style:italic;min-height:16px;margin-bottom:8px}
 .sf-profile-meta{text-align:center;font-size:.7rem;color:var(--text-4);margin-bottom:12px}
@@ -845,13 +835,6 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-preview-banner-mark{position:relative;z-index:1;width:84%;padding:11px 14px;border:1px solid color-mix(in srgb,var(--shop-color) 70%,transparent);border-radius:8px;background:linear-gradient(110deg,color-mix(in srgb,var(--shop-color) 38%,#13091e),rgba(9,0,15,.8));box-shadow:0 5px 20px rgba(0,0,0,.26),inset 0 0 25px color-mix(in srgb,var(--shop-color) 24%,transparent);color:#fff;font-size:.67rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase}
 .shop-preview-name{position:relative;z-index:1;color:#eee4f4;font-size:.75rem;font-weight:700}
 .shop-preview-avatar{position:relative;z-index:1;display:grid;place-items:center;width:47px;height:47px;border:3px solid var(--shop-color);border-radius:50%;background:#21152c;box-shadow:0 0 20px color-mix(in srgb,var(--shop-color) 55%,transparent);color:#fff;font-size:1rem;font-weight:800}
-.shop-preview-avatar.shop-decoration-preview{overflow:visible}
-.shop-preview-avatar.shop-decoration-preview:after{position:absolute;inset:-6px;border:3px solid var(--shop-color);border-radius:50%;content:"";box-shadow:0 0 12px color-mix(in srgb,var(--shop-color) 55%,transparent)}
-.shop-preview-avatar.shop-decoration-preview--foliage:after{border-color:#f97316;box-shadow:0 0 12px rgba(249,115,22,.65),inset 0 0 9px rgba(249,115,22,.4)}
-.shop-preview-avatar.shop-decoration-preview--maple:after{border-color:#ef4444;box-shadow:0 0 12px rgba(239,68,68,.65),inset 0 0 9px rgba(239,68,68,.35)}
-.shop-preview-avatar.shop-decoration-preview--leaf-loaf:after{border-color:#f59e0b;box-shadow:0 6px 12px rgba(245,158,11,.65),inset 0 -8px 8px rgba(234,88,12,.45)}
-.shop-preview-avatar.shop-decoration-preview--borealis:after{border:4px solid transparent;background:linear-gradient(transparent,transparent) padding-box,conic-gradient(#22d3ee,#818cf8,#34d399,#22d3ee) border-box}
-.shop-preview-avatar.shop-decoration-preview--starwaves:after{border-color:#818cf8;box-shadow:0 0 12px rgba(129,140,248,.7),inset 0 0 10px rgba(129,140,248,.3)}
 .shop-preview-bubble{position:relative;z-index:1;padding:9px 13px;border:1px solid color-mix(in srgb,var(--shop-color) 48%,transparent);border-radius:12px;background:color-mix(in srgb,var(--shop-color) 15%,#17101d);box-shadow:0 0 18px color-mix(in srgb,var(--shop-color) 18%,transparent);color:#f4edf8;font-size:.66rem}
 .shop-item-copy{padding:13px}
 .shop-item-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -891,6 +874,21 @@ body.pfs-active #pfs-exit{display:flex}
 .gc-member.shop-nameplate--aurora:hover{background:linear-gradient(110deg,rgba(52,211,153,.28),rgba(45,212,191,.14) 58%,rgba(14,7,22,.62))}
 .gc-member.shop-nameplate--golden:hover{background:linear-gradient(110deg,rgba(251,191,36,.28),rgba(234,88,12,.14) 58%,rgba(14,7,22,.62))}
 .sf-msg-avatar{position:relative;display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#c026d3;color:#fff;font-size:9px;font-weight:900;vertical-align:middle}
+/* animated avatar decorations + profile effects (APNG art) */
+.shop-has-deco{overflow:visible!important}
+.shop-has-deco>img:not(.shop-avatar-decoration){border-radius:50%}
+.shop-has-deco img.shop-avatar-decoration{position:absolute;z-index:2;left:-10%;top:-10%;width:120%;height:120%;max-width:none;object-fit:contain;border-radius:0;pointer-events:none;user-select:none}
+.shop-preview-decoration .shop-preview-avatar{width:56px;height:56px;border-width:0;box-shadow:none;overflow:visible}
+.shop-preview-decoration .shop-deco-img{position:absolute;left:-10%;top:-10%;width:120%;height:120%;max-width:none;pointer-events:none}
+.shop-preview-effect{height:190px;background:#0c0713}
+.shop-preview-effect .shop-effect-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none}
+.shop-preview-effect .shop-effect-avatar{width:44px;height:44px;margin-top:30px}
+#profile-modal-inner.shop-has-effect{position:relative;overflow:hidden}
+.shop-profile-effect{position:absolute;inset:0;z-index:5;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none;user-select:none;border-radius:inherit}
+.shop-subhead{grid-column:1/-1;margin:14px 0 0}
+.shop-subhead:first-child{margin-top:0}
+.shop-subhead h3{margin:0;font-size:.95rem}
+.shop-subhead p{margin:3px 0 0;color:var(--text-3);font-size:.7rem}
 .sf-msg-avatar img{width:100%;height:100%;object-fit:cover}
 .gc-bubble.shop-theme{border-color:color-mix(in srgb,var(--shop-color) 42%,transparent);box-shadow:inset 0 0 18px color-mix(in srgb,var(--shop-color) 9%,transparent)}
 .custom-profile-banner-preview{width:100%;height:76px;margin:9px 0 10px;border:1px solid var(--border);border-radius:9px;background:linear-gradient(135deg,#15101d,#09090d);background-position:center;background-size:cover}
