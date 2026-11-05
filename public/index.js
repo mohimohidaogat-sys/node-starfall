@@ -53,11 +53,9 @@ const shopCatalog = [
   { id: "rose-nameplate", name: "Rose Nebula", category: "nameplate", price: 230, description: "A rosy nebula glow behind your name.", color: "#f472b6", style: "rose" },
   { id: "ocean-nameplate", name: "Ocean Glow", category: "nameplate", price: 240, description: "A deep ocean glow for your member card.", color: "#22d3ee", style: "ocean" },
 ];
-// Animated cosmetic art lives in the starfall-shop-stuff repo. Point SHOP_ASSET_BASE at any host that serves the same folders
-// (for example your own site) to stop loading it from the jsDelivr CDN.
-const shopAssetBase = (
-  process.env.SHOP_ASSET_BASE ?? "https://cdn.jsdelivr.net/gh/neineikjhj-wq/starfall-shop-stuff@main"
-).replace(/\/+$/, "");
+// Animated cosmetic art is served by this site itself, from public/avatar-decorations and public/profile-decorations-still
+// (copied from the starfall-shop-stuff repo). Set SHOP_ASSET_BASE only if you want to host the art somewhere else.
+const shopAssetBase = (process.env.SHOP_ASSET_BASE ?? "").replace(/\/+$/, "");
 const avatarDecorationArt = [
   ["airforce", "Air Force"],
   ["angelwings", "Angel Wings"],
@@ -828,6 +826,12 @@ fastify.get("/api/shop/cosmetics", async (request, reply) => {
 fastify.register(fastifyStatic, {
   root: publicPath,
   decorateReply: true,
+  setHeaders(response, filePath) {
+    // The animated shop art never changes under the same name, so let browsers keep it for a week.
+    if (/[\\/](avatar-decorations|profile-decorations-still)[\\/]/.test(filePath)) {
+      response.setHeader("Cache-Control", "public, max-age=604800");
+    }
+  },
 });
 fastify.register(fastifyStatic, {
   root: scramjetPath,
