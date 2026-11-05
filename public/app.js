@@ -1380,7 +1380,7 @@ function renderStarShop(){
   $('shop-grant').hidden=!shopState.canGrant;
   $('shop-inventory').textContent=(shopState.owned.length||0)+' item'+(shopState.owned.length===1?'':'s')+' owned';
   var owned=shopState.owned||[], equipped=shopState.equipped||{};
-  $('shop-grid').innerHTML=shopState.catalog.map(function(item){
+  var renderShopCard=function(item){
     var hasItem=owned.indexOf(item.id)!==-1;
     var isEquipped=equipped[item.category]===item.id;
     var pending=shopPendingActions.has(item.id)||shopPendingActions.has(item.category);
@@ -1390,14 +1390,28 @@ function renderStarShop(){
         ? '<span class="shop-price">Owned</span><button class="btn primary" type="button" '+(pending?'disabled':'')+' onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">Equip</button>'
         : '<span class="shop-price">✦ '+item.price+'</span><button class="btn primary" type="button" '+(shopState.stars<item.price||pending?'disabled':'')+' onclick="purchaseShopItem(\''+escAttr(item.id)+'\')">Buy</button>';
     if(pending) button=button.replace(/>Buy<|>Equip<|>Unequip</g,'>Working…<');
-    return '<article class="shop-item"><div class="shop-preview shop-preview-'+escAttr(item.category)+' shop-preview-style-'+escAttr(item.style)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div><div class="shop-item-copy"><div class="shop-item-meta"><strong>'+esc(item.name)+'</strong><span class="shop-category">'+esc(item.category)+'</span></div><p>'+esc(item.description)+'</p><div class="shop-item-actions">'+button+'</div></div></article>';
+    return '<article class="shop-item"><div class="shop-preview shop-preview-'+escAttr(item.category)+' shop-preview-style-'+escAttr(item.style)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div><div class="shop-item-copy"><div class="shop-item-meta"><strong>'+esc(item.name)+'</strong><span class="shop-category">'+esc(shopCategoryLabel(item.category))+'</span></div><p>'+esc(item.description)+'</p><div class="shop-item-actions">'+button+'</div></div></article>';
+  };
+  var shopSections=[
+    ['decoration','Avatar decorations','Animated decorations that sit around your profile picture.'],
+    ['effect','Profile effects','Animated effects that play over your whole profile card.'],
+    ['banner','Banners',''],['frame','Avatar frames',''],['nameplate','Nameplates',''],['tag','Name tags',''],['theme','Message themes','']
+  ];
+  $('shop-grid').innerHTML=shopSections.map(function(section){
+    var items=shopState.catalog.filter(function(item){ return item.category===section[0]; });
+    if(!items.length) return '';
+    return '<div class="shop-subhead"><h3>'+esc(section[1])+'</h3>'+(section[2]?'<p>'+esc(section[2])+'</p>':'')+'</div>'+items.map(renderShopCard).join('');
   }).join('');
+}
+function shopCategoryLabel(category){
+  return {decoration:'Avatar decoration',effect:'Profile effect',frame:'Avatar frame',tag:'Name tag',theme:'Message theme'}[category]||category;
 }
 function shopItemPreview(item){
   if(item.category==='banner') return '<span class="shop-preview-banner-mark">'+esc(item.name)+'</span>';
   if(item.category==='tag') return '<span class="shop-preview-name">yourname <span class="sf-name-tag" style="--shop-color:'+escAttr(item.color)+'">'+esc(item.name)+'</span></span>';
   if(item.category==='frame') return '<span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span>';
-  if(item.category==='decoration') return '<span class="shop-preview-avatar shop-decoration-preview shop-decoration-preview--'+escAttr(item.style)+'" style="--shop-color:'+escAttr(item.color)+'">S</span>';
+  if(item.category==='decoration') return '<span class="shop-preview-avatar">S<img class="shop-deco-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></span>';
+  if(item.category==='effect') return '<img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"><span class="shop-preview-avatar shop-effect-avatar">S</span>';
   if(item.category==='nameplate') return '<span class="shop-preview-nameplate shop-preview-nameplate--'+escAttr(item.style)+'"><span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span><span class="shop-preview-nameplate-user">Mohi</span><span class="shop-preview-role">OWNER</span></span>';
   return '<span class="shop-preview-bubble" style="--shop-color:'+escAttr(item.color)+'">A message from space</span>';
 }
@@ -1406,7 +1420,7 @@ function refreshVisibleCosmetics(){
   var cosmetics={};
   Object.keys(shopState.equipped||{}).forEach(function(category){
     var item=(shopState.catalog||[]).find(function(candidate){ return candidate.id===shopState.equipped[category]; });
-    if(item) cosmetics[category]={name:item.name,color:item.color,style:item.style};
+    if(item) cosmetics[category]={name:item.name,color:item.color,style:item.style,asset:item.asset};
   });
   applyShopCosmetics({[key(gcUser)]:cosmetics});
   queueCosmeticHydration([gcUser]);
@@ -1500,6 +1514,9 @@ function applyShopCosmetics(cosmetics){
         avatar.style.removeProperty('--shop-style');
       });
       root.querySelectorAll('.shop-avatar-decoration').forEach(function(decoration){ decoration.remove(); });
+      root.querySelectorAll('.shop-has-deco').forEach(function(avatar){ avatar.classList.remove('shop-has-deco'); });
+      root.querySelectorAll('.shop-profile-effect').forEach(function(effectEl){ effectEl.remove(); });
+      root.classList.remove('shop-has-effect');
       if(root.dataset.shopNameplateClass){
         root.classList.remove(root.dataset.shopNameplateClass);
         root.classList.remove('shop-nameplate');
@@ -1547,14 +1564,30 @@ function applyShopCosmetics(cosmetics){
         });
       }
       var decoration=items.decoration;
-      if(decoration){
+      if(decoration&&decoration.asset){
         root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
-          var overlay=document.createElement('span');
-          overlay.className='shop-avatar-decoration shop-avatar-decoration--'+String(decoration.style||'foliage').replace(/[^a-z0-9-]/gi,'');
-          overlay.style.setProperty('--shop-color',decoration.color);
+          var overlay=document.createElement('img');
+          overlay.className='shop-avatar-decoration';
+          overlay.src=decoration.asset;
+          overlay.alt='';
+          overlay.decoding='async';
+          overlay.draggable=false;
           overlay.setAttribute('aria-hidden','true');
+          avatar.classList.add('shop-has-deco');
           avatar.appendChild(overlay);
         });
+      }
+      var effect=items.effect;
+      if(effect&&effect.asset&&root.id==='profile-modal-inner'){
+        var effectEl=document.createElement('img');
+        effectEl.className='shop-profile-effect';
+        effectEl.src=effect.asset;
+        effectEl.alt='';
+        effectEl.decoding='async';
+        effectEl.draggable=false;
+        effectEl.setAttribute('aria-hidden','true');
+        root.classList.add('shop-has-effect');
+        root.appendChild(effectEl);
       }
       var theme=items.theme;
       if(theme){
@@ -1572,7 +1605,7 @@ function applyShopCosmetics(cosmetics){
         root.style.setProperty('--shop-color',nameplate.color);
       }
       if(root.id==='profile-modal-inner'){
-        var profileCosmetic=items.banner||items.decoration||items.frame||items.nameplate||items.tag||items.theme;
+        var profileCosmetic=items.banner||items.frame||items.nameplate||items.tag||items.theme;
         if(profileCosmetic&&profileCosmetic.color){
           root.classList.add('shop-profile-cosmetic');
           root.style.setProperty('--profile-cosmetic-color',profileCosmetic.color);
