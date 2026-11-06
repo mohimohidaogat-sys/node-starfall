@@ -1412,7 +1412,7 @@ function shopItemPreview(item){
   if(item.category==='frame') return '<span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span>';
   if(item.category==='decoration') return '<span class="shop-preview-avatar">S<img class="shop-deco-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></span>';
   if(item.category==='effect') return '<img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"><span class="shop-preview-avatar shop-effect-avatar">S</span>';
-  if(item.category==='nameplate') return '<span class="shop-preview-nameplate shop-preview-nameplate--'+escAttr(item.style)+(item.asset?' shop-preview-nameplate--image':'')+'"'+(item.asset?' style="--np:url('+escAttr(item.asset)+')"':'')+'><span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span><span class="shop-preview-nameplate-user">Mohi</span><span class="shop-preview-role">OWNER</span></span>';
+  if(item.category==='nameplate') return '<span class="shop-preview-nameplate shop-preview-nameplate--'+escAttr(item.style)+(item.asset?' shop-preview-nameplate--image':'')+'"'+(item.asset?' style="--np:url('+escAttr(item.asset)+')"':'')+'><span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span><span class="shop-preview-nameplate-user">Mohi</span></span>';
   return '<span class="shop-preview-bubble" style="--shop-color:'+escAttr(item.color)+'">A message from space</span>';
 }
 function refreshVisibleCosmetics(){
