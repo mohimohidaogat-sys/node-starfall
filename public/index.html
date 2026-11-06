@@ -874,6 +874,26 @@ body.pfs-active #pfs-exit{display:flex}
 .gc-member.shop-nameplate--aurora:hover{background:linear-gradient(110deg,rgba(52,211,153,.28),rgba(45,212,191,.14) 58%,rgba(14,7,22,.62))}
 .gc-member.shop-nameplate--golden:hover{background:linear-gradient(110deg,rgba(251,191,36,.28),rgba(234,88,12,.14) 58%,rgba(14,7,22,.62))}
 .sf-msg-avatar{position:relative;display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#c026d3;color:#fff;font-size:9px;font-weight:900;vertical-align:middle}
+/* profile card layers: banner (0) < profile effect (1) < avatar + decoration (3) */
+#profile-modal-inner{isolation:isolate}
+#profile-modal-inner>*:not(.shop-profile-effect):not(.sf-custom-banner){position:relative;z-index:2}
+#profile-modal-inner .sf-profile-av{z-index:3}
+.sf-custom-banner{position:relative;z-index:0;overflow:hidden;aspect-ratio:5/2;margin:-22px -22px 0;border-radius:11px 11px 0 0;background:linear-gradient(135deg,#15101d,#09090d)}
+.sf-custom-banner:after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(14,14,16,.55));pointer-events:none}
+.sf-banner-img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.sf-custom-banner+.sf-profile-av{margin-top:-41px;border-color:rgba(14,14,16,.95)}
+.custom-profile-banner-preview{height:auto!important;aspect-ratio:5/2;position:relative;overflow:hidden}
+.custom-profile-banner-preview .sf-custom-banner{position:absolute;inset:0;margin:0;border-radius:0;aspect-ratio:auto}
+.sf-banner-frame{position:relative;overflow:hidden;aspect-ratio:5/2;border-radius:10px;border:1px solid var(--border);background:#0a0810;cursor:grab;touch-action:none;user-select:none}
+.sf-banner-frame:active{cursor:grabbing}
+.sf-banner-hint{margin:0 0 10px;font-size:.74rem;color:var(--text-3)}
+.sf-banner-zoom{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:.76rem;color:var(--text-3)}
+.sf-banner-zoom input{flex:1}
+.sf-banner-status{min-height:18px;margin:6px 0 8px;text-align:center;font-size:.74rem;color:var(--green)}
+/* image nameplates (member list rows) */
+.gc-member.shop-nameplate--image{border-color:rgba(255,255,255,.1);background-color:#0e0e10;background-image:linear-gradient(90deg,rgba(8,7,12,.12),rgba(8,7,12,.5)),var(--shop-nameplate-image);background-size:cover;background-position:center}
+.gc-member.shop-nameplate--image:hover{background-image:linear-gradient(90deg,rgba(8,7,12,0),rgba(8,7,12,.38)),var(--shop-nameplate-image)}
+.shop-preview-nameplate--image{background-color:#0e0e10;background-image:linear-gradient(90deg,rgba(8,7,12,.12),rgba(8,7,12,.5)),var(--np);background-size:cover;background-position:center;border-color:rgba(255,255,255,.14)}
 /* animated avatar decorations + profile effects (APNG art) */
 .shop-has-deco{overflow:visible!important}
 .shop-has-deco>img:not(.shop-avatar-decoration){border-radius:50%}
@@ -883,8 +903,8 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-preview-effect{height:190px;background:#0c0713}
 .shop-preview-effect .shop-effect-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none}
 .shop-preview-effect .shop-effect-avatar{width:44px;height:44px;margin-top:30px}
-#profile-modal-inner.shop-has-effect{position:relative;overflow:hidden}
-.shop-profile-effect{position:absolute;inset:0;z-index:5;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none;user-select:none;border-radius:inherit}
+#profile-modal-inner.shop-has-effect{position:relative;isolation:isolate}
+.shop-profile-effect{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none;user-select:none;border-radius:inherit}
 .shop-subhead{grid-column:1/-1;margin:14px 0 0}
 .shop-subhead:first-child{margin-top:0}
 .shop-subhead h3{margin:0;font-size:.95rem}
@@ -1223,10 +1243,11 @@ body.pfs-active #pfs-exit{display:flex}
           <button class="btn block" onclick="document.getElementById('pfp-file').click()"><i data-lucide="image"></i>Upload Image</button>
           <input type="file" id="pfp-file" accept="image/*" style="display:none" onchange="uploadPfp(this)" />
           <div class="sf-profile-bio-label" style="margin-top:18px">profile banner</div>
-          <p style="font-size:.72rem;color:var(--text-3);margin:0">Choose an image to use as the background of your profile card.</p>
+          <p style="font-size:.72rem;color:var(--text-3);margin:0">Choose an image or GIF for the top of your profile card, then drag and zoom to pick what shows.</p>
           <div id="custom-profile-banner-preview" class="custom-profile-banner-preview" aria-label="Custom profile banner preview"></div>
           <div class="custom-profile-banner-actions">
             <button class="btn" type="button" onclick="document.getElementById('profile-banner-file').click()"><i data-lucide="image"></i>Choose banner</button>
+            <button class="btn ghost" id="adjust-profile-banner" type="button" onclick="adjustCustomProfileBanner()" hidden>Adjust</button>
             <button class="btn ghost" id="remove-profile-banner" type="button" onclick="removeCustomProfileBanner()" hidden>Remove</button>
           </div>
           <input type="file" id="profile-banner-file" accept="image/*" style="display:none" onchange="uploadCustomProfileBanner(this)" />
