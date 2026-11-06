@@ -26,34 +26,22 @@ const firebaseDatabaseUrl =
   process.env.FIREBASE_DATABASE_URL ??
   "https://star-fall-311dc-default-rtdb.firebaseio.com";
 const shopCatalog = [
-  { id: "nebula-banner", name: "Nebula Drift", category: "banner", price: 120, description: "A violet cloud of distant stars.", color: "#a78bfa", style: "nebula" },
-  { id: "aurora-banner", name: "Aurora Veil", category: "banner", price: 180, description: "Soft northern lights over Starfall.", color: "#34d399", style: "aurora" },
-  { id: "eclipse-banner", name: "Eclipse", category: "banner", price: 250, description: "A rare dark-sky profile banner.", color: "#f472b6", style: "eclipse" },
-  { id: "golden-hour-banner", name: "Golden Hour", category: "banner", price: 220, description: "A warm golden glow for your profile.", color: "#fbbf24", style: "golden-hour" },
-  { id: "cosmic-tide-banner", name: "Cosmic Tide", category: "banner", price: 260, description: "A deep blue nebula rolling across your profile.", color: "#38bdf8", style: "cosmic-tide" },
-  { id: "rose-nebula-banner", name: "Rose Nebula", category: "banner", price: 240, description: "A cloud of rose and violet stardust.", color: "#f472b6", style: "rose-nebula" },
-  { id: "moonlit-garden-banner", name: "Moonlit Garden", category: "banner", price: 280, description: "Silver moonlight over a midnight garden.", color: "#a5b4fc", style: "moonlit-garden" },
-  { id: "emerald-comet-banner", name: "Emerald Comet", category: "banner", price: 300, description: "A bright green comet crossing the dark.", color: "#34d399", style: "emerald-comet" },
   { id: "starlight-tag", name: "Starlight", category: "tag", price: 75, description: "A little glow beside your name.", color: "#fbbf24", style: "tag" },
   { id: "nova-tag", name: "Nova", category: "tag", price: 130, description: "A bright mark for a rising star.", color: "#f472b6", style: "tag" },
   { id: "comet-tag", name: "Comet Trail", category: "tag", price: 150, description: "A bright trail beside your name.", color: "#38bdf8", style: "tag" },
   { id: "moonbeam-tag", name: "Moonbeam", category: "tag", price: 170, description: "A cool silver-blue glow for your name.", color: "#c4b5fd", style: "tag" },
-  { id: "orbit-frame", name: "Orbit Frame", category: "frame", price: 100, description: "A cool blue ring around your avatar.", color: "#38bdf8", style: "orbit" },
-  { id: "flare-frame", name: "Solar Flare", category: "frame", price: 190, description: "A warm, radiant avatar frame.", color: "#fb923c", style: "flare" },
-  { id: "moonstone-frame", name: "Moonstone", category: "frame", price: 220, description: "A shimmering lavender halo around your avatar.", color: "#c4b5fd", style: "moonstone" },
-  { id: "tidepool-frame", name: "Tidepool", category: "frame", price: 240, description: "An ocean-blue glow for your avatar.", color: "#22d3ee", style: "tidepool" },
-  { id: "rose-gold-frame", name: "Rose Gold", category: "frame", price: 260, description: "A warm pink-gold ring around your avatar.", color: "#fb7185", style: "rose-gold" },
   { id: "violet-theme", name: "Violet Comet", category: "theme", price: 120, description: "Bring a violet comet glow to your messages.", color: "#c084fc", style: "theme" },
   { id: "deep-space-theme", name: "Deep Space", category: "theme", price: 200, description: "A quiet midnight tint for your messages.", color: "#60a5fa", style: "theme" },
   { id: "stardust-theme", name: "Stardust", category: "theme", price: 230, description: "A soft pink-purple shimmer for your messages.", color: "#e879f9", style: "theme" },
   { id: "ocean-glass-theme", name: "Ocean Glass", category: "theme", price: 240, description: "A calm sea-glass tint for your messages.", color: "#2dd4bf", style: "theme" },
-  { id: "starlit-nameplate", name: "Starlit", category: "nameplate", price: 160, description: "A deep-space member card dusted with stars.", color: "#818cf8", style: "starlit" },
-  { id: "aurora-nameplate", name: "Aurora Nameplate", category: "nameplate", price: 220, description: "A glowing aurora card behind your name.", color: "#34d399", style: "aurora" },
-  { id: "golden-nameplate", name: "Golden Nameplate", category: "nameplate", price: 250, description: "A warm gold member card with a soft glow.", color: "#fbbf24", style: "golden" },
-  { id: "rose-nameplate", name: "Rose Nebula", category: "nameplate", price: 230, description: "A rosy nebula glow behind your name.", color: "#f472b6", style: "rose" },
-  { id: "ocean-nameplate", name: "Ocean Glow", category: "nameplate", price: 240, description: "A deep ocean glow for your member card.", color: "#22d3ee", style: "ocean" },
+  { id: "blood-web-nameplate", name: "Blood Web", category: "nameplate", price: 250, description: "Blood Web nameplate for your row in the member list.", color: "#b91c1c", style: "blood-web", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/bloodweb/1556803113887989800/static.png" },
+  { id: "dark-moon-nameplate", name: "Dark Moon", category: "nameplate", price: 250, description: "Dark Moon nameplate for your row in the member list.", color: "#7c3aed", style: "dark-moon", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/dark_moon/1556808246776434708/static.png" },
+  { id: "blood-moon-nameplate", name: "Blood Moon", category: "nameplate", price: 250, description: "Blood Moon nameplate for your row in the member list.", color: "#dc2626", style: "blood-moon", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/dark_moon/1556808521750945913/static.png" },
+  { id: "red-scratches-nameplate", name: "Red Scratches", category: "nameplate", price: 250, description: "Red Scratches nameplate for your row in the member list.", color: "#ef4444", style: "red-scratches", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/scratch_marks/1556807670403702794/static.png" },
+  { id: "violet-scratches-nameplate", name: "Violet Scratches", category: "nameplate", price: 250, description: "Violet Scratches nameplate for your row in the member list.", color: "#a78bfa", style: "violet-scratches", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/scratch_marks/1556808071609712640/static.png" },
+  { id: "teal-scratches-nameplate", name: "Teal Scratches", category: "nameplate", price: 250, description: "Teal Scratches nameplate for your row in the member list.", color: "#2dd4bf", style: "teal-scratches", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/scratch_marks/1556807932140851240/static.png" },
 ];
-// Animated cosmetic art is loaded from the starfall-shop-stuff repo (folders avatar-decorations and profile-decorations-still).
+// Animated cosmetic art is loaded from the starfall-shop-stuff repo (folders avatar-decorations and profile-decorations).
 // Set SHOP_ASSET_BASE to host the same folders somewhere else, for example "" to serve them from this site's own public folder.
 const shopAssetBase = (
   process.env.SHOP_ASSET_BASE ?? "https://raw.githubusercontent.com/neineikjhj-wq/starfall-shop-stuff/refs/heads/main"
@@ -152,8 +140,30 @@ shopCatalog.push(
     description: `Animated full-card profile effect: ${name}.`,
     color: "#818cf8",
     style: file,
-    asset: `${shopAssetBase}/profile-decorations-still/${file}.png`,
+    asset: `${shopAssetBase}/profile-decorations/${file}.png`,
   })),
+);
+shopCatalog.push(
+  {
+    id: "avatar-dark-moon-decoration",
+    name: "Dark Moon",
+    category: "decoration",
+    price: 160,
+    description: "Animated avatar decoration: Dark Moon.",
+    color: "#a78bfa",
+    style: "dark-moon",
+    asset: "https://cdn.discordapp.com/avatar-decoration-presets/a_ad38a7dd006e5700ba9595e5e463a2a9.png",
+  },
+  {
+    id: "avatar-red-moon-decoration",
+    name: "Red Moon",
+    category: "decoration",
+    price: 160,
+    description: "Animated avatar decoration: Red Moon.",
+    color: "#ef4444",
+    style: "red-moon",
+    asset: "https://cdn.discordapp.com/avatar-decoration-presets/a_6cc06011b9ef1ffe3b39517ae00a0100.png",
+  },
 );
 const shopAdmins = new Set(["mohi", "abner124", "kingslay"]);
 const dailyLoginReward = 10;
