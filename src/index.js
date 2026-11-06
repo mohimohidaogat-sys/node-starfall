@@ -43,11 +43,6 @@ const shopCatalog = [
   { id: "moonstone-frame", name: "Moonstone", category: "frame", price: 220, description: "A shimmering lavender halo around your avatar.", color: "#c4b5fd", style: "moonstone" },
   { id: "tidepool-frame", name: "Tidepool", category: "frame", price: 240, description: "An ocean-blue glow for your avatar.", color: "#22d3ee", style: "tidepool" },
   { id: "rose-gold-frame", name: "Rose Gold", category: "frame", price: 260, description: "A warm pink-gold ring around your avatar.", color: "#fb7185", style: "rose-gold" },
-  { id: "foliage-decoration", name: "Fall Foliage", category: "decoration", price: 130, description: "Autumn leaves curl around your profile picture.", color: "#f97316", style: "foliage" },
-  { id: "maple-decoration", name: "Japanese Maple", category: "decoration", price: 150, description: "Crimson maple leaves frame your avatar.", color: "#ef4444", style: "maple" },
-  { id: "leaf-loaf-decoration", name: "Leaf Loaf", category: "decoration", price: 140, description: "A cozy bed of glowing autumn leaves.", color: "#f59e0b", style: "leaf-loaf" },
-  { id: "borealis-decoration", name: "Borealis", category: "decoration", price: 180, description: "A shimmering aurora halo surrounds your avatar.", color: "#22d3ee", style: "borealis" },
-  { id: "starwaves-decoration", name: "Starwaves", category: "decoration", price: 170, description: "Ribbons of starlight rise around your picture.", color: "#818cf8", style: "starwaves" },
   { id: "violet-theme", name: "Violet Comet", category: "theme", price: 120, description: "Bring a violet comet glow to your messages.", color: "#c084fc", style: "theme" },
   { id: "deep-space-theme", name: "Deep Space", category: "theme", price: 200, description: "A quiet midnight tint for your messages.", color: "#60a5fa", style: "theme" },
   { id: "stardust-theme", name: "Stardust", category: "theme", price: 230, description: "A soft pink-purple shimmer for your messages.", color: "#e879f9", style: "theme" },
@@ -58,6 +53,108 @@ const shopCatalog = [
   { id: "rose-nameplate", name: "Rose Nebula", category: "nameplate", price: 230, description: "A rosy nebula glow behind your name.", color: "#f472b6", style: "rose" },
   { id: "ocean-nameplate", name: "Ocean Glow", category: "nameplate", price: 240, description: "A deep ocean glow for your member card.", color: "#22d3ee", style: "ocean" },
 ];
+// Animated cosmetic art is loaded from the starfall-shop-stuff repo (folders avatar-decorations and profile-decorations-still).
+// Set SHOP_ASSET_BASE to host the same folders somewhere else, for example "" to serve them from this site's own public folder.
+const shopAssetBase = (
+  process.env.SHOP_ASSET_BASE ?? "https://raw.githubusercontent.com/neineikjhj-wq/starfall-shop-stuff/refs/heads/main"
+).replace(/\/+$/, "");
+const avatarDecorationArt = [
+  ["airforce", "Air Force"],
+  ["angelwings", "Angel Wings"],
+  ["aurora", "Aurora"],
+  ["borealis", "Borealis"],
+  ["catearsblack", "Black Cat Ears"],
+  ["chomp", "Chomp"],
+  ["cloudnine", "Cloud Nine"],
+  ["cometsdusk", "Comet's Dusk"],
+  ["deepseadreams", "Deep Sea Dreams"],
+  ["dragon", "Dragon"],
+  ["fallfoliage", "Fall Foliage"],
+  ["flames", "Flames"],
+  ["foxtail", "Fox Tail"],
+  ["freshpine", "Fresh Pine"],
+  ["hallelujamountains", "Hallelujah Mountains"],
+  ["japanesemaple", "Japanese Maple"],
+  ["leafloaf", "Leaf Loaf"],
+  ["loading", "Loading"],
+  ["lonewolf", "Lone Wolf"],
+  ["moon", "Moon"],
+  ["orbital", "Orbital"],
+  ["petals", "Petals"],
+  ["purplering", "Purple Ring"],
+  ["purplesparkles", "Purple Sparkles"],
+  ["ritualcircle", "Ritual Circle"],
+  ["sakuraink", "Sakura Ink"],
+  ["skillissue", "Skill Issue"],
+  ["snowglobe", "Snow Globe"],
+  ["spacetravel", "Space Travel"],
+  ["spirits", "Spirits"],
+  ["starry", "Starry"],
+  ["starwaves", "Starwaves"],
+  ["stringlights", "String Lights"],
+  ["surprised", "Surprised"],
+  ["sweatdrops", "Sweat Drops"],
+  ["sweetdreams", "Sweet Dreams"],
+  ["swirl", "Swirl"],
+  ["whiteroses", "White Roses"],
+  ["winterbuddy", "Winter Buddy"],
+  ["winterfox", "Winter Fox"],
+  ["witchinghour", "Witching Hour"],
+  ["witchinghour2", "Witching Hour II"],
+];
+const profileEffectArt = [
+  ["alwayswatching", "Always Watching"],
+  ["aurora", "Aurora"],
+  ["bluemoon", "Blue Moon"],
+  ["bonsaieternity", "Bonsai Eternity"],
+  ["candlelight", "Candlelight"],
+  ["celestial", "Celestial"],
+  ["comet", "Comet"],
+  ["doves", "Doves"],
+  ["duck", "Duck"],
+  ["fallfoliage", "Fall Foliage"],
+  ["fog", "Fog"],
+  ["glitch", "Glitch"],
+  ["greengoo", "Green Goo"],
+  ["hallelujamountains", "Hallelujah Mountains"],
+  ["hellokitty", "Hello Kitty"],
+  ["leaves", "Leaves"],
+  ["lonewolf", "Lone Wolf"],
+  ["mists", "Mists"],
+  ["pinkflowers", "Pink Flowers"],
+  ["purplemists", "Purple Mists"],
+  ["samurai", "Samurai"],
+  ["slidingpenguins", "Sliding Penguins"],
+  ["snowangel", "Snow Angel"],
+  ["snowman", "Snowman"],
+  ["starstruck", "Starstruck"],
+  ["starwaves", "Starwaves"],
+  ["unlimitedvoid", "Unlimited Void"],
+  ["whiteroses", "White Roses"],
+  ["witchinghour", "Witching Hour"],
+];
+shopCatalog.push(
+  ...avatarDecorationArt.map(([file, name]) => ({
+    id: `avatar-${file}-decoration`,
+    name,
+    category: "decoration",
+    price: 160,
+    description: `Animated avatar decoration: ${name}.`,
+    color: "#a78bfa",
+    style: file,
+    asset: `${shopAssetBase}/avatar-decorations/${file}.png`,
+  })),
+  ...profileEffectArt.map(([file, name]) => ({
+    id: `profile-${file}-effect`,
+    name,
+    category: "effect",
+    price: 260,
+    description: `Animated full-card profile effect: ${name}.`,
+    color: "#818cf8",
+    style: file,
+    asset: `${shopAssetBase}/profile-decorations-still/${file}.png`,
+  })),
+);
 const shopAdmins = new Set(["mohi", "abner124", "kingslay"]);
 const dailyLoginReward = 10;
 const chatMessageReward = 1;
@@ -636,7 +733,7 @@ fastify.post("/api/shop/equip", async (request, reply) => {
   const item = itemId ? getShopItem(itemId) : null;
   const category = typeof request.body?.category === "string" ? request.body.category : "";
   const unequip = request.body?.unequip === true;
-  if ((!item && !unequip) || (item && item.category !== category) || !["banner", "tag", "frame", "decoration", "theme", "nameplate"].includes(category)) {
+  if ((!item && !unequip) || (item && item.category !== category) || !["banner", "tag", "frame", "decoration", "effect", "theme", "nameplate"].includes(category)) {
     return reply.code(400).send({ error: "Choose a valid cosmetic to equip." });
   }
   try {
@@ -716,7 +813,7 @@ fastify.get("/api/shop/cosmetics", async (request, reply) => {
           .map(([category, itemId]) => {
             const item = getShopItem(itemId);
             return item && item.category === category
-              ? [category, { name: item.name, color: item.color, style: item.style }]
+              ? [category, { name: item.name, color: item.color, style: item.style, asset: item.asset }]
               : null;
           })
           .filter(Boolean),
@@ -731,6 +828,12 @@ fastify.get("/api/shop/cosmetics", async (request, reply) => {
 fastify.register(fastifyStatic, {
   root: publicPath,
   decorateReply: true,
+  setHeaders(response, filePath) {
+    // The animated shop art never changes under the same name, so let browsers keep it for a week.
+    if (/[\\/](avatar-decorations|profile-decorations-still)[\\/]/.test(filePath)) {
+      response.setHeader("Cache-Control", "public, max-age=604800");
+    }
+  },
 });
 fastify.register(fastifyStatic, {
   root: scramjetPath,
