@@ -1393,9 +1393,9 @@ function renderStarShop(){
     return '<article class="shop-item"><div class="shop-preview shop-preview-'+escAttr(item.category)+' shop-preview-style-'+escAttr(item.style)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div><div class="shop-item-copy"><div class="shop-item-meta"><strong>'+esc(item.name)+'</strong><span class="shop-category">'+esc(shopCategoryLabel(item.category))+'</span></div><p>'+esc(item.description)+'</p><div class="shop-item-actions">'+button+'</div></div></article>';
   };
   var shopSections=[
-    ['decoration','Avatar decorations','Animated decorations that sit around your profile picture.'],
+    ['decoration','Avatar decorations','Animated decorations that sit around your profile picture. They replace the old avatar frames.'],
     ['effect','Profile effects','Animated effects that play over your whole profile card.'],
-    ['banner','Banners',''],['frame','Avatar frames',''],['nameplate','Nameplates',''],['tag','Name tags',''],['theme','Message themes','']
+    ['nameplate','Nameplates','Backgrounds for your row in the member list.'],['tag','Name tags',''],['theme','Message themes','']
   ];
   $('shop-grid').innerHTML=shopSections.map(function(section){
     var items=shopState.catalog.filter(function(item){ return item.category===section[0]; });
@@ -1412,7 +1412,7 @@ function shopItemPreview(item){
   if(item.category==='frame') return '<span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span>';
   if(item.category==='decoration') return '<span class="shop-preview-avatar">S<img class="shop-deco-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></span>';
   if(item.category==='effect') return '<img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"><span class="shop-preview-avatar shop-effect-avatar">S</span>';
-  if(item.category==='nameplate') return '<span class="shop-preview-nameplate shop-preview-nameplate--'+escAttr(item.style)+'"><span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span><span class="shop-preview-nameplate-user">Mohi</span><span class="shop-preview-role">OWNER</span></span>';
+  if(item.category==='nameplate') return '<span class="shop-preview-nameplate shop-preview-nameplate--'+escAttr(item.style)+(item.asset?' shop-preview-nameplate--image':'')+'"'+(item.asset?' style="--np:url('+escAttr(item.asset)+')"':'')+'><span class="shop-preview-avatar" style="--shop-color:'+escAttr(item.color)+'">S</span><span class="shop-preview-nameplate-user">Mohi</span><span class="shop-preview-role">OWNER</span></span>';
   return '<span class="shop-preview-bubble" style="--shop-color:'+escAttr(item.color)+'">A message from space</span>';
 }
 function refreshVisibleCosmetics(){
@@ -1519,7 +1519,8 @@ function applyShopCosmetics(cosmetics){
       root.classList.remove('shop-has-effect');
       if(root.dataset.shopNameplateClass){
         root.classList.remove(root.dataset.shopNameplateClass);
-        root.classList.remove('shop-nameplate');
+        root.classList.remove('shop-nameplate','shop-nameplate--image');
+        root.style.removeProperty('--shop-nameplate-image');
         delete root.dataset.shopNameplateClass;
       }
       root.style.removeProperty('--shop-color');
@@ -1603,6 +1604,10 @@ function applyShopCosmetics(cosmetics){
         root.classList.add('shop-nameplate',className);
         root.dataset.shopNameplateClass=className;
         root.style.setProperty('--shop-color',nameplate.color);
+        if(nameplate.asset&&/^https:\/\//.test(nameplate.asset)){
+          root.classList.add('shop-nameplate--image');
+          root.style.setProperty('--shop-nameplate-image','url("'+nameplate.asset+'")');
+        }
       }
       if(root.id==='profile-modal-inner'){
         var profileCosmetic=items.banner||items.frame||items.nameplate||items.tag||items.theme;
@@ -1787,24 +1792,75 @@ function getSafeProfileBannerUrl(value){
     return url.href;
   }catch(e){ return ''; }
 }
+/*BANNER_START*/
+var BANNER_ASPECT=2.5;
+function clampNum(n,lo,hi){ n=Number(n); if(!isFinite(n)) return lo; return Math.min(hi,Math.max(lo,n)); }
+function parseBannerValue(value){
+  var url=getSafeProfileBannerUrl(value);
+  if(!url) return null;
+  var pos={x:.5,y:.5,z:1,r:0};
+  try{
+    var u=new URL(url);
+    var m=/^#sfb=([0-9.]+),([0-9.]+),([0-9.]+),([0-9.]+)$/.exec(u.hash);
+    if(m){ pos.x=clampNum(m[1],0,1); pos.y=clampNum(m[2],0,1); pos.z=clampNum(m[3],1,4); pos.r=clampNum(m[4],0,50); }
+    u.hash='';
+    url=u.href;
+  }catch(e){}
+  return {url:url,pos:pos};
+}
+function bannerValueFor(url,pos){
+  var clean=String(url).split('#')[0];
+  var nums=[pos.x,pos.y,pos.z,pos.r].map(function(n){ return String(Math.round(Number(n)*1000)/1000); });
+  return clean+'#sfb='+nums.join(',');
+}
+function bannerLayout(pos){
+  var r=pos.r, z=pos.z;
+  var baseW=r>=1?r*100:100, baseH=r>=1?100:100/r;
+  var w=baseW*z, h=baseH*z;
+  return {w:w,h:h,left:-(w-100)*pos.x,top:-(h-100)*pos.y};
+}
+/*BANNER_END*/
+function applyBannerImagePos(img,pos){
+  if(!pos.r){ img.style.width=''; img.style.height=''; img.style.left=''; img.style.top=''; img.style.objectFit='cover'; return; }
+  var l=bannerLayout(pos);
+  img.style.objectFit='fill';
+  img.style.width=l.w+'%'; img.style.height=l.h+'%';
+  img.style.left=l.left+'%'; img.style.top=l.top+'%';
+}
+function buildBannerLayer(value){
+  var parsed=parseBannerValue(value);
+  if(!parsed) return null;
+  var layer=document.createElement('div');
+  layer.className='sf-custom-banner';
+  var img=document.createElement('img');
+  img.className='sf-banner-img';
+  img.alt=''; img.draggable=false; img.decoding='async';
+  img.src=parsed.url;
+  applyBannerImagePos(img,parsed.pos);
+  layer.appendChild(img);
+  return layer;
+}
 function applyCustomProfileBanner(root,value){
   if(!root) return;
-  var imageUrl=getSafeProfileBannerUrl(value);
-  if(!imageUrl){
-    root.classList.remove('has-custom-profile-banner');
-    root.style.removeProperty('--custom-profile-banner-image');
-    return;
-  }
-  root.classList.add('has-custom-profile-banner');
-  root.style.setProperty('--custom-profile-banner-image','url('+JSON.stringify(imageUrl)+')');
+  var old=root.querySelector(':scope > .sf-custom-banner');
+  if(old) old.remove();
+  root.classList.remove('has-custom-profile-banner','has-profile-banner-layer');
+  root.style.removeProperty('--custom-profile-banner-image');
+  var layer=buildBannerLayer(value);
+  if(!layer) return;
+  root.classList.add('has-profile-banner-layer');
+  root.insertBefore(layer,root.firstChild);
 }
 function renderCustomProfileBannerPreview(value){
   var preview=$('custom-profile-banner-preview');
   var remove=$('remove-profile-banner');
+  var adjust=$('adjust-profile-banner');
   if(!preview) return;
-  var imageUrl=getSafeProfileBannerUrl(value);
-  preview.style.backgroundImage=imageUrl?'linear-gradient(180deg,rgba(8,7,12,.18),rgba(8,7,12,.3)),url('+JSON.stringify(imageUrl)+')':'linear-gradient(135deg,#15101d,#09090d)';
-  if(remove) remove.hidden=!imageUrl;
+  preview.innerHTML='';
+  var layer=buildBannerLayer(value);
+  if(layer) preview.appendChild(layer);
+  if(remove) remove.hidden=!layer;
+  if(adjust) adjust.hidden=!layer;
 }
 function refreshPfp(){
   var card=$('pfp-card'); if(!card) return;
@@ -1826,27 +1882,134 @@ async function uploadPfp(input){
   catch(e){ var st2=$('pfp-status'); if(st2) st2.textContent='upload failed: '+e.message; }
   input.value='';
 }
+async function isAnimatedImage(file){
+  try{
+    if(file.type==='image/gif') return true;
+    var buf=new Uint8Array(await file.slice(0,65536).arrayBuffer());
+    var text=function(a,b){ var out=''; for(var i=a;i<b&&i<buf.length;i++) out+=String.fromCharCode(buf[i]); return out; };
+    if(text(1,4)==='PNG') return text(0,buf.length).indexOf('acTL')>-1;
+    if(text(0,4)==='RIFF'&&text(8,12)==='WEBP') return text(12,16)==='VP8X'&&(buf[20]&2)===2;
+  }catch(e){}
+  return false;
+}
+var bannerEdit=null;
+function setBannerStatus(message){ var status=$('profile-banner-status'); if(status) status.textContent=message||''; }
+function ensureBannerEditor(){
+  var existing=$('banner-editor'); if(existing) return existing;
+  var d=document.createElement('div');
+  d.id='banner-editor'; d.className='modal-overlay'; d.style.display='none';
+  d.innerHTML='<div class="modal" style="max-width:440px">'
+    +'<h3>Edit banner</h3>'
+    +'<p class="sf-banner-hint">Drag the picture to choose what shows. Use the slider to zoom. GIFs stay animated.</p>'
+    +'<div class="sf-banner-frame" id="banner-edit-frame"><img class="sf-banner-img" id="banner-edit-img" alt="" draggable="false"></div>'
+    +'<label class="sf-banner-zoom"><span>Zoom</span><input type="range" id="banner-edit-zoom" min="1" max="3" step="0.01" value="1"></label>'
+    +'<div id="banner-edit-status" role="status" class="sf-banner-status"></div>'
+    +'<div class="custom-profile-banner-actions">'
+    +'<button class="btn ghost" type="button" id="banner-edit-reset">Reset</button>'
+    +'<button class="btn ghost" type="button" id="banner-edit-cancel">Cancel</button>'
+    +'<button class="btn primary" type="button" id="banner-edit-save">Save banner</button>'
+    +'</div></div>';
+  document.body.appendChild(d);
+  var frame=$('banner-edit-frame'), img=$('banner-edit-img'), zoom=$('banner-edit-zoom');
+  var drag=null;
+  frame.addEventListener('pointerdown',function(ev){
+    if(!bannerEdit) return;
+    drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,px:bannerEdit.pos.x,py:bannerEdit.pos.y};
+    try{ frame.setPointerCapture(ev.pointerId); }catch(e){}
+    ev.preventDefault();
+  });
+  frame.addEventListener('pointermove',function(ev){
+    if(!drag||!bannerEdit||ev.pointerId!==drag.id||!bannerEdit.pos.r) return;
+    var box=frame.getBoundingClientRect();
+    var l=bannerLayout(bannerEdit.pos);
+    var overflowX=(l.w-100)/100*box.width, overflowY=(l.h-100)/100*box.height;
+    if(overflowX>0.5) bannerEdit.pos.x=clampNum(drag.px-(ev.clientX-drag.x)/overflowX,0,1);
+    if(overflowY>0.5) bannerEdit.pos.y=clampNum(drag.py-(ev.clientY-drag.y)/overflowY,0,1);
+    applyBannerImagePos(img,bannerEdit.pos);
+  });
+  var endDrag=function(ev){ if(drag&&ev.pointerId===drag.id) drag=null; };
+  frame.addEventListener('pointerup',endDrag);
+  frame.addEventListener('pointercancel',endDrag);
+  zoom.addEventListener('input',function(){
+    if(!bannerEdit) return;
+    bannerEdit.pos.z=clampNum(zoom.value,1,3);
+    applyBannerImagePos(img,bannerEdit.pos);
+  });
+  img.addEventListener('load',function(){
+    if(!bannerEdit||!img.naturalWidth||!img.naturalHeight) return;
+    bannerEdit.pos.r=(img.naturalWidth/img.naturalHeight)/BANNER_ASPECT;
+    applyBannerImagePos(img,bannerEdit.pos);
+  });
+  $('banner-edit-reset').onclick=function(){
+    if(!bannerEdit) return;
+    bannerEdit.pos.x=.5; bannerEdit.pos.y=.5; bannerEdit.pos.z=1; zoom.value='1';
+    applyBannerImagePos(img,bannerEdit.pos);
+  };
+  $('banner-edit-cancel').onclick=closeBannerEditor;
+  $('banner-edit-save').onclick=saveBannerEdit;
+  return d;
+}
+function openBannerEditor(state){
+  var modal=ensureBannerEditor();
+  bannerEdit=state;
+  var img=$('banner-edit-img'), zoom=$('banner-edit-zoom');
+  $('banner-edit-status').textContent='';
+  zoom.value=String(state.pos.z||1);
+  img.style.width=''; img.style.height=''; img.style.left=''; img.style.top='';
+  applyBannerImagePos(img,{x:state.pos.x,y:state.pos.y,z:state.pos.z,r:0});
+  img.src=state.src;
+  modal.style.display='flex';
+}
+function closeBannerEditor(){
+  var modal=$('banner-editor');
+  if(modal) modal.style.display='none';
+  if(bannerEdit&&bannerEdit.file&&bannerEdit.src){ try{ URL.revokeObjectURL(bannerEdit.src); }catch(e){} }
+  bannerEdit=null;
+}
+async function saveBannerEdit(){
+  var edit=bannerEdit;
+  if(!edit||!db||!gcUser) return;
+  var status=$('banner-edit-status'), button=$('banner-edit-save');
+  button.disabled=true;
+  try{
+    var url=edit.remoteUrl;
+    if(edit.file){
+      status.textContent='Uploading banner...';
+      var animated=await isAnimatedImage(edit.file);
+      var toSend=animated?edit.file:await compressImage(edit.file,1600,.82);
+      if(toSend.size>8*1024*1024) throw new Error('banners must be 8 MB or smaller');
+      url=await uploadImage(toSend);
+    }
+    var value=getSafeProfileBannerUrl(bannerValueFor(url,edit.pos));
+    if(!value) throw new Error('The uploaded image URL was invalid.');
+    status.textContent='Saving...';
+    await db.ref('users/'+key(gcUser)+'/profileBanner').set(value);
+    if(userCache[key(gcUser)]) userCache[key(gcUser)].profileBanner=value;
+    renderCustomProfileBannerPreview(value);
+    var profile=$('profile-modal-inner');
+    if(profile&&profile.dataset.cosmeticUser===key(gcUser)) applyCustomProfileBanner(profile,value);
+    closeBannerEditor();
+    setBannerStatus('Profile banner updated.');
+  }catch(error){
+    status.textContent='Banner upload failed: '+error.message;
+  }finally{ button.disabled=false; }
+}
 async function uploadCustomProfileBanner(input){
   var file=input.files&&input.files[0];
   if(!file) return;
-  var status=$('profile-banner-status');
-  if(!file.type||file.type.indexOf('image/')!==0){ if(status) status.textContent='Choose an image file.'; input.value=''; return; }
-  if(file.size>5*1024*1024){ if(status) status.textContent='Banner images must be 5 MB or smaller.'; input.value=''; return; }
-  if(status) status.textContent='Uploading banner...';
-  try{
-    var compressed=await compressImage(file,1600,.82);
-    var imageUrl=await uploadImage(compressed);
-    var safeUrl=getSafeProfileBannerUrl(imageUrl);
-    if(!safeUrl) throw new Error('The uploaded image URL was invalid.');
-    await db.ref('users/'+key(gcUser)+'/profileBanner').set(safeUrl);
-    if(userCache[key(gcUser)]) userCache[key(gcUser)].profileBanner=safeUrl;
-    renderCustomProfileBannerPreview(safeUrl);
-    var profile=$('profile-modal-inner');
-    if(profile&&profile.dataset.cosmeticUser===key(gcUser)) applyCustomProfileBanner(profile,safeUrl);
-    if(status) status.textContent='Profile banner updated.';
-  }catch(error){
-    if(status) status.textContent='Banner upload failed: '+error.message;
-  }finally{ input.value=''; }
+  if(!file.type||file.type.indexOf('image/')!==0){ setBannerStatus('Choose an image file.'); input.value=''; return; }
+  if(file.size>8*1024*1024){ setBannerStatus('Banner images must be 8 MB or smaller.'); input.value=''; return; }
+  setBannerStatus('');
+  openBannerEditor({file:file,src:URL.createObjectURL(file),pos:{x:.5,y:.5,z:1,r:0}});
+  input.value='';
+}
+async function adjustCustomProfileBanner(){
+  if(!db||!gcUser) return;
+  var data=await getUserData(key(gcUser));
+  var parsed=parseBannerValue(data&&data.profileBanner);
+  if(!parsed){ setBannerStatus('Choose a banner first.'); return; }
+  setBannerStatus('');
+  openBannerEditor({remoteUrl:parsed.url,src:parsed.url,pos:parsed.pos});
 }
 async function removeCustomProfileBanner(){
   if(!db||!gcUser) return;
