@@ -1375,7 +1375,7 @@ async function reauthenticateShop(event){
   }catch(error){ $('shop-error').textContent=error.message; }
   finally{ button.disabled=false; button.textContent='Reconnect'; }
 }
-function renderStarShop(){
+function refreshVisibleCosmetics(){
   if(!shopState) return;
   $('shop-balance').textContent=shopState.stars.toLocaleString()+' Stars';
   $('shop-earnings').textContent='Daily login: +'+shopState.dailyLoginReward+' Stars once per day · Public chat: +'+shopState.chatMessageReward+' Star per eligible message, up to '+shopState.chatDailyRewardCap+' Stars/day (one reward per minute).';
