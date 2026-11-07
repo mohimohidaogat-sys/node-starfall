@@ -930,7 +930,12 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:15px;background:#120c18;overflow:hidden;transition:border-color .16s,transform .16s}
 .shop-card:hover{border-color:rgba(217,70,239,.32);transform:translateY(-2px)}
 .shop-card.is-equipped{border-color:rgba(52,211,153,.42);box-shadow:0 0 0 1px rgba(52,211,153,.15) inset}
-.shop-card-preview{height:150px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,rgba(217,70,239,.16),transparent 60%),#0a0612}
+.shop-card-preview{height:150px;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,rgba(217,70,239,.16),transparent 60%),#0a0612}
+.shop-card-preview--effect{height:230px}
+.shop-preview-profile{width:100%!important;height:100%!important;border:0!important;border-radius:0!important;background:transparent!important;padding-top:0!important;justify-content:center!important;gap:10px}
+.shop-preview-profile .shop-effect-img{border-radius:0}
+.shop-preview-profile-av{width:66px!important;height:66px!important;font-size:1.4rem!important}
+.shop-preview-profile-name{font-size:.88rem!important}
 .shop-card-body{padding:14px 15px 15px;display:flex;flex-direction:column;flex:1;gap:6px}
 .shop-card-name{font-size:.92rem;font-weight:700;color:#fff}
 .shop-card-desc{font-size:.72rem;color:var(--text-3);line-height:1.45;min-height:32px}
