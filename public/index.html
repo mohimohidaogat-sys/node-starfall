@@ -1406,6 +1406,17 @@ body.pfs-active #pfs-exit{display:flex}
                 </div>
               </div>
             </div>
+                        <div class="settings-block" id="customize-card">
+              <div class="settings-block-head"><div><h3>Customize</h3><p>A gradient behind your profile card.</p></div></div>
+              <div class="profile-gradient-preview" id="gradient-preview"></div>
+              <div class="grad-row"><span>Color A</span><input type="color" id="grad-color-a" value="#7c3aed" oninput="updateGradientDraft()"></div>
+              <div class="grad-row"><span>Color B</span><input type="color" id="grad-color-b" value="#22d3ee" oninput="updateGradientDraft()"></div>
+              <div class="grad-row"><span>Angle</span><input type="range" id="grad-angle" min="0" max="360" step="5" value="135" oninput="updateGradientDraft()"><b id="grad-angle-label" style="min-width:38px;text-align:right">135°</b></div>
+              <div class="grad-actions">
+                <button class="btn ghost" type="button" onclick="resetProfileGradient()">Reset</button>
+                <button class="btn primary" type="button" onclick="saveProfileGradient()">Save</button>
+              </div>
+            </div>
             <div class="settings-block">
               <div class="settings-block-head"><div><h3>AI</h3><p>Start fresh.</p></div></div>
               <button class="btn ghost" onclick="clearAiHistory()"><i data-lucide="trash-2"></i>Clear AI history</button>
