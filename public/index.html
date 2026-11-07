@@ -892,6 +892,59 @@ body.pfs-active #pfs-exit{display:flex}
   .gc-room-topbar{padding:8px}
   .gc-room-center>.gc-msgs{padding:14px 9px}
 }
+  /* ---- Cherri-style decoration preview ---- */
+.shop-card-preview--decoration{height:auto;aspect-ratio:141.77/77.78;padding:12px 16px;background:radial-gradient(ellipse at 50% 50%,rgba(217,70,239,.22),transparent 70%),#0a0612}
+.shop-preview-deco-row{display:flex;align-items:center;gap:14px;width:100%;height:100%;justify-content:center}
+.shop-preview-avatar-wrap{position:relative;width:60px;height:60px;flex:0 0 60px;display:grid;place-items:center}
+.shop-preview-avatar-img{width:60px;height:60px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#c026d3,#d946ef);color:#fff;font:800 1.6rem var(--font-ui);position:relative;z-index:1}
+.shop-preview-avatar-img img{width:100%;height:100%;object-fit:cover}
+.shop-preview-avatar-wrap .shop-deco-img{position:absolute;left:-15%;top:-15%;width:130%;height:130%;max-width:none;pointer-events:none;z-index:2}
+.shop-preview-deco-name{font-size:1.05rem;font-weight:750;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.65);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px}
+
+/* ---- Improved admin grant ---- */
+.shop-grant{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px;padding:16px 18px;border:1px solid rgba(251,191,36,.28);border-radius:14px;background:linear-gradient(135deg,rgba(251,191,36,.09),rgba(251,191,36,.02))}
+.shop-grant[hidden]{display:none}
+.shop-grant-info{flex:1;min-width:200px}
+.shop-grant-info strong{display:block;color:#fde68a;font-size:.84rem;font-weight:750;margin-bottom:3px}
+.shop-grant-info span{display:block;color:var(--text-3);font-size:.7rem;line-height:1.4}
+.shop-grant-fields{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shop-grant-fields .inp{width:130px;padding:9px 12px;border-radius:9px;background:rgba(0,0,0,.28);border-color:rgba(251,191,36,.22);font-size:.82rem;transition:border-color .15s,background .15s}
+.shop-grant-fields .inp:focus{border-color:rgba(251,191,36,.55);background:rgba(0,0,0,.38)}
+.shop-grant-fields .inp[type=number]{width:90px}
+.shop-grant-fields .btn{background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:#fbbf24;color:#1a0800;font-weight:800;padding:9px 18px;border-radius:9px;font-size:.8rem}
+.shop-grant-fields .btn:hover{background:linear-gradient(135deg,#fde68a,#fbbf24);border-color:#fde68a}
+
+/* ---- Smoother gradient controls ---- */
+.profile-gradient-preview{height:120px;border-radius:12px;border:1px solid var(--border);position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.9rem;text-shadow:0 2px 8px rgba(0,0,0,.6);transition:background-image .25s ease}
+.grad-controls{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.grad-control-row{display:flex;align-items:center;gap:12px;min-height:36px}
+.grad-label{min-width:60px;font-size:.7rem;color:var(--text-3);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.grad-color-btn{display:inline-flex;align-items:center;gap:10px;padding:4px 12px 4px 4px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.02);cursor:pointer;transition:border-color .15s,background .15s}
+.grad-color-btn:hover{border-color:var(--border-strong);background:rgba(255,255,255,.04)}
+.grad-color-btn input[type=color]{width:28px;height:28px;border:none;border-radius:7px;background:transparent;padding:0;cursor:pointer}
+.grad-color-btn input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.grad-color-btn input[type=color]::-webkit-color-swatch{border:none;border-radius:7px}
+.grad-color-btn span{font-size:.74rem;color:var(--text-2);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.02em}
+.grad-control-row input[type=range]{flex:1;accent-color:var(--violet);height:4px;border-radius:4px}
+.grad-control-row b{min-width:44px;text-align:right;font-size:.78rem;color:var(--text-2);font-weight:700}
+.grad-actions{display:flex;justify-content:flex-end;margin-top:14px}
+
+/* ---- Smoother name style ---- */
+.name-style-check{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;color:var(--text-2);cursor:pointer;padding:6px 12px;border:1px solid var(--border);border-radius:8px;transition:border-color .15s,background .15s}
+.name-style-check:hover{border-color:var(--border-strong);background:rgba(255,255,255,.03)}
+.name-style-check input{accent-color:var(--violet)}
+.name-style-preview,.settings-profile-name{transition:color .22s ease,text-shadow .22s ease}
+
+/* ---- Live gradient layer on the settings profile card ---- */
+.settings-profile-card{position:relative;isolation:isolate}
+.settings-profile-card>.sf-profile-gradient{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit}
+.settings-profile-card>.settings-profile-banner,.settings-profile-card>.settings-profile-body{position:relative;z-index:1}
+
+@media(max-width:700px){
+  .shop-grant{flex-direction:column;align-items:stretch}
+  .shop-grant-fields{width:100%}
+  .shop-grant-fields .inp[type=text]{flex:1;min-width:120px}
+}
 </style>
 </head>
 <body>
@@ -1197,12 +1250,17 @@ body.pfs-active #pfs-exit{display:flex}
           <input id="shop-reauth-password" class="inp" type="password" autocomplete="current-password" placeholder="Chat password" aria-label="Chat password" required>
           <button class="btn primary" id="shop-reauth-button" type="submit">Reconnect</button>
         </form>
-        <div id="shop-grant" class="shop-grant" hidden>
-          <div><strong>Admin Star grant</strong><span>Grant 1–150 Stars to a member. Every grant is recorded.</span></div>
-          <input id="shop-grant-user" class="inp" type="text" maxlength="20" placeholder="Username" autocomplete="off">
-          <input id="shop-grant-amount" class="inp" type="number" min="1" max="150" value="25" aria-label="Stars to grant">
-          <button class="btn primary" type="button" onclick="grantShopStars()">Grant Stars</button>
-        </div>
+       <div id="shop-grant" class="shop-grant" hidden>
+  <div class="shop-grant-info">
+    <strong>Admin Star Grant</strong>
+    <span>Grant 1–150 Stars to any member. Every grant is logged.</span>
+  </div>
+  <div class="shop-grant-fields">
+    <input id="shop-grant-user" class="inp" type="text" maxlength="20" placeholder="Username" autocomplete="off">
+    <input id="shop-grant-amount" class="inp" type="number" min="1" max="150" value="25" aria-label="Stars to grant">
+    <button class="btn primary" type="button" onclick="grantShopStars()">Grant</button>
+  </div>
+</div>
         <div class="shop-grid" id="shop-grid"><div class="shop-loading">Loading Star Shop…</div></div>
       </div>
     </section>
@@ -1263,49 +1321,66 @@ body.pfs-active #pfs-exit{display:flex}
                 <div class="settings-sub">
                   <h4>Username style</h4>
                   <p>How your name looks across Starfall. Free to set.</p>
-                  <div class="name-style-editor" id="name-style-editor">
-                    <div class="name-style-preview" id="name-style-preview"></div>
-                    <div class="name-style-row">
-                      <span>Style</span>
-                      <div class="name-style-toggle">
-                        <button type="button" data-type="solid" onclick="setNameStyleType('solid')">Solid</button>
-                        <button type="button" data-type="gradient" onclick="setNameStyleType('gradient')">Gradient</button>
-                      </div>
-                    </div>
-                    <div class="name-style-row" id="name-style-solid-row">
-                      <span>Color</span>
-                      <div class="name-style-swatches" id="name-style-swatches"></div>
-                    </div>
-                    <div class="name-style-row" id="name-style-gradient-row" hidden>
-                      <span>Gradient</span>
-                      <div class="name-style-swatches" id="name-style-gradients"></div>
-                    </div>
-                    <div class="name-style-row">
-                      <label style="display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--text-2)"><input type="checkbox" id="name-style-glow"> Add glow</label>
-                    </div>
-                    <div class="name-style-row">
-                      <span>Font</span>
-                      <select id="name-style-font" class="inp" style="max-width:200px"><option value="">Default</option><option value="serif">Serif</option><option value="mono">Mono</option></select>
-                    </div>
-                    <div class="name-style-actions">
-                      <button class="btn ghost" type="button" onclick="resetNameStyle()">Reset</button>
-                      <button class="btn primary" type="button" onclick="saveNameStyle()">Save</button>
-                    </div>
-                  </div>
+                 <div class="name-style-editor" id="name-style-editor">
+  <div class="name-style-preview" id="name-style-preview"></div>
+  <div class="name-style-row">
+    <span>Style</span>
+    <div class="name-style-toggle">
+      <button type="button" data-type="solid" onclick="setNameStyleType('solid')">Solid</button>
+      <button type="button" data-type="gradient" onclick="setNameStyleType('gradient')">Gradient</button>
+    </div>
+  </div>
+  <div class="name-style-row" id="name-style-solid-row">
+    <span>Color</span>
+    <div class="name-style-swatches" id="name-style-swatches"></div>
+  </div>
+  <div class="name-style-row" id="name-style-gradient-row" hidden>
+    <span>Gradient</span>
+    <div class="name-style-swatches" id="name-style-gradients"></div>
+  </div>
+  <div class="name-style-row">
+    <span>Effect</span>
+    <label class="name-style-check"><input type="checkbox" id="name-style-glow" onchange="updateNameStyleDraft()"> Add glow</label>
+  </div>
+  <div class="name-style-row">
+    <span>Font</span>
+    <select id="name-style-font" class="inp" style="max-width:200px" onchange="updateNameStyleDraft()"><option value="">Default</option><option value="serif">Serif</option><option value="mono">Mono</option></select>
+  </div>
+  <div class="name-style-actions">
+    <button class="btn ghost" type="button" onclick="resetNameStyle()">Reset</button>
+  </div>
+</div>
                 </div>
               </div>
             </div>
             <div class="settings-block" id="customize-card">
-              <div class="settings-block-head"><div><h3>Customize</h3><p>A gradient behind your profile card.</p></div></div>
-              <div class="profile-gradient-preview" id="gradient-preview"></div>
-              <div class="grad-row"><span>Color A</span><input type="color" id="grad-color-a" value="#7c3aed" oninput="updateGradientDraft()"></div>
-              <div class="grad-row"><span>Color B</span><input type="color" id="grad-color-b" value="#22d3ee" oninput="updateGradientDraft()"></div>
-              <div class="grad-row"><span>Angle</span><input type="range" id="grad-angle" min="0" max="360" step="5" value="135" oninput="updateGradientDraft()"><b id="grad-angle-label" style="min-width:38px;text-align:right">135°</b></div>
-              <div class="grad-actions">
-                <button class="btn ghost" type="button" onclick="resetProfileGradient()">Reset</button>
-                <button class="btn primary" type="button" onclick="saveProfileGradient()">Save</button>
-              </div>
-            </div>
+  <div class="settings-block-head"><div><h3>Customize</h3><p>A gradient behind your profile card. Saves automatically.</p></div></div>
+  <div class="profile-gradient-preview" id="gradient-preview"></div>
+  <div class="grad-controls">
+    <div class="grad-control-row">
+      <span class="grad-label">Color A</span>
+      <label class="grad-color-btn">
+        <input type="color" id="grad-color-a" value="#7c3aed" oninput="updateGradientDraft()">
+        <span id="grad-color-a-text">#7c3aed</span>
+      </label>
+    </div>
+    <div class="grad-control-row">
+      <span class="grad-label">Color B</span>
+      <label class="grad-color-btn">
+        <input type="color" id="grad-color-b" value="#22d3ee" oninput="updateGradientDraft()">
+        <span id="grad-color-b-text">#22d3ee</span>
+      </label>
+    </div>
+    <div class="grad-control-row">
+      <span class="grad-label">Angle</span>
+      <input type="range" id="grad-angle" min="0" max="360" step="5" value="135" oninput="updateGradientDraft()">
+      <b id="grad-angle-label">135°</b>
+    </div>
+  </div>
+  <div class="grad-actions">
+    <button class="btn ghost" type="button" onclick="resetProfileGradient()">Reset</button>
+  </div>
+</div>
             <div class="settings-block">
               <div class="settings-block-head"><div><h3>AI</h3><p>Start fresh.</p></div></div>
               <button class="btn ghost" onclick="clearAiHistory()"><i data-lucide="trash-2"></i>Clear AI history</button>
