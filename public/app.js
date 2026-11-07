@@ -1653,7 +1653,6 @@ async function saveNameStyle(){
     if(userCache[key(gcUser)]) userCache[key(gcUser)].nameStyle=style;
     try{ await db.ref('presence/'+key(gcUser)).update({nameStyle:style}); }catch(e){}
     renderNameStyleEditor();
-
     renderMemberList();
     toast('Name style saved','success');
   }catch(e){ toast('Could not save name style: '+e.message,'warn'); }
