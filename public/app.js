@@ -3078,4 +3078,211 @@ window.openTimeoutModal = openTimeoutModal;
 function bootApp(){ console.log('[Starfall] booting'); initCloak(); refreshPfp(); loadGames(); }
 if(document.readyState==='complete' || document.readyState==='interactive'){ setTimeout(bootApp,0); }
 else { document.addEventListener('DOMContentLoaded',bootApp); }
+/* ========================================================= */
+/* === STARFALL OVERRIDES (Do not delete) === */
+/* ========================================================= */
+
+renderStarShop = function() {
+  if(!shopState) return;
+  var balanceEl=$('shop-balance'); if(balanceEl) balanceEl.textContent=shopState.stars.toLocaleString()+' Stars';
+  var earningsEl=$('shop-earnings'); if(earningsEl) earningsEl.textContent='Daily login: +'+shopState.dailyLoginReward+' Stars once per day · Public chat: +'+shopState.chatMessageReward+' Star per eligible message, up to '+shopState.chatDailyRewardCap+' Stars/day (one reward per minute).';
+  var equippedItems=Object.keys(shopState.equipped||{}).map(function(category){ return (shopState.catalog||[]).find(function(item){ return item.id===shopState.equipped[category]; }); }).filter(Boolean);
+  var eqEl=$('shop-equipped-status');
+  if(eqEl) eqEl.textContent=equippedItems.length ? 'Equipped: '+equippedItems.map(function(item){ return item.name; }).join(', ')+'. One item per cosmetic type.' : 'No rewards equipped. You can equip one item per cosmetic type.';
+  var grantEl=$('shop-grant'); if(grantEl) grantEl.hidden=!shopState.canGrant;
+  var owned=shopState.owned||[], equipped=shopState.equipped||{}, catalog=shopState.catalog||[];
+  var pillDefs=[['all','All'],['decoration','Avatar decorations'],['effect','Profile effects'],['nameplate','Nameplates']];
+  var counts={all:catalog.length};
+  pillDefs.forEach(function(p){ if(p[0]!=='all') counts[p[0]]=catalog.filter(function(i){ return i.category===p[0]; }).length; });
+  var pillWrap=$('shop-pills');
+  if(pillWrap){
+    pillWrap.innerHTML=pillDefs.map(function(p){
+      var n=counts[p[0]]||0;
+      if(n===0 && p[0]!=='all') return '';
+      return '<button class="shop-pill'+(shopFilter===p[0]?' active':'')+'" type="button" onclick="setShopFilter(\''+p[0]+'\')">'+esc(p[1])+' <span>'+n+'</span></button>';
+    }).join('');
+  }
+  var q=(shopQuery||'').toLowerCase().trim();
+  var items=catalog.filter(function(item){
+    if(shopFilter!=='all' && item.category!==shopFilter) return false;
+    if(q && (item.name+' '+item.description).toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  });
+  var renderShopCard=function(item){
+    var hasItem=owned.indexOf(item.id)!==-1;
+    var isEquipped=equipped[item.category]===item.id;
+    var pending=shopPendingActions.has(item.id)||shopPendingActions.has(item.category);
+    var btn;
+    if(isEquipped){ btn='<button class="btn ghost shop-card-btn" type="button" '+(pending?'disabled':'')+' onclick="unequipShopItem(\''+escAttr(item.category)+'\')">'+(pending?'Working…':'Unequip')+'</button>'; } 
+    else if(hasItem){ btn='<button class="btn primary shop-card-btn" type="button" '+(pending?'disabled':'')+' onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">'+(pending?'Working…':'Equip')+'</button>'; } 
+    else { var canBuy=shopState.stars>=item.price&&!pending; btn='<button class="btn primary shop-card-btn" type="button" '+(canBuy?'':'disabled')+' onclick="purchaseShopItem(\''+escAttr(item.id)+'\')">'+(pending?'Working…':'Buy')+'</button>'; }
+    var stateLabel=isEquipped?'<span class="equipped-dot"></span>Equipped':(hasItem?'Owned':'Locked');
+    var price=hasItem?'':'<span class="shop-card-price">✦ '+item.price+'</span>';
+    return '<article class="shop-card'+(isEquipped?' is-equipped':'')+'"><div class="shop-card-preview shop-card-preview--'+escAttr(item.category)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div><div class="shop-card-body"><div class="shop-card-name">'+esc(item.name)+'</div><div class="shop-card-desc">'+esc(item.description)+'</div><div class="shop-card-footer">'+price+'<span class="shop-card-state">'+stateLabel+'</span>'+btn+'</div></div></article>';
+  };
+  var grid=$('shop-grid'); if(!grid) return;
+  grid.innerHTML=items.length?items.map(renderShopCard).join(''):'<div class="shop-empty">No items match your search.</div>';
+};
+
+shopItemPreview = function(item) {
+  var pfp=gcPfp||'';
+  function avatarInner(){ if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) return '<img src="'+escAttr(pfp)+'" alt="">'; if(pfp) return esc(pfp); return esc(initial(gcUser||'S')); }
+  var who=gcUser||'you';
+  if(item.category==='decoration') return '<div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">'+avatarInner()+'</div><img class="shop-deco-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></div>';
+  if(item.category==='effect') return '<div class="shop-preview-profile"><img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"><div class="shop-preview-profile-av">'+avatarInner()+'</div><div class="shop-preview-profile-name">'+esc(who)+'</div></div>';
+  if(item.category==='nameplate'){ var styleAttr=item.asset?' style="--np:url('+escAttr(item.asset)+')"':''; return '<div class="shop-preview-nameplate-real"'+(item.asset?' data-has-img="1"':'')+styleAttr+'><div class="shop-np-av">'+avatarInner()+'</div><div class="shop-np-name">'+esc(who)+'</div></div>'; }
+  return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>';
+};
+
+setShopFilter = function(f){ shopFilter=f; renderStarShop(); };
+setShopSearch = function(v){ shopQuery=v; renderStarShop(); };
+var shopFilter='all';
+var shopQuery='';
+
+applyShopCosmetics = function(cosmetics) {
+  Object.keys(cosmetics).forEach(function(userKey){
+    document.querySelectorAll('[data-cosmetic-user="'+userKey+'"]').forEach(function(root){
+      var oldTag=root.querySelector('.sf-name-tag'); if(oldTag) oldTag.remove();
+      root.querySelectorAll('.gc-member-avatar,.sf-profile-av,.sf-msg-avatar').forEach(function(avatar){ avatar.classList.remove('shop-frame'); avatar.style.removeProperty('--shop-color'); avatar.style.removeProperty('--shop-style'); });
+      root.querySelectorAll('.shop-has-deco').forEach(function(avatar){ avatar.classList.remove('shop-has-deco'); });
+      root.classList.remove('shop-has-effect');
+      if(root.dataset.shopNameplateClass){ root.classList.remove(root.dataset.shopNameplateClass); root.classList.remove('shop-nameplate','shop-nameplate--image'); root.style.removeProperty('--shop-nameplate-image'); delete root.dataset.shopNameplateClass; }
+      root.style.removeProperty('--shop-color'); root.style.removeProperty('--shop-style');
+      root.classList.remove('shop-profile-cosmetic');
+      if(root.dataset.shopProfileCosmeticClass){ root.classList.remove(root.dataset.shopProfileCosmeticClass); delete root.dataset.shopProfileCosmeticClass; }
+      root.style.removeProperty('--profile-cosmetic-color');
+      root.querySelectorAll('.gc-bubble').forEach(function(bubble){ bubble.classList.remove('shop-theme'); bubble.style.removeProperty('--shop-color'); });
+    });
+  });
+  Object.keys(cosmetics).forEach(function(userKey){
+    var items=cosmetics[userKey]||{};
+    document.querySelectorAll('[data-cosmetic-user="'+userKey+'"]').forEach(function(root){
+      var frame=items.frame;
+      if(frame){ root.querySelectorAll('.gc-member-avatar,.sf-profile-av,.sf-msg-avatar').forEach(function(avatar){ avatar.classList.add('shop-frame'); avatar.style.setProperty('--shop-color',frame.color); avatar.style.setProperty('--shop-style',frame.style||'orbit'); }); }
+      var decoration=items.decoration;
+      if(decoration&&decoration.asset){
+        root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
+          var existing=avatar.querySelector('.shop-avatar-decoration');
+          if(existing && existing.getAttribute('src')===decoration.asset){ avatar.classList.add('shop-has-deco'); return; }
+          if(existing) existing.remove();
+          var overlay=document.createElement('img'); overlay.className='shop-avatar-decoration'; overlay.src=decoration.asset; overlay.alt=''; overlay.decoding='async'; overlay.draggable=false; avatar.classList.add('shop-has-deco'); avatar.appendChild(overlay);
+        });
+      }
+      var effect=items.effect;
+      if(effect&&effect.asset&&root.id==='profile-modal-inner'){
+        var existingEffect=root.querySelector('.shop-profile-effect');
+        if(existingEffect && existingEffect.getAttribute('src')===effect.asset){ root.classList.add('shop-has-effect'); return; }
+        if(existingEffect) existingEffect.remove();
+        var effectEl=document.createElement('img'); effectEl.className='shop-profile-effect'; effectEl.src=effect.asset; effectEl.onerror=function(){ console.warn('[Starfall] effect 404:',effect.asset); }; effectEl.alt=''; effectEl.decoding='async'; effectEl.draggable=false; root.classList.add('shop-has-effect'); root.appendChild(effectEl);
+      }
+      var theme=items.theme;
+      if(theme){ root.querySelectorAll('.gc-bubble').forEach(function(bubble){ bubble.classList.add('shop-theme'); bubble.style.setProperty('--shop-color',theme.color); }); }
+      var nameplate=items.nameplate;
+      if(nameplate&&root.classList.contains('gc-member')){
+        var className='shop-nameplate--'+String(nameplate.style||'starlit').replace(/[^a-z0-9-]/gi,'');
+        root.classList.add('shop-nameplate',className); root.dataset.shopNameplateClass=className; root.style.setProperty('--shop-color',nameplate.color);
+        if(nameplate.asset&&/^https:\/\//.test(nameplate.asset)){ root.classList.add('shop-nameplate--image'); root.style.setProperty('--shop-nameplate-image','url("'+nameplate.asset+'")'); }
+      }
+    });
+  });
+};
+
+// Name Style
+var NAME_COLORS=['#f472b6','#22d3ee','#fbbf24','#ef4444','#a78bfa','#34d399','#f9fafb'];
+var NAME_GRADIENTS=['linear-gradient(90deg,#34d399,#22d3ee,#818cf8)','linear-gradient(90deg,#fb7185,#fbbf24)','linear-gradient(90deg,#c4b5fd,#7c3aed,#1e1b4b)','linear-gradient(90deg,#22d3ee,#c084fc)'];
+var nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''};
+parseNameStyle = function(raw){ if(!raw || typeof raw!=='object') return null; var out={}; if(raw.type==='gradient' && typeof raw.gradient==='string' && /^linear-gradient\(/i.test(raw.gradient)){ out.type='gradient'; out.gradient=raw.gradient; } else if(typeof raw.color==='string' && /^#[0-9a-f]{3,8}$/i.test(raw.color)){ out.type='solid'; out.color=raw.color; } else return null; if(raw.glow===true) out.glow=true; if(raw.font==='serif'||raw.font==='mono') out.font=raw.font; return out; };
+normalizeNameStyle = function(d){ if(!d) return null; var out={}; if(d.type==='gradient'){ out.type='gradient'; out.gradient=d.gradient||NAME_GRADIENTS[0]; } else { out.type='solid'; out.color=d.color||'#f472b6'; } if(d.glow) out.glow=true; if(d.font==='serif'||d.font==='mono') out.font=d.font; return out; };
+applyNameStyle = function(el, style){ if(!el || !style) return; el.style.removeProperty('background-image'); el.style.removeProperty('background-clip'); el.style.removeProperty('-webkit-background-clip'); el.style.removeProperty('-webkit-text-fill-color'); el.style.removeProperty('text-shadow'); el.style.removeProperty('font-family'); el.classList.remove('name-gradient'); if(style.type==='gradient' && style.gradient){ el.classList.add('name-gradient'); el.style.backgroundImage=style.gradient; el.style.setProperty('-webkit-background-clip','text'); el.style.backgroundClip='text'; el.style.setProperty('-webkit-text-fill-color','transparent'); el.style.color='transparent'; } else if(style.color){ el.style.removeProperty('-webkit-text-fill-color'); el.style.color=style.color; } if(style.glow){ var g=style.type==='solid'?style.color:'#c4b5fd'; el.style.textShadow='0 0 8px '+g+', 0 0 16px '+g; } if(style.font==='serif') el.style.fontFamily='Georgia, "Times New Roman", serif'; else if(style.font==='mono') el.style.fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, monospace'; };
+loadNameStyle = async function(){ if(!db || !gcUser){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); return; } try{ var snap=await db.ref('users/'+key(gcUser)+'/nameStyle').get(); var saved=snap.exists()?snap.val():null; gcNameStyle=saved||null; if(saved){ nameStyleDraft={type:saved.type==='gradient'?'gradient':'solid',color:saved.color||'#f472b6',gradient:saved.gradient||NAME_GRADIENTS[0],glow:saved.glow===true,font:saved.font||''}; } else { nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; } }catch(e){} renderNameStyleEditor(); };
+renderNameStyleEditor = function(){
+  var preview=$('name-style-preview'); if(preview){ preview.textContent=gcUser||'you'; preview.style.removeProperty('background-image'); preview.style.removeProperty('background-clip'); preview.style.removeProperty('-webkit-background-clip'); preview.style.removeProperty('-webkit-text-fill-color'); preview.style.removeProperty('text-shadow'); preview.style.removeProperty('font-family'); preview.style.color='#fff'; var ps=normalizeNameStyle(nameStyleDraft); if(ps) applyNameStyle(preview, ps); }
+  var swatches=$('name-style-swatches'); if(swatches){ swatches.innerHTML=NAME_COLORS.map(function(c){ return '<button type="button" class="name-swatch'+(nameStyleDraft.type==='solid'&&nameStyleDraft.color===c?' active':'')+'" style="--swatch:'+c+'" onclick="pickNameColor(\''+c+'\')" aria-label="Color '+c+'"></button>'; }).join(''); }
+  var gradWrap=$('name-style-gradients'); if(gradWrap){ gradWrap.innerHTML=NAME_GRADIENTS.map(function(g,idx){ return '<button type="button" class="name-swatch name-swatch-grad'+(nameStyleDraft.type==='gradient'&&nameStyleDraft.gradient===g?' active':'')+'" style="background:'+g+'" onclick="pickNameGradient('+idx+')" aria-label="Gradient '+(idx+1)+'"></button>'; }).join(''); }
+  document.querySelectorAll('.name-style-toggle button').forEach(function(b){ b.classList.toggle('active', b.dataset.type===nameStyleDraft.type); });
+  var solidRow=$('name-style-solid-row'), gradRow=$('name-style-gradient-row'); if(solidRow) solidRow.hidden=nameStyleDraft.type!=='solid'; if(gradRow) gradRow.hidden=nameStyleDraft.type!=='gradient';
+  var glowEl=$('name-style-glow'); if(glowEl) glowEl.checked=!!nameStyleDraft.glow;
+  var fontEl=$('name-style-font'); if(fontEl) fontEl.value=nameStyleDraft.font||'';
+};
+setNameStyleType = function(t){ nameStyleDraft.type=t; renderNameStyleEditor(); };
+pickNameColor = function(c){ nameStyleDraft.color=c; nameStyleDraft.type='solid'; renderNameStyleEditor(); };
+pickNameGradient = function(idx){ nameStyleDraft.gradient=NAME_GRADIENTS[idx]||NAME_GRADIENTS[0]; nameStyleDraft.type='gradient'; renderNameStyleEditor(); };
+resetNameStyle = function(){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); };
+saveNameStyle = async function(){ if(!db || !gcUser) return; var glowEl=$('name-style-glow'); if(glowEl) nameStyleDraft.glow=glowEl.checked; var fontEl=$('name-style-font'); if(fontEl) nameStyleDraft.font=fontEl.value||''; var style=normalizeNameStyle(nameStyleDraft); try{ await db.ref('users/'+key(gcUser)+'/nameStyle').set(style); gcNameStyle=style; delete userCache[key(gcUser)]; try{ await db.ref('presence/'+key(gcUser)).update({nameStyle:style}); }catch(e){} renderNameStyleEditor(); renderSettingsProfileCard(); renderMemberList(); toast('Name style saved','success'); }catch(e){ toast('Could not save name style: '+e.message,'warn'); } };
+
+window.setNameStyleType=setNameStyleType; window.pickNameColor=pickNameColor; window.pickNameGradient=pickNameGradient; window.resetNameStyle=resetNameStyle; window.saveNameStyle=saveNameStyle; window.setShopFilter=setShopFilter; window.setShopSearch=setShopSearch;
+
+// Gradient
+var profileGradientDraft={a:'#7c3aed',b:'#22d3ee',angle:135};
+normalizeProfileGradient = function(g){ if(!g||typeof g!=='object') return null; var ok=function(c){ return typeof c==='string'&&/^#[0-9a-f]{3,8}$/i.test(c); }; if(!ok(g.a)||!ok(g.b)) return null; var angle=Number(g.angle); if(!isFinite(angle)) angle=135; angle=Math.max(0,Math.min(360,angle)); return {a:g.a,b:g.b,angle:angle}; };
+profileGradientCss = function(g){ return 'linear-gradient('+g.angle+'deg,'+g.a+','+g.b+')'; };
+applyProfileGradient = function(root,value){ if(!root) return; var old=root.querySelector(':scope > .sf-profile-gradient'); if(old) old.remove(); var g=normalizeProfileGradient(value); if(!g) return; var layer=document.createElement('div'); layer.className='sf-profile-gradient'; layer.style.backgroundImage=profileGradientCss(g); root.insertBefore(layer,root.firstChild); };
+renderGradientEditor = function(){
+  var preview=$('gradient-preview'); if(preview) preview.style.backgroundImage=profileGradientCss(profileGradientDraft);
+  var a=$('grad-color-a'), b=$('grad-color-b'), ang=$('grad-angle'), lbl=$('grad-angle-label');
+  if(a) a.value=profileGradientDraft.a; if(b) b.value=profileGradientDraft.b; if(ang) ang.value=String(profileGradientDraft.angle); if(lbl) lbl.textContent=profileGradientDraft.angle+'°';
+  if(preview) preview.textContent=gcUser||'your profile';
+};
+updateGradientDraft = function(){ var a=$('grad-color-a'), b=$('grad-color-b'), ang=$('grad-angle'); if(a) profileGradientDraft.a=a.value; if(b) profileGradientDraft.b=b.value; if(ang) profileGradientDraft.angle=Number(ang.value)||0; renderGradientEditor(); };
+loadProfileGradient = async function(){ if(!db||!gcUser){ renderGradientEditor(); return; } try{ var snap=await db.ref('users/'+key(gcUser)+'/profileGradient').get(); var g=normalizeProfileGradient(snap.exists()?snap.val():null); profileGradientDraft=g||{a:'#7c3aed',b:'#22d3ee',angle:135}; }catch(e){} renderGradientEditor(); };
+saveProfileGradient = async function(){ if(!db||!gcUser) return; var g=normalizeProfileGradient(profileGradientDraft); try{ await db.ref('users/'+key(gcUser)+'/profileGradient').set(g); delete userCache[key(gcUser)]; var inner=$('profile-modal-inner'); if(inner&&inner.dataset.cosmeticUser===key(gcUser)) applyProfileGradient(inner,g); toast('Profile gradient saved','success'); }catch(e){ toast('Could not save gradient: '+e.message,'warn'); } };
+resetProfileGradient = async function(){ if(!db||!gcUser) return; profileGradientDraft={a:'#7c3aed',b:'#22d3ee',angle:135}; renderGradientEditor(); try{ await db.ref('users/'+key(gcUser)+'/profileGradient').remove(); delete userCache[key(gcUser)]; var inner=$('profile-modal-inner'); if(inner) applyProfileGradient(inner,null); }catch(e){} };
+window.updateGradientDraft=updateGradientDraft; window.saveProfileGradient=saveProfileGradient; window.resetProfileGradient=resetProfileGradient;
+
+renderSettingsProfileCard = function(){
+  var av=$('settings-profile-av'), nameEl=$('settings-profile-name'), handle=$('settings-profile-handle'), banner=$('settings-profile-banner');
+  if(av){ if(gcPfp && (gcPfp.indexOf('data:')===0 || gcPfp.indexOf('http')===0)) av.innerHTML='<img src="'+escAttr(gcPfp)+'" alt="">'; else if(gcPfp) av.innerHTML=esc(gcPfp); else av.innerHTML=esc(initial(gcUser||'')); }
+  if(nameEl){ nameEl.textContent=gcUser||'not signed in'; nameEl.style.removeProperty('background-image'); nameEl.style.removeProperty('background-clip'); nameEl.style.removeProperty('-webkit-background-clip'); nameEl.style.removeProperty('-webkit-text-fill-color'); nameEl.style.removeProperty('text-shadow'); nameEl.style.removeProperty('font-family'); nameEl.style.color='#fff'; if(gcNameStyle){ var st=parseNameStyle(gcNameStyle); if(st) applyNameStyle(nameEl, st); } }
+  if(handle) handle.textContent='@'+(key(gcUser||'')||'you');
+  if(banner && gcUser){ getUserData(key(gcUser)).then(function(data){ banner.innerHTML=''; var parsed=data&&data.profileBanner?parseBannerValue(data.profileBanner):null; if(parsed){ var img=document.createElement('img'); img.src=parsed.url; img.alt=''; img.className='settings-profile-banner-img'; banner.appendChild(img); } }); }
+};
+
+openProfile = async function(userKey, editable){
+  if(!db || !userKey) return;
+  var modal=ensureProfileModal(); var inner=$('profile-modal-inner');
+  modal.style.display='flex'; inner.innerHTML='<div style="text-align:center;padding:20px;color:#6b6b75">loading…</div>';
+  delete userCache[userKey];
+  var data=await getUserData(userKey);
+  if(!data){ inner.innerHTML='<div style="text-align:center;padding:20px;color:#f87171">user not found</div>'; return; }
+  var isMe = key(gcUser||'')===userKey; var canEdit = editable !== false && isMe; var isFriend = !!myFriends[userKey]; var badges = data.badges || {}; var stats = data.stats || {};
+  var html='<div class="sf-profile-av">'; if(data.pfp && (data.pfp.indexOf('data:')===0 || data.pfp.indexOf('http')===0)) html+='<img src="'+escAttr(data.pfp)+'">'; else if(data.pfp) html+=esc(data.pfp); else html+=esc(initial(data.username)); html+='</div>';
+  html+='<div class="sf-profile-name"><span class="sf-profile-name-text">'+esc(data.username)+'</span>';
+  var isAdm = CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){ return a.toLowerCase()===(data.username||'').toLowerCase(); }); if(isAdm) html+=' <span class="gc-badge">ADMIN</span>'; if(isOwnerName(data.username)) html+=' <span class="gc-badge" style="background:rgba(217,70,239,.3);color:#f0abfc">OWNER</span>'; html+='</div>';
+  if(!canEdit){ html+='<div class="sf-profile-status">'+(data.status?esc(data.status):'')+'</div>'; if(data.bio) html+='<div class="sf-profile-bio">'+esc(data.bio)+'</div>'; if(data.thought) html+='<div class="sf-profile-thought-input" style="text-align:center;font-style:italic;color:#7c7c8a">"'+esc(data.thought)+'"</div>'; html+='<div class="sf-profile-meta">joined '+fmtDate(data.createdAt)+'</div>'; } 
+  else { html+='<div class="sf-profile-meta">joined '+fmtDate(data.createdAt)+'</div>'; html+='<div class="sf-profile-bio-label">status</div><input type="text" class="sf-status-input" id="pf-status-input" maxlength="40" placeholder="set your status..." value="'+escAttr(data.status||'')+'" />'; html+='<div class="sf-profile-bio-label">bio</div><textarea class="sf-profile-edit-field" id="pf-bio-input" maxlength="300" placeholder="write a bio...">'+esc(data.bio||'')+'</textarea>'; html+='<div class="sf-profile-bio-label">thought of the day</div><input type="text" class="sf-profile-thought-input" id="pf-thought-input" maxlength="140" placeholder="a thought..." value="'+escAttr(data.thought||'')+'" />'; html+='<button class="sf-profile-save btn primary block" id="pf-save">Save profile</button>'; }
+  html+='<div class="sf-profile-stats"><span>💬 '+(stats.messages||0)+' msgs</span><span>⚡ '+(stats.reactions||0)+' reacts</span></div>'; html+=renderBadges(badges); html+='<div class="sf-profile-actions">'; if(canEdit){ html+='<button class="btn" onclick="closeModal(\'profile-modal\')">Close</button>'; } else { if(isFriend) html+='<button class="btn" id="pf-unfriend">Unfriend</button>'; else html+='<button class="btn primary" id="pf-addfriend">Add Friend</button>'; html+='<button class="btn" id="pf-dm">DM</button>'; } html+='</div>';
+  inner.innerHTML=html; inner.dataset.cosmeticUser=userKey;
+  applyCustomProfileBanner(inner,data.profileBanner||'');
+  applyProfileGradient(inner,data.profileGradient||null);
+  var pNameText=inner.querySelector('.sf-profile-name-text'); if(pNameText){ var pStyle=parseNameStyle(data.nameStyle); if(pStyle) applyNameStyle(pNameText, pStyle); }
+  queueCosmeticHydration([data.username]);
+  if(canEdit){ var sb=$('pf-save'); if(sb) sb.onclick=async function(){ var statusV = $('pf-status-input').value.trim(); var bioV = $('pf-bio-input').value.trim(); var thoughtV = $('pf-thought-input').value.trim(); try{ await db.ref('users/'+userKey).update({ status: statusV || null, bio: bioV || null, thought: thoughtV || null }); delete userCache[userKey]; toast('profile saved','success'); }catch(e){ toast('failed: '+e.message,'warn'); } }; } 
+  else { var ab=$('pf-addfriend'); if(ab) ab.onclick=function(){ sendFriendRequest(userKey,data.username); }; var ub=$('pf-unfriend'); if(ub) ub.onclick=function(){ removeFriend(userKey); }; var db2=$('pf-dm'); if(db2) db2.onclick=function(){ closeModal('profile-modal'); startDmTo(data.username); }; }
+};
+
+refreshPfp = function(){
+  var card=$('pfp-card'); if(!card) return; card.style.display='block';
+  var editor=$('pfp-editor'), lo=$('pfp-logged-out');
+  if(!gcUser){ if(lo) lo.style.display='block'; if(editor) editor.style.display='none'; return; }
+  if(lo) lo.style.display='none'; if(editor) editor.style.display='block';
+  renderPfpDisplay(); renderSettingsProfileCard();
+  getUserData(key(gcUser)).then(function(data){ renderCustomProfileBannerPreview(data&&data.profileBanner||''); });
+  loadNameStyle(); loadProfileGradient();
+  if(!$('pfp-grid').children.length){ PFP_EMOJIS.forEach(function(e){ var d=document.createElement('div'); d.className='pfp-opt'; d.textContent=e; d.onclick=function(){ setPfp(e); }; $('pfp-grid').appendChild(d); }); }
+};
+
+window.goTab = function(id,el){
+  currentTab=id;
+  if(id !== 'chat'){ clearReply('global'); clearReply('dm'); clearReply('group'); }
+  $$('.tab').forEach(function(t){ t.classList.remove('active'); });
+  $$('.nav-link').forEach(function(n){ n.classList.remove('active'); });
+  var tab=$(id); if(tab) tab.classList.add('active'); if(el) el.classList.add('active');
+  if(id!=='proxy') proxyExitFs();
+  var main=$('main-area'); main.classList.toggle('route-visible',id!=='proxy');
+  main.style.cssText='padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column;';
+  setAppRoute(id==='chat'&&!gcUser?'login':(STARFALL_APP_ROUTES[id]||id));
+  if(id==='settings'){ refreshPfp(); try{ renderNameStyleEditor(); renderGradientEditor(); }catch(e){} }
+  if(id==='shop') loadStarShop();
+  if(id==='proxy') loadProxyTab();
+};
 console.log('[Starfall] ready');
