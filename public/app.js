@@ -994,8 +994,14 @@ async function renderMemberList(){
     }).join('');
     return '<section class="gc-members-group"><h4 class="gc-members-group-title"><span>'+section.label+'</span><span>'+section.users.length+'</span></h4>'+(users||'<div class="gc-empty-members">No one online</div>')+'</section>';
   }).join('');
-  container.querySelectorAll('.gc-member[data-profile]').forEach(function(member){
+    container.querySelectorAll('.gc-member[data-profile]').forEach(function(member){
     member.onclick=function(){ openProfile(key(member.dataset.profile),false); };
+    var memberKey=key(member.dataset.profile);
+    var p=presence[memberKey];
+    if(p && p.nameStyle){
+      var nameEl=member.querySelector('.gc-member-name');
+      if(nameEl){ var st=parseNameStyle(p.nameStyle); if(st) applyNameStyle(nameEl, st); }
+    }
   });
   queueCosmeticHydration(online.map(function(user){ return user.username; }));
 }
@@ -1182,7 +1188,7 @@ async function openProfile(userKey, editable){
   else if(data.pfp) html+=esc(data.pfp);
   else html+=esc(initial(data.username));
   html+='</div>';
-  html+='<div class="sf-profile-name">'+esc(data.username);
+  html+='<div class="sf-profile-name"><span class="sf-profile-name-text">'+esc(data.username)+'</span>';
   var isAdm = CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){ return a.toLowerCase()===(data.username||'').toLowerCase(); });
   if(isAdm) html+=' <span class="gc-badge">ADMIN</span>';
   if(isOwnerName(data.username)) html+=' <span class="gc-badge" style="background:rgba(217,70,239,.3);color:#f0abfc">OWNER</span>';
@@ -1208,6 +1214,8 @@ async function openProfile(userKey, editable){
   inner.innerHTML=html;
   inner.dataset.cosmeticUser=userKey;
   applyCustomProfileBanner(inner,data.profileBanner||'');
+  var pNameText=inner.querySelector('.sf-profile-name-text');
+  if(pNameText){ var pStyle=parseNameStyle(data.nameStyle); if(pStyle) applyNameStyle(pNameText, pStyle); }
   queueCosmeticHydration([data.username]);
   if(canEdit){
     var sb=$('pf-save');
@@ -2305,7 +2313,7 @@ async function sendGlobal(){
   var qc=quickCheck(text); if(qc!=='clean'){ await handleQuickBan(qc); return; }
   if(await checkSpam()) return;
   var ref=null;
-  var payload = {username:gcUser,text:text,timestamp:Date.now(),pfp:gcPfp||'',channel:activeChatRoom};
+  var payload = {username:gcUser,text:text,timestamp:Date.now(),pfp:gcPfp||'',nameStyle:gcNameStyle||null,channel:activeChatRoom};
   var rp = getReplyPayload('global'); if(rp) payload.replyTo = rp;
   var path=chatRoomPath(activeChatRoom);
   try{ ref=await db.ref(path).push(payload); }catch(e){ inp.value=text; toast('message failed: '+e.message,'warn'); return; }
@@ -2400,7 +2408,7 @@ async function sendDm(){
   if(await checkSpam()) return;
   var cid=dmCid(gcUser,dmTo); var now=Date.now();
   var ref=null;
-  var payload = {from:gcUser,text:text,timestamp:now};
+  var payload = {from:gcUser,text:text,timestamp:now,nameStyle:gcNameStyle||null};
   var rp = getReplyPayload('dm'); if(rp) payload.replyTo = rp;
   try{ ref=await db.ref('dms/'+cid).push(payload); db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:text,lastTime:now,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid).update({lastMsg:text,lastTime:now,otherUser:gcUser}); }catch(e){ inp.value=text; return; }
   clearReply('dm');
@@ -2474,7 +2482,7 @@ async function sendGrp(){
   if(await checkSpam()) return;
   var now=Date.now();
   var ref=null;
-  var payload={username:gcUser,text:text,timestamp:now,pfp:gcPfp||''};
+  var payload={username:gcUser,text:text,timestamp:now,pfp:gcPfp||'',nameStyle:gcNameStyle||null};
   var rp = getReplyPayload('group'); if(rp) payload.replyTo = rp;
   try{ ref=await db.ref('groupMessages/'+activeGrp).push(payload); var ml=(activeGrpData && activeGrpData.memberList)||[]; for(var i=0;i<ml.length;i++){ db.ref('userGroups/'+key(ml[i])+'/'+activeGrp).update({lastMsg:text,lastTime:now}); } }catch(e){ inp.value=text; return; }
   clearReply('group');
