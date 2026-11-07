@@ -3259,6 +3259,189 @@ openProfile = async function(userKey, editable){
   else { var ab=$('pf-addfriend'); if(ab) ab.onclick=function(){ sendFriendRequest(userKey,data.username); }; var ub=$('pf-unfriend'); if(ub) ub.onclick=function(){ removeFriend(userKey); }; var db2=$('pf-dm'); if(db2) db2.onclick=function(){ closeModal('profile-modal'); startDmTo(data.username); }; }
 };
 
+/* ========================================================= */
+/* === LIVE UPDATES + BETTER PREVIEWS (v3) === */
+/* ========================================================= */
+
+shopItemPreview = function(item){
+  var pfp=gcPfp||'';
+  function avatarInner(){
+    if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) return '<img src="'+escAttr(pfp)+'" alt="">';
+    if(pfp) return esc(pfp);
+    return esc(initial(gcUser||'S'));
+  }
+  var who=gcUser||'you';
+  if(item.category==='decoration'){
+    return '<div class="shop-preview-deco-row"><div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">'+avatarInner()+'</div><img class="shop-deco-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></div><span class="shop-preview-deco-name">'+esc(who)+'</span></div>';
+  }
+  if(item.category==='effect'){
+    return '<div class="shop-preview-profile"><img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></div>';
+  }
+  if(item.category==='nameplate'){
+    var styleAttr=item.asset?' style="--np:url('+escAttr(item.asset)+')"':'';
+    return '<div class="shop-preview-nameplate-real"'+(item.asset?' data-has-img="1"':'')+styleAttr+'><div class="shop-np-av">'+avatarInner()+'</div><div class="shop-np-name">'+esc(who)+'</div></div>';
+  }
+  return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>';
+};
+
+// --- Live name style + auto save ---
+var _nsSaveTimer=null;
+function scheduleNameStyleSave(){
+  if(_nsSaveTimer) clearTimeout(_nsSaveTimer);
+  _nsSaveTimer=setTimeout(function(){ _nsSaveTimer=null; saveNameStyle(true); }, 700);
+}
+
+renderNameStyleEditor = function(){
+  var preview=$('name-style-preview');
+  if(preview){
+    preview.textContent=gcUser||'you';
+    preview.style.removeProperty('background-image');
+    preview.style.removeProperty('background-clip');
+    preview.style.removeProperty('-webkit-background-clip');
+    preview.style.removeProperty('-webkit-text-fill-color');
+    preview.style.removeProperty('text-shadow');
+    preview.style.removeProperty('font-family');
+    preview.style.color='#fff';
+    var ps=normalizeNameStyle(nameStyleDraft);
+    if(ps) applyNameStyle(preview, ps);
+  }
+  var swatches=$('name-style-swatches');
+  if(swatches){
+    swatches.innerHTML=NAME_COLORS.map(function(c){
+      return '<button type="button" class="name-swatch'+(nameStyleDraft.type==='solid'&&nameStyleDraft.color===c?' active':'')+'" style="--swatch:'+c+'" onclick="pickNameColor(\''+c+'\')" aria-label="Color '+c+'"></button>';
+    }).join('');
+  }
+  var gradWrap=$('name-style-gradients');
+  if(gradWrap){
+    gradWrap.innerHTML=NAME_GRADIENTS.map(function(g,idx){
+      return '<button type="button" class="name-swatch name-swatch-grad'+(nameStyleDraft.type==='gradient'&&nameStyleDraft.gradient===g?' active':'')+'" style="background:'+g+'" onclick="pickNameGradient('+idx+')" aria-label="Gradient '+(idx+1)+'"></button>';
+    }).join('');
+  }
+  document.querySelectorAll('.name-style-toggle button').forEach(function(b){ b.classList.toggle('active', b.dataset.type===nameStyleDraft.type); });
+  var solidRow=$('name-style-solid-row'), gradRow=$('name-style-gradient-row');
+  if(solidRow) solidRow.hidden=nameStyleDraft.type!=='solid';
+  if(gradRow) gradRow.hidden=nameStyleDraft.type!=='gradient';
+  var glowEl=$('name-style-glow'); if(glowEl) glowEl.checked=!!nameStyleDraft.glow;
+  var fontEl=$('name-style-font'); if(fontEl) fontEl.value=nameStyleDraft.font||'';
+  // live update on the settings profile card
+  var liveName=$('settings-profile-name');
+  if(liveName && gcUser){
+    liveName.textContent=gcUser;
+    liveName.style.removeProperty('background-image');
+    liveName.style.removeProperty('background-clip');
+    liveName.style.removeProperty('-webkit-background-clip');
+    liveName.style.removeProperty('-webkit-text-fill-color');
+    liveName.style.removeProperty('text-shadow');
+    liveName.style.removeProperty('font-family');
+    liveName.style.color='#fff';
+    var liveStyle=normalizeNameStyle(nameStyleDraft);
+    if(liveStyle) applyNameStyle(liveName, liveStyle);
+  }
+};
+
+setNameStyleType = function(t){ nameStyleDraft.type=t; renderNameStyleEditor(); scheduleNameStyleSave(); };
+pickNameColor = function(c){ nameStyleDraft.color=c; nameStyleDraft.type='solid'; renderNameStyleEditor(); scheduleNameStyleSave(); };
+pickNameGradient = function(idx){ nameStyleDraft.gradient=NAME_GRADIENTS[idx]||NAME_GRADIENTS[0]; nameStyleDraft.type='gradient'; renderNameStyleEditor(); scheduleNameStyleSave(); };
+resetNameStyle = function(){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); scheduleNameStyleSave(); };
+updateNameStyleDraft = function(){
+  var glowEl=$('name-style-glow'); if(glowEl) nameStyleDraft.glow=glowEl.checked;
+  var fontEl=$('name-style-font'); if(fontEl) nameStyleDraft.font=fontEl.value||'';
+  renderNameStyleEditor();
+  scheduleNameStyleSave();
+};
+window.setNameStyleType=setNameStyleType;
+window.pickNameColor=pickNameColor;
+window.pickNameGradient=pickNameGradient;
+window.resetNameStyle=resetNameStyle;
+window.updateNameStyleDraft=updateNameStyleDraft;
+
+saveNameStyle = async function(silent){
+  if(!db || !gcUser) return;
+  var glowEl=$('name-style-glow'); if(glowEl) nameStyleDraft.glow=glowEl.checked;
+  var fontEl=$('name-style-font'); if(fontEl) nameStyleDraft.font=fontEl.value||'';
+  var style=normalizeNameStyle(nameStyleDraft);
+  try{
+    await db.ref('users/'+key(gcUser)+'/nameStyle').set(style);
+    gcNameStyle=style;
+    delete userCache[key(gcUser)];
+    try{ await db.ref('presence/'+key(gcUser)).update({nameStyle:style}); }catch(e){}
+    renderSettingsProfileCard();
+    renderMemberList();
+    if(!silent) toast('Name style saved','success');
+  }catch(e){ if(!silent) toast('Could not save name style: '+e.message,'warn'); }
+};
+window.saveNameStyle=saveNameStyle;
+
+// --- Live gradient + auto save ---
+var _gradSaveTimer=null;
+function scheduleGradientSave(){
+  if(_gradSaveTimer) clearTimeout(_gradSaveTimer);
+  _gradSaveTimer=setTimeout(function(){ _gradSaveTimer=null; saveProfileGradient(true); }, 700);
+}
+
+renderGradientEditor = function(){
+  var preview=$('gradient-preview');
+  if(preview) preview.style.backgroundImage=profileGradientCss(profileGradientDraft);
+  var a=$('grad-color-a'), b=$('grad-color-b'), ang=$('grad-angle'), lbl=$('grad-angle-label');
+  if(a) a.value=profileGradientDraft.a;
+  if(b) b.value=profileGradientDraft.b;
+  if(ang) ang.value=String(profileGradientDraft.angle);
+  if(lbl) lbl.textContent=profileGradientDraft.angle+'°';
+  if(preview) preview.textContent=gcUser||'your profile';
+  var aT=$('grad-color-a-text'); if(aT) aT.textContent=String(profileGradientDraft.a).toUpperCase();
+  var bT=$('grad-color-b-text'); if(bT) bT.textContent=String(profileGradientDraft.b).toUpperCase();
+  // live gradient layer on settings profile card
+  var card=document.querySelector('.settings-profile-card');
+  if(card){
+    Array.from(card.children).forEach(function(ch){
+      if(ch.classList && ch.classList.contains('sf-profile-gradient')) ch.remove();
+    });
+    var g=normalizeProfileGradient(profileGradientDraft);
+    if(g){
+      var layer=document.createElement('div');
+      layer.className='sf-profile-gradient';
+      layer.style.backgroundImage=profileGradientCss(g);
+      card.insertBefore(layer, card.firstChild);
+    }
+  }
+};
+
+updateGradientDraft = function(){
+  var a=$('grad-color-a'), b=$('grad-color-b'), ang=$('grad-angle');
+  if(a) profileGradientDraft.a=a.value;
+  if(b) profileGradientDraft.b=b.value;
+  if(ang) profileGradientDraft.angle=Number(ang.value)||0;
+  renderGradientEditor();
+  scheduleGradientSave();
+};
+window.updateGradientDraft=updateGradientDraft;
+
+saveProfileGradient = async function(silent){
+  if(!db||!gcUser) return;
+  var g=normalizeProfileGradient(profileGradientDraft);
+  try{
+    await db.ref('users/'+key(gcUser)+'/profileGradient').set(g);
+    delete userCache[key(gcUser)];
+    var inner=$('profile-modal-inner');
+    if(inner&&inner.dataset.cosmeticUser===key(gcUser)) applyProfileGradient(inner,g);
+    if(!silent) toast('Profile gradient saved','success');
+  }catch(e){ if(!silent) toast('Could not save gradient: '+e.message,'warn'); }
+};
+window.saveProfileGradient=saveProfileGradient;
+
+resetProfileGradient = async function(){
+  if(!db||!gcUser) return;
+  profileGradientDraft={a:'#7c3aed',b:'#22d3ee',angle:135};
+  renderGradientEditor();
+  try{
+    await db.ref('users/'+key(gcUser)+'/profileGradient').remove();
+    delete userCache[key(gcUser)];
+    var inner=$('profile-modal-inner');
+    if(inner) applyProfileGradient(inner,null);
+  }catch(e){}
+};
+window.resetProfileGradient=resetProfileGradient;
+
 refreshPfp = function(){
   var card=$('pfp-card'); if(!card) return; card.style.display='block';
   var editor=$('pfp-editor'), lo=$('pfp-logged-out');
