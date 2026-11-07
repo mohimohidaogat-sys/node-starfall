@@ -26,14 +26,6 @@ const firebaseDatabaseUrl =
   process.env.FIREBASE_DATABASE_URL ??
   "https://star-fall-311dc-default-rtdb.firebaseio.com";
 const shopCatalog = [
-  { id: "starlight-tag", name: "Starlight", category: "tag", price: 75, description: "A little glow beside your name.", color: "#fbbf24", style: "tag" },
-  { id: "nova-tag", name: "Nova", category: "tag", price: 130, description: "A bright mark for a rising star.", color: "#f472b6", style: "tag" },
-  { id: "comet-tag", name: "Comet Trail", category: "tag", price: 150, description: "A bright trail beside your name.", color: "#38bdf8", style: "tag" },
-  { id: "moonbeam-tag", name: "Moonbeam", category: "tag", price: 170, description: "A cool silver-blue glow for your name.", color: "#c4b5fd", style: "tag" },
-  { id: "violet-theme", name: "Violet Comet", category: "theme", price: 120, description: "Bring a violet comet glow to your messages.", color: "#c084fc", style: "theme" },
-  { id: "deep-space-theme", name: "Deep Space", category: "theme", price: 200, description: "A quiet midnight tint for your messages.", color: "#60a5fa", style: "theme" },
-  { id: "stardust-theme", name: "Stardust", category: "theme", price: 230, description: "A soft pink-purple shimmer for your messages.", color: "#e879f9", style: "theme" },
-  { id: "ocean-glass-theme", name: "Ocean Glass", category: "theme", price: 240, description: "A calm sea-glass tint for your messages.", color: "#2dd4bf", style: "theme" },
   { id: "blood-web-nameplate", name: "Blood Web", category: "nameplate", price: 250, description: "Blood Web nameplate for your row in the member list.", color: "#b91c1c", style: "blood-web", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/bloodweb/1556803113887989800/static.png" },
   { id: "dark-moon-nameplate", name: "Dark Moon", category: "nameplate", price: 250, description: "Dark Moon nameplate for your row in the member list.", color: "#7c3aed", style: "dark-moon", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/dark_moon/1556808246776434708/static.png" },
   { id: "blood-moon-nameplate", name: "Blood Moon", category: "nameplate", price: 250, description: "Blood Moon nameplate for your row in the member list.", color: "#dc2626", style: "blood-moon", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/dark_moon/1556808521750945913/static.png" },
@@ -315,6 +307,17 @@ function getValidEquipped(equipped, owned) {
   return validEquipped;
 }
 
+// Firestore's set(..., { merge: true }) deep-merges nested maps, so writing the
+// whole `equipped` object never removes a category that was dropped -- that is why
+// unequipping silently failed. update() replaces a map field wholesale, so use it
+// to write the full next equipped state, and fall back to set() only when the
+// account document does not exist yet.
+function writeEquipped(transaction, accountRef, snapshotExists, equipped, extra) {
+  const data = { ...extra, equipped, updatedAt: FieldValue.serverTimestamp() };
+  if (snapshotExists) transaction.update(accountRef, data);
+  else transaction.set(accountRef, data, { merge: true });
+}
+
 function getShopAccount(data, username) {
   const owned = Array.isArray(data?.owned) ? data.owned : [];
   return {
@@ -381,7 +384,7 @@ async function getAccountSnapshot(usernameKey) {
     const owned = Array.isArray(account.owned) ? account.owned : [];
     const equipped = getValidEquipped(account.equipped, owned);
     if (JSON.stringify(equipped) !== JSON.stringify(account.equipped ?? {})) {
-      transaction.set(accountRef, { equipped, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      writeEquipped(transaction, accountRef, snapshot.exists, equipped, {});
     }
     return { ...account, owned, equipped };
   });
@@ -716,16 +719,10 @@ fastify.post("/api/shop/purchase", async (request, reply) => {
       if (stars < item.price) return { error: "You need more Stars to buy this item." };
       const equipped = getValidEquipped(account.equipped, owned);
       equipped[item.category] = item.id;
-      transaction.set(
-        accountRef,
-        {
-          stars: stars - item.price,
-          owned: [...owned, item.id],
-          equipped,
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true },
-      );
+      writeEquipped(transaction, accountRef, snapshot.exists, equipped, {
+        stars: stars - item.price,
+        owned: [...owned, item.id],
+      });
       return { stars: stars - item.price, owned: [...owned, item.id], equipped };
     });
     if (result.error) return reply.code(409).send({ error: result.error });
@@ -743,7 +740,7 @@ fastify.post("/api/shop/equip", async (request, reply) => {
   const item = itemId ? getShopItem(itemId) : null;
   const category = typeof request.body?.category === "string" ? request.body.category : "";
   const unequip = request.body?.unequip === true;
-  if ((!item && !unequip) || (item && item.category !== category) || !["banner", "tag", "frame", "decoration", "effect", "theme", "nameplate"].includes(category)) {
+  if ((!item && !unequip) || (item && item.category !== category) || !["decoration", "effect", "nameplate"].includes(category)) {
     return reply.code(400).send({ error: "Choose a valid cosmetic to equip." });
   }
   try {
@@ -756,7 +753,7 @@ fastify.post("/api/shop/equip", async (request, reply) => {
       const equipped = getValidEquipped(account.equipped, owned);
       if (unequip) delete equipped[category];
       else equipped[item.category] = item.id;
-      transaction.set(accountRef, { equipped, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      writeEquipped(transaction, accountRef, snapshot.exists, equipped, {});
       return { equipped };
     });
     if (result.error) return reply.code(403).send({ error: result.error });
