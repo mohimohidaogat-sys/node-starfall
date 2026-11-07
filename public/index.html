@@ -42,7 +42,7 @@ try{
 }catch(e){ firebaseError=e.message; console.error('[Starfall] Firebase error:',e); }
 </script>
 
-<style>
+
 *,*::before,*::after{box-sizing:border-box}
 :root{
   --bg:#09000f;--panel:#10051a;
@@ -915,6 +915,86 @@ body.pfs-active #pfs-exit{display:flex}
 .custom-profile-banner-actions{display:flex;gap:8px}
 .custom-profile-banner-actions .btn{flex:1}
 @media(max-width:700px){.shop-page{padding:22px 14px 34px}.shop-heading{align-items:stretch;flex-direction:column}.shop-balance{text-align:left}.shop-grant{grid-template-columns:1fr 1fr}.shop-grant>div{grid-column:1/-1}.shop-grant button{grid-column:1/-1}.shop-reauth{grid-template-columns:1fr}.shop-section-head{align-items:flex-start;flex-direction:column}.shop-inventory{text-align:left}}
+/* ---- shop redesign ---- */
+.shop-search-wrap{position:relative;margin:0 0 16px}
+.shop-search-wrap i{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--text-3);pointer-events:none}
+.shop-search-input{width:100%;height:42px;padding:0 14px 0 42px;border:1px solid var(--border);border-radius:11px;background:#120c18;color:var(--text);font:400 .82rem var(--font-ui);outline:none;transition:border-color .15s,background .15s}
+.shop-search-input:focus{border-color:rgba(217,70,239,.45);background:#160e1e}
+.shop-pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.shop-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.025);color:var(--text-2);font:650 .76rem var(--font-ui);cursor:pointer;transition:all .15s}
+.shop-pill:hover{border-color:var(--border-strong);color:#fff}
+.shop-pill.active{background:rgba(244,114,182,.18);border-color:rgba(244,114,182,.6);color:#fff}
+.shop-pill span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 5px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--text-2);font-size:.62rem;font-weight:800}
+.shop-pill.active span{background:rgba(255,255,255,.22);color:#fff}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.shop-card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:15px;background:#120c18;overflow:hidden;transition:border-color .16s,transform .16s}
+.shop-card:hover{border-color:rgba(217,70,239,.32);transform:translateY(-2px)}
+.shop-card.is-equipped{border-color:rgba(52,211,153,.42);box-shadow:0 0 0 1px rgba(52,211,153,.15) inset}
+.shop-card-preview{height:150px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,rgba(217,70,239,.16),transparent 60%),#0a0612}
+.shop-card-body{padding:14px 15px 15px;display:flex;flex-direction:column;flex:1;gap:6px}
+.shop-card-name{font-size:.92rem;font-weight:700;color:#fff}
+.shop-card-desc{font-size:.72rem;color:var(--text-3);line-height:1.45;min-height:32px}
+.shop-card-footer{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:8px;border-top:1px solid rgba(255,255,255,.05)}
+.shop-card-price{color:#fbbf24;font-size:.78rem;font-weight:750}
+.shop-card-state{display:inline-flex;align-items:center;gap:5px;color:var(--text-3);font-size:.66rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.shop-card-state .equipped-dot{width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399}
+.shop-card-btn{margin-left:auto;padding:6px 12px!important;font-size:.72rem!important;min-width:0!important;border-radius:8px!important}
+.shop-empty{grid-column:1/-1;padding:32px;text-align:center;color:var(--text-3);font-size:.82rem;border:1px dashed var(--border);border-radius:12px}
+.shop-preview-avatar-wrap{position:relative;width:78px;height:78px;display:grid;place-items:center}
+.shop-preview-avatar-img{width:78px;height:78px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#c026d3,#d946ef);color:#fff;font:800 1.7rem var(--font-ui)}
+.shop-preview-avatar-img img{width:100%;height:100%;object-fit:cover}
+.shop-preview-avatar-wrap .shop-deco-img{position:absolute;left:-10%;top:-10%;width:120%;height:120%;max-width:none;pointer-events:none}
+.shop-preview-profile{position:relative;width:min(200px,80%);height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:20px;border-radius:12px;overflow:hidden;background:#0d0817;border:1px solid rgba(255,255,255,.08)}
+.shop-preview-profile .shop-effect-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none;z-index:0}
+.shop-preview-profile-av{position:relative;z-index:2;width:52px;height:52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#c026d3,#d946ef);color:#fff;font:800 1.2rem var(--font-ui);border:2px solid rgba(14,14,16,.9)}
+.shop-preview-profile-av img{width:100%;height:100%;object-fit:cover}
+.shop-preview-profile-name{position:relative;z-index:2;margin-top:6px;font-size:.78rem;font-weight:750;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.shop-preview-nameplate-real{position:relative;width:86%;aspect-ratio:448/84;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background-color:#0e0e10;background-size:cover;background-position:center;overflow:hidden}
+.shop-preview-nameplate-real[data-has-img="1"]{background-image:linear-gradient(90deg,rgba(8,7,12,.15),rgba(8,7,12,.5)),var(--np)}
+.shop-np-av{position:relative;flex:0 0 38px;width:38px;height:38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#743bb5,#392457);color:#fff;font:700 .85rem var(--font-ui)}
+.shop-np-av img{width:100%;height:100%;object-fit:cover}
+.shop-np-name{font-size:.85rem;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.shop-preview-fallback{color:var(--text-3);font-size:.8rem}
+
+/* ---- settings redesign ---- */
+.settings-page{width:min(1080px,100%);margin:0 auto;padding:30px clamp(18px,4vw,44px) 44px}
+.settings-grid{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:22px;align-items:start}
+.settings-left{position:sticky;top:16px}
+.settings-profile-card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:15px;background:#120c18;overflow:hidden}
+.settings-profile-banner{position:relative;height:110px;background:linear-gradient(135deg,#1a0d24,#0d0716);overflow:hidden}
+.settings-profile-banner-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.settings-profile-body{padding:0 18px 18px;display:flex;flex-direction:column;gap:4px;margin-top:-38px;position:relative}
+.settings-profile-av{width:76px;height:76px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#c026d3,#d946ef);color:#fff;font:800 1.6rem var(--font-ui);border:3px solid #120c18;position:relative;z-index:2}
+.settings-profile-av img{width:100%;height:100%;object-fit:cover}
+.settings-profile-name{margin-top:8px;font-size:1.1rem;font-weight:750;color:#fff}
+.settings-profile-handle{font-size:.74rem;color:var(--text-3)}
+.settings-profile-meta{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);font-size:.7rem;color:var(--text-3)}
+.settings-right{display:flex;flex-direction:column;gap:16px}
+.settings-block{background:#120c18;border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+.settings-block-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.settings-block-head h3{margin:0;font-size:.94rem;font-weight:700;color:#fff}
+.settings-block-head p{margin:3px 0 0;font-size:.74rem;color:var(--text-3);line-height:1.45}
+.settings-block .inp{width:100%}
+.settings-sub{margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.06)}
+.settings-sub:first-of-type{margin-top:0;padding-top:0;border-top:none}
+.settings-sub h4{margin:0 0 3px;font-size:.82rem;font-weight:700;color:#fff}
+.settings-sub p{margin:0 0 10px;font-size:.72rem;color:var(--text-3);line-height:1.45}
+.name-style-editor{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.name-style-preview{display:flex;align-items:center;justify-content:center;min-height:60px;padding:14px;border:1px solid var(--border);border-radius:11px;background:#0a0612;font-size:1.4rem;font-weight:800;color:#fff}
+.name-style-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.name-style-row>span{min-width:70px;font-size:.74rem;color:var(--text-3);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.name-style-toggle{display:inline-flex;padding:3px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.03)}
+.name-style-toggle button{padding:6px 12px;border:0;background:transparent;color:var(--text-2);font:650 .74rem var(--font-ui);cursor:pointer;border-radius:6px}
+.name-style-toggle button.active{background:rgba(217,70,239,.22);color:#fff}
+.name-style-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.name-swatch{width:28px;height:28px;border-radius:50%;border:2px solid transparent;background:var(--swatch);cursor:pointer;padding:0;transition:transform .15s,border-color .15s}
+.name-swatch:hover{transform:scale(1.08)}
+.name-swatch.active{border-color:#fff;box-shadow:0 0 0 2px #120c18 inset}
+.name-swatch-grad{border-radius:8px;width:44px}
+.name-style-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.name-style-actions .btn{padding:7px 16px;font-size:.78rem}
+.name-gradient{-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+@media(max-width:860px){.settings-grid{grid-template-columns:1fr}.settings-left{position:static}}
 </style>
 </head>
 <body>
@@ -1200,12 +1280,17 @@ body.pfs-active #pfs-exit{display:flex}
       <iframe id="music-frame" class="music-frame" src="https://freefy.app" title="Freefy Music" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </section>
 
-    <section id="shop" class="tab">
+       <section id="shop" class="tab">
       <div class="shop-page">
         <header class="shop-heading">
-          <div><p class="page-sub">be creative</p><h1 class="page-title">Star Shop</h1><p class="shop-intro">Earn Stars in chat, then spend them on original profile and chat cosmetics.</p></div>
+          <div><p class="page-sub">be creative</p><h1 class="page-title">Star Shop</h1><p class="shop-intro">Earn Stars in chat, then spend them on original profile cosmetics.</p></div>
           <div class="shop-balance"><span>YOUR BALANCE</span><strong id="shop-balance">— Stars</strong></div>
         </header>
+        <div class="shop-search-wrap">
+          <i data-lucide="search"></i>
+          <input type="text" id="shop-search" class="shop-search-input" placeholder="Search the shop" aria-label="Search the shop" oninput="setShopSearch(this.value)">
+        </div>
+        <div class="shop-pills" id="shop-pills"></div>
         <div class="shop-earnings" id="shop-earnings">Sign in to Starfall Chat to earn and spend Stars.</div>
         <div class="shop-equipped-status" id="shop-equipped-status">You can equip one cosmetic of each type at a time.</div>
         <div class="shop-error" id="shop-error" role="status"></div>
@@ -1220,44 +1305,106 @@ body.pfs-active #pfs-exit{display:flex}
           <input id="shop-grant-amount" class="inp" type="number" min="1" max="150" value="25" aria-label="Stars to grant">
           <button class="btn primary" type="button" onclick="grantShopStars()">Grant Stars</button>
         </div>
-        <div class="shop-section-head"><div><h2>Original Starfall cosmetics</h2><p>Items stay in your collection after purchase.</p></div><div class="shop-inventory" id="shop-inventory"></div></div>
         <div class="shop-grid" id="shop-grid"><div class="shop-loading">Loading Star Shop…</div></div>
       </div>
     </section>
 
-    <section id="settings" class="tab">
-      <h1 class="page-title">Settings</h1>
-      <p class="page-sub">tune it. cloak it.</p>
-      <div class="settings-card"><h3>Panic</h3><p>Press <kbd style="background:rgba(217,70,239,.12);padding:2px 6px;border-radius:4px;font-family:var(--font-mono);font-size:.74rem">~</kbd> or <kbd style="background:rgba(217,70,239,.12);padding:2px 6px;border-radius:4px;font-family:var(--font-mono);font-size:.74rem">`</kbd> to bail instantly.</p><input type="text" id="panic-url" class="inp" value="https://classroom.google.com" /></div>
-      <div class="settings-card"><h3>Tab Cloak</h3><p>Press <kbd style="background:rgba(217,70,239,.12);padding:2px 6px;border-radius:4px;font-family:var(--font-mono);font-size:.74rem">Alt+C</kbd> for Classroom instantly.</p><select id="cloak-sel" class="inp"><option value="starfall">Starfall</option><option value="docs">Google Docs</option><option value="drive">Google Drive</option><option value="sheets">Google Sheets</option><option value="slides">Google Slides</option><option value="gmail">Gmail</option><option value="classroom">Google Classroom</option><option value="search">Google Search</option><option value="khan">Khan Academy</option><option value="iready">i-Ready</option><option value="canvas">Canvas</option><option value="wikipedia">Wikipedia</option><option value="quizlet">Quizlet</option><option value="desmos">Desmos</option><option value="kahoot">Kahoot!</option><option value="ixl">IXL</option><option value="custom">Custom...</option></select><div id="cloak-custom" style="display:none;margin-top:10px"><input type="text" id="cloak-label" class="inp" placeholder="Tab name..." oninput="setCloak('custom', this.value)" /></div></div>
-
-      <div class="settings-card" id="moderation-card" style="display:none"><h3>Moderation Control</h3><p style="font-size:.76rem;color:var(--text-3);margin-bottom:10px">affects everyone live. use with care.</p><div class="switch-row"><span class="lbl">Image uploads (chat + GIFs)</span><label class="switch"><input type="checkbox" id="sw-image-uploads" onchange="toggleImageUploads(this.checked)" /><span class="slider"></span></label></div></div>
-
-      <div class="settings-card" id="pfp-card" style="display:none">
-        <h3>Chat Profile</h3>
-        <div id="pfp-logged-out" style="text-align:center;color:var(--text-3);font-size:.8rem;display:none">log into chat first.</div>
-        <div id="pfp-editor" style="display:none">
-          <div class="pfp-current" id="pfp-display"></div>
-          <p style="text-align:center;font-size:.76rem;color:var(--text-3);margin:0 0 12px">pick an emoji or upload your own</p>
-          <div class="pfp-grid" id="pfp-grid"></div>
-          <button class="btn block" onclick="document.getElementById('pfp-file').click()"><i data-lucide="image"></i>Upload Image</button>
-          <input type="file" id="pfp-file" accept="image/*" style="display:none" onchange="uploadPfp(this)" />
-          <div class="sf-profile-bio-label" style="margin-top:18px">profile banner</div>
-          <p style="font-size:.72rem;color:var(--text-3);margin:0">Choose an image or GIF for the top of your profile card, then drag and zoom to pick what shows.</p>
-          <div id="custom-profile-banner-preview" class="custom-profile-banner-preview" aria-label="Custom profile banner preview"></div>
-          <div class="custom-profile-banner-actions">
-            <button class="btn" type="button" onclick="document.getElementById('profile-banner-file').click()"><i data-lucide="image"></i>Choose banner</button>
-            <button class="btn ghost" id="adjust-profile-banner" type="button" onclick="adjustCustomProfileBanner()" hidden>Adjust</button>
-            <button class="btn ghost" id="remove-profile-banner" type="button" onclick="removeCustomProfileBanner()" hidden>Remove</button>
+       <section id="settings" class="tab">
+      <div class="settings-page">
+        <header style="margin-bottom:18px"><h1 class="page-title">Settings</h1><p class="page-sub">tune it. cloak it.</p></header>
+        <div class="settings-grid">
+          <aside class="settings-left">
+            <div class="settings-profile-card">
+              <div class="settings-profile-banner" id="settings-profile-banner"></div>
+              <div class="settings-profile-body">
+                <div class="settings-profile-av" id="settings-profile-av"></div>
+                <div class="settings-profile-name" id="settings-profile-name"></div>
+                <div class="settings-profile-handle" id="settings-profile-handle"></div>
+                <div class="settings-profile-meta" id="settings-profile-meta">Your profile</div>
+              </div>
+            </div>
+          </aside>
+          <div class="settings-right">
+            <div class="settings-block">
+              <div class="settings-block-head"><div><h3>Panic</h3><p>Press ~ or backtick to bail instantly.</p></div></div>
+              <input type="text" id="panic-url" class="inp" value="https://classroom.google.com" />
+            </div>
+            <div class="settings-block">
+              <div class="settings-block-head"><div><h3>Tab Cloak</h3><p>Alt+C cloaks the tab as Classroom.</p></div></div>
+              <select id="cloak-sel" class="inp"><option value="starfall">Starfall</option><option value="docs">Google Docs</option><option value="drive">Google Drive</option><option value="sheets">Google Sheets</option><option value="slides">Google Slides</option><option value="gmail">Gmail</option><option value="classroom">Google Classroom</option><option value="search">Google Search</option><option value="khan">Khan Academy</option><option value="iready">i-Ready</option><option value="canvas">Canvas</option><option value="wikipedia">Wikipedia</option><option value="quizlet">Quizlet</option><option value="desmos">Desmos</option><option value="kahoot">Kahoot!</option><option value="ixl">IXL</option><option value="custom">Custom...</option></select><div id="cloak-custom" style="display:none;margin-top:10px"><input type="text" id="cloak-label" class="inp" placeholder="Tab name..." oninput="setCloak('custom', this.value)" /></div>
+            </div>
+            <div class="settings-block" id="moderation-card" style="display:none">
+              <div class="settings-block-head"><div><h3>Moderation Control</h3><p>Affects everyone live. Use with care.</p></div></div>
+              <div class="switch-row"><span class="lbl">Image uploads (chat + GIFs)</span><label class="switch"><input type="checkbox" id="sw-image-uploads" onchange="toggleImageUploads(this.checked)" /><span class="slider"></span></label></div>
+            </div>
+            <div class="settings-block" id="pfp-card" style="display:none">
+              <div class="settings-block-head"><div><h3>Chat profile</h3><p>Avatar, banner, and how your name looks.</p></div><button class="btn ghost small" onclick="openProfile(key(gcUser),true)"><i data-lucide="user-cog"></i>Edit bio</button></div>
+              <div id="pfp-logged-out" style="display:none;color:var(--text-3);font-size:.8rem">Log into chat first.</div>
+              <div id="pfp-editor" style="display:none">
+                <div class="settings-sub">
+                  <h4>Avatar</h4>
+                  <p>Pick an emoji or upload an image.</p>
+                  <div class="pfp-current" id="pfp-display"></div>
+                  <div class="pfp-grid" id="pfp-grid"></div>
+                  <button class="btn block" onclick="document.getElementById('pfp-file').click()"><i data-lucide="image"></i>Upload image</button>
+                  <input type="file" id="pfp-file" accept="image/*" style="display:none" onchange="uploadPfp(this)" />
+                  <div id="pfp-status" style="text-align:center;font-size:.74rem;color:var(--green);margin-top:8px;min-height:18px"></div>
+                </div>
+                <div class="settings-sub">
+                  <h4>Banner</h4>
+                  <p>Choose an image or GIF for the top of your profile card, then drag and zoom.</p>
+                  <div id="custom-profile-banner-preview" class="custom-profile-banner-preview" aria-label="Banner preview"></div>
+                  <div class="custom-profile-banner-actions">
+                    <button class="btn" type="button" onclick="document.getElementById('profile-banner-file').click()"><i data-lucide="image"></i>Choose banner</button>
+                    <button class="btn ghost" id="adjust-profile-banner" type="button" onclick="adjustCustomProfileBanner()" hidden>Adjust</button>
+                    <button class="btn ghost" id="remove-profile-banner" type="button" onclick="removeCustomProfileBanner()" hidden>Remove</button>
+                  </div>
+                  <input type="file" id="profile-banner-file" accept="image/*" style="display:none" onchange="uploadCustomProfileBanner(this)" />
+                  <div id="profile-banner-status" role="status" style="text-align:center;font-size:.74rem;color:var(--green);margin-top:8px;min-height:18px"></div>
+                </div>
+                <div class="settings-sub">
+                  <h4>Username style</h4>
+                  <p>How your name looks across Starfall. Free to set.</p>
+                  <div class="name-style-editor" id="name-style-editor">
+                    <div class="name-style-preview" id="name-style-preview"></div>
+                    <div class="name-style-row">
+                      <span>Style</span>
+                      <div class="name-style-toggle">
+                        <button type="button" data-type="solid" onclick="setNameStyleType('solid')">Solid</button>
+                        <button type="button" data-type="gradient" onclick="setNameStyleType('gradient')">Gradient</button>
+                      </div>
+                    </div>
+                    <div class="name-style-row" id="name-style-solid-row">
+                      <span>Color</span>
+                      <div class="name-style-swatches" id="name-style-swatches"></div>
+                    </div>
+                    <div class="name-style-row" id="name-style-gradient-row" hidden>
+                      <span>Gradient</span>
+                      <div class="name-style-swatches" id="name-style-gradients"></div>
+                    </div>
+                    <div class="name-style-row">
+                      <label style="display:flex;align-items:center;gap:8px;font-size:.78rem;color:var(--text-2)"><input type="checkbox" id="name-style-glow"> Add glow</label>
+                    </div>
+                    <div class="name-style-row">
+                      <span>Font</span>
+                      <select id="name-style-font" class="inp" style="max-width:200px"><option value="">Default</option><option value="serif">Serif</option><option value="mono">Mono</option></select>
+                    </div>
+                    <div class="name-style-actions">
+                      <button class="btn ghost" type="button" onclick="resetNameStyle()">Reset</button>
+                      <button class="btn primary" type="button" onclick="saveNameStyle()">Save</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="settings-block">
+              <div class="settings-block-head"><div><h3>AI</h3><p>Start fresh.</p></div></div>
+              <button class="btn ghost" onclick="clearAiHistory()"><i data-lucide="trash-2"></i>Clear AI history</button>
+            </div>
+            <p style="text-align:center;font-size:.7rem;color:var(--text-4)">built with too much caffeine</p>
           </div>
-          <input type="file" id="profile-banner-file" accept="image/*" style="display:none" onchange="uploadCustomProfileBanner(this)" />
-          <div id="profile-banner-status" role="status" style="text-align:center;font-size:.74rem;color:var(--green);margin-top:8px;min-height:18px"></div>
-          <div id="pfp-status" style="text-align:center;font-size:.74rem;color:var(--green);margin-top:8px;min-height:18px"></div>
-          <button class="btn block ghost" style="margin-top:10px" onclick="openProfile(key(gcUser),true)"><i data-lucide="user-cog"></i>Edit bio &amp; thought</button>
         </div>
       </div>
-      <div class="settings-card"><h3>AI</h3><button class="btn block ghost" onclick="clearAiHistory()"><i data-lucide="trash-2"></i>Clear AI history</button></div>
-      <p style="text-align:center;font-size:.7rem;color:var(--text-4);margin-top:26px">built with too much caffeine</p>
     </section>
   </main>
 </div>
