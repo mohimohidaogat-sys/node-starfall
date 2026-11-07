@@ -132,7 +132,7 @@ shopCatalog.push(
     description: `Animated full-card profile effect: ${name}.`,
     color: "#818cf8",
     style: file,
-    asset: `${shopAssetBase}/    asset: `${shopAssetBase}/profile-decorations-still/${file}.png`,`,
+       asset: `${shopAssetBase}/profile-decorations-still/${file}.png`,
   })),
 );
 shopCatalog.push(
