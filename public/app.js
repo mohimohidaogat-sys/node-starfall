@@ -359,7 +359,7 @@ function closeProxyTab(id){
 }
 function browserTitleForUrl(url){
   try { return new URL(url).hostname.replace(/^www\./i,'')||'Website'; }
-  catch { return 'Website'; }
+catch(e) { return 'Website'; }
 }
 async function openProxy(value){
   var url,tab=getActiveProxyTab();
