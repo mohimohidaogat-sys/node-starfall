@@ -1428,7 +1428,7 @@ function renderStarShop(){
     var stateLabel=isEquipped?'<span class="equipped-dot"></span>Equipped':(hasItem?'Owned':'Locked');
     var price=hasItem?'':'<span class="shop-card-price">✦ '+item.price+'</span>';
     return '<article class="shop-card'+(isEquipped?' is-equipped':'')+'">'
-      +'<div class="shop-card-preview" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div>'
+      +'<div class="shop-card-preview shop-card-preview--'+escAttr(item.category)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div>'
       +'<div class="shop-card-body">'
       +'<div class="shop-card-name">'+esc(item.name)+'</div>'
       +'<div class="shop-card-desc">'+esc(item.description)+'</div>'
@@ -1754,9 +1754,12 @@ function renderSettingsProfileCard(){
           avatar.style.setProperty('--shop-style',frame.style||'orbit');
         });
       }
-      var decoration=items.decoration;
+         var decoration=items.decoration;
       if(decoration&&decoration.asset){
         root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
+          var existing=avatar.querySelector('.shop-avatar-decoration');
+          if(existing && existing.getAttribute('src')===decoration.asset){ avatar.classList.add('shop-has-deco'); return; }
+          if(existing) existing.remove();
           var overlay=document.createElement('img');
           overlay.className='shop-avatar-decoration';
           overlay.src=decoration.asset;
@@ -1768,8 +1771,11 @@ function renderSettingsProfileCard(){
           avatar.appendChild(overlay);
         });
       }
-      var effect=items.effect;
+           var effect=items.effect;
       if(effect&&effect.asset&&root.id==='profile-modal-inner'){
+        var existingEffect=root.querySelector('.shop-profile-effect');
+        if(existingEffect && existingEffect.getAttribute('src')===effect.asset){ root.classList.add('shop-has-effect'); return; }
+        if(existingEffect) existingEffect.remove();
         var effectEl=document.createElement('img');
         effectEl.className='shop-profile-effect';
         effectEl.src=effect.asset;
