@@ -933,9 +933,11 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-card-preview{height:150px;min-height:150px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,rgba(217,70,239,.16),transparent 60%),#0a0612}
 .shop-card-preview--effect{height:230px}
 .shop-preview-profile{width:100%!important;height:100%!important;border:0!important;border-radius:0!important;background:transparent!important;padding-top:0!important;justify-content:center!important;gap:10px}
-.shop-preview-profile .shop-effect-img{border-radius:0}
-.shop-preview-profile-av{width:66px!important;height:66px!important;font-size:1.4rem!important}
-.shop-preview-profile-name{font-size:.88rem!important}
+.shop-preview-profile .shop-effect-img{border-radius:0;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none;z-index:0}
+.shop-preview-profile-av{width:66px!important;height:66px!important;font-size:1.4rem!important;position:relative;z-index:2;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#c026d3,#d946ef);color:#fff;font:800 1.2rem var(--font-ui);border:2px solid rgba(14,14,16,.9)}
+.shop-preview-profile-av img{width:100%;height:100%;object-fit:cover}
+.shop-preview-profile-name{font-size:.88rem!important;position:relative;z-index:2;margin-top:6px;font-weight:750;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+
 .shop-card-body{padding:14px 15px 15px;display:flex;flex-direction:column;flex:1;gap:6px}
 .shop-card-name{font-size:.92rem;font-weight:700;color:#fff}
 .shop-card-desc{font-size:.72rem;color:var(--text-3);line-height:1.45;min-height:32px}
@@ -949,17 +951,22 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-preview-avatar-img{width:78px;height:78px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#c026d3,#d946ef);color:#fff;font:800 1.7rem var(--font-ui)}
 .shop-preview-avatar-img img{width:100%;height:100%;object-fit:cover}
 .shop-preview-avatar-wrap .shop-deco-img{position:absolute;left:-10%;top:-10%;width:120%;height:120%;max-width:none;pointer-events:none}
-.shop-preview-profile{position:relative;width:min(200px,80%);height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:20px;border-radius:12px;overflow:hidden;background:#0d0817;border:1px solid rgba(255,255,255,.08)}
-.shop-preview-profile .shop-effect-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;pointer-events:none;z-index:0}
-.shop-preview-profile-av{position:relative;z-index:2;width:52px;height:52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#c026d3,#d946ef);color:#fff;font:800 1.2rem var(--font-ui);border:2px solid rgba(14,14,16,.9)}
-.shop-preview-profile-av img{width:100%;height:100%;object-fit:cover}
-.shop-preview-profile-name{position:relative;z-index:2;margin-top:6px;font-size:.78rem;font-weight:750;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .shop-preview-nameplate-real{position:relative;width:86%;aspect-ratio:448/84;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background-color:#0e0e10;background-size:cover;background-position:center;overflow:hidden}
 .shop-preview-nameplate-real[data-has-img="1"]{background-image:linear-gradient(90deg,rgba(8,7,12,.15),rgba(8,7,12,.5)),var(--np)}
 .shop-np-av{position:relative;flex:0 0 38px;width:38px;height:38px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(145deg,#743bb5,#392457);color:#fff;font:700 .85rem var(--font-ui)}
 .shop-np-av img{width:100%;height:100%;object-fit:cover}
 .shop-np-name{font-size:.85rem;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .shop-preview-fallback{color:var(--text-3);font-size:.8rem}
+
+/* ---- Gradient layer ---- */
+.sf-profile-gradient{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit}
+.profile-gradient-preview{height:120px;border-radius:12px;border:1px solid var(--border);position:relative;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.9rem;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.grad-row{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:.78rem;color:var(--text-2)}
+.grad-row>span{min-width:64px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:.7rem;color:var(--text-3)}
+.grad-row input[type=color]{width:44px;height:32px;border:1px solid var(--border);border-radius:8px;background:transparent;padding:2px;cursor:pointer}
+.grad-row input[type=range]{flex:1;accent-color:var(--violet)}
+.grad-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#profile-modal-inner>*:not(.shop-profile-effect):not(.sf-custom-banner):not(.sf-profile-gradient){position:relative;z-index:2}
 
 /* ---- settings redesign ---- */
 .settings-page{width:min(1080px,100%);margin:0 auto;padding:30px clamp(18px,4vw,44px) 44px}
@@ -1001,9 +1008,6 @@ body.pfs-active #pfs-exit{display:flex}
 .name-gradient{-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 @media(max-width:860px){.settings-grid{grid-template-columns:1fr}.settings-left{position:static}}
 </style>
-</head>
-<body>
-
 <canvas id="stars"></canvas>
 
 <div id="loader"><div class="orbit"><div class="orbit-ring"></div><div class="orbit-ring r2"></div><div class="orbit-core"></div><div class="orbit-moon"></div><div class="orbit-moon m2"></div><div class="load-text" role="status" aria-live="polite">entering orbit</div></div><button class="load-retry" id="load-retry" type="button">Try again</button></div>
