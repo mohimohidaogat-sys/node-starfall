@@ -1053,6 +1053,7 @@ body.pfs-active #pfs-exit{display:flex}
         <div class="gc-auth-card">
           <h2 id="gc-auth-title">Welcome back</h2>
           <p id="gc-auth-subtitle">Sign in to continue</p>
+                    <div class="gc-tog" style="display:none"><button class="gc-tog-btn active" id="gct-login">Log In</button><button class="gc-tog-btn" id="gct-signup">Sign Up</button></div>
           <div class="gc-auth-fields">
             <label class="gc-auth-field"><i data-lucide="user-round" aria-hidden="true"></i><input type="text" id="gc-un" class="inp" placeholder="Username" aria-label="Username" autocomplete="username" oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'').substring(0,20)"></label>
             <label class="gc-auth-field"><i data-lucide="lock-keyhole" aria-hidden="true"></i><input type="password" id="gc-pw" class="inp" placeholder="Password" aria-label="Password" autocomplete="current-password"></label>
