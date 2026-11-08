@@ -3125,8 +3125,7 @@ renderStarShop = function() {
 };
 
   
-  return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>'; 
-};
+ 
 
   if(item.category==='decoration') {
     return `<div class="shop-preview-deco-row"><div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">${getAvatar()}</div><img class="shop-deco-img" src="${escAttr(item.asset)}" alt="" loading="lazy"></div><div class="shop-preview-deco-name">${esc(who)}</div></div>`;
