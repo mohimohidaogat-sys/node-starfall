@@ -3127,10 +3127,7 @@ renderStarShop = function() {
   
  
 
-  if(item.category==='decoration') {
-    return `<div class="shop-preview-deco-row"><div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">${getAvatar()}</div><img class="shop-deco-img" src="${escAttr(item.asset)}" alt="" loading="lazy"></div><div class="shop-preview-deco-name">${esc(who)}</div></div>`;
-  }
-
+ 
   if(item.category==='effect') {
     return '<div class="shop-preview-profile">'
       + '<img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async">'
