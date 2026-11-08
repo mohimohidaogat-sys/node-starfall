@@ -3141,10 +3141,7 @@ renderStarShop = function() {
       + '</div>';
   }
 
-  if(item.category==='nameplate') {
-    var styleAttr=item.asset?' style="--np:url('+escAttr(item.asset)+')"':'';
-    return '<div class="shop-preview-nameplate-real"'+(item.asset?' data-has-img="1"':'')+styleAttr+'><div class="shop-np-av">'+avatarInner()+'</div><div class="shop-np-name">'+esc(who)+'</div></div>';
-  }
+ 
 
   return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>';
 };
