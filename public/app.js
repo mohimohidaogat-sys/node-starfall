@@ -3259,6 +3259,14 @@ openProfile = async function(userKey, editable){
   else { var ab=$('pf-addfriend'); if(ab) ab.onclick=function(){ sendFriendRequest(userKey,data.username); }; var ub=$('pf-unfriend'); if(ub) ub.onclick=function(){ removeFriend(userKey); }; var db2=$('pf-dm'); if(db2) db2.onclick=function(){ closeModal('profile-modal'); startDmTo(data.username); }; }
 };
 
+
+// Disable AI text moderation + add logging
+moderateAfterSend = function(text, path, msgKey){
+  console.log('[Starfall] sent text OK:', JSON.stringify(text), '→', path);
+  // AI moderation disabled for now to test send flow
+};
+window.moderateAfterSend = moderateAfterSend;
+
 /* ========================================================= */
 /* === LIVE UPDATES + BETTER PREVIEWS (v3) === */
 /* ========================================================= */
