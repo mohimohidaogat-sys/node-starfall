@@ -1,4 +1,5 @@
 // language: JavaScript, file: app.js, target: browser (Firebase compat SDK)
+var gcNameStyle = null;
 console.log('[Starfall] script starting');
 window.addEventListener('error',function(e){ console.error('[Starfall] error:',e.message,e.filename,e.lineno); });
 
