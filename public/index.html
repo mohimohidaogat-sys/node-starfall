@@ -994,6 +994,12 @@ body.pfs-active #pfs-exit{display:flex}
   text-overflow:ellipsis;
   white-space:nowrap;
   max-width:140px;
+} 
+/* Widen the profile effect preview */
+.shop-preview-profile {
+  aspect-ratio: 4 / 5; /* Changes it from tall/phone-shape (450/880) to a wider portrait shape */
+  width: 100%;
+  max-width: 220px; /* Prevents it from getting too huge on large screens */
 }
 @media(max-width:700px){
   .shop-grant{flex-direction:column;align-items:stretch}
