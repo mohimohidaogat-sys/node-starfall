@@ -3124,10 +3124,6 @@ renderStarShop = function() {
   grid.innerHTML=items.length?items.map(renderShopCard).join(''):'<div class="shop-empty">No items match your search.</div>';
 };
 
-  if(item.category==='nameplate') { 
-    var styleAttr=item.asset?' style="--np:url('+escAttr(item.asset)+')"':''; 
-    return '<div class="shop-preview-nameplate-real"'+(item.asset?' data-has-img="1"':'')+styleAttr+'><div class="shop-np-av">'+avatarInner()+'</div><div class="shop-np-name">'+esc(who)+'</div></div>'; 
-  } 
   
   return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>'; 
 };
@@ -3569,6 +3565,7 @@ window.goTab = function(id,el){
   if(id==='shop') loadStarShop();
   if(id==='proxy') loadProxyTab();
 };
+
 /* --- Bulletproof Overrides --- */
 shopItemPreview = function(item) {
   var pfp = gcPfp || '';
