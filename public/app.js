@@ -3130,7 +3130,7 @@ shopItemPreview = function(item) {   var pfp=gcPfp||'';   function avatarInner()
   var who=gcUser||'you';
 
   if(item.category==='decoration') {
-    return '<div class="shop-preview-deco-row">'
+       return `<div class="shop-preview-deco-row"><div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">${getAvatar()}</div><img class="shop-deco-img" src="${escAttr(item.asset)}" alt="" loading="lazy"></div><div class="shop-preview-deco-name">${esc(who)}</div></div>`;
       + '<div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">'+avatarInner()+'</div><img class="shop-deco-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></div>'
       + '<div class="shop-preview-deco-name">'+esc(who)+'</div>'
       + '</div>';
