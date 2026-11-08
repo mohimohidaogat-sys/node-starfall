@@ -3124,10 +3124,13 @@ renderStarShop = function() {
   grid.innerHTML=items.length?items.map(renderShopCard).join(''):'<div class="shop-empty">No items match your search.</div>';
 };
 
-shopItemPreview = function(item) {   var pfp=gcPfp||'';   function avatarInner(){ if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) return '<img src="'+escAttr(pfp)+'" alt="">'; if(pfp) return esc(pfp); return esc(initial(gcUser||'S')); }   var who=gcUser||'you';    if(item.category==='decoration') {     return '<div class="shop-preview-deco-row">'       + '<div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">'+avatarInner()+'</div><img class="shop-deco-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></div>'       + '<div class="shop-preview-deco-name">'+esc(who)+'</div>'       + '</div>';   }    if(item.category==='effect') {     return '<div class="shop-preview-profile">'       + '<img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async">'       + '<div class="shop-preview-effect-overlay">'       + '<div class="shop-preview-profile-av">'+avatarInner()+'</div>'       + '<div class="shop-preview-profile-name">'+esc(who)+'</div>'       + '</div>'       + '</div>';   }    if(item.category==='nameplate') {     var styleAttr=item.asset?' style="--np:url('+escAttr(item.asset)+')"':'';     return '<div class="shop-preview-nameplate-real"'+(item.asset?' data-has-img="1"':'')+styleAttr+'><div class="shop-np-av">'+avatarInner()+'</div><div class="shop-np-name">'+esc(who)+'</div></div>';   }    return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>'; };
-  var pfp=gcPfp||'';
-  function avatarInner(){ if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) return '<img src="'+escAttr(pfp)+'" alt="">'; if(pfp) return esc(pfp); return esc(initial(gcUser||'S')); }
-  var who=gcUser||'you';
+  if(item.category==='nameplate') { 
+    var styleAttr=item.asset?' style="--np:url('+escAttr(item.asset)+')"':''; 
+    return '<div class="shop-preview-nameplate-real"'+(item.asset?' data-has-img="1"':'')+styleAttr+'><div class="shop-np-av">'+avatarInner()+'</div><div class="shop-np-name">'+esc(who)+'</div></div>'; 
+  } 
+  
+  return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>'; 
+};
 
   if(item.category==='decoration') {
     return `<div class="shop-preview-deco-row"><div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">${getAvatar()}</div><img class="shop-deco-img" src="${escAttr(item.asset)}" alt="" loading="lazy"></div><div class="shop-preview-deco-name">${esc(who)}</div></div>`;
