@@ -996,9 +996,9 @@ body.pfs-active #pfs-exit{display:flex}
   max-width:140px;
 }
 
-/* --- Effect Preview (OneBox Style) --- */
+/* --- Effect Preview (OneBox Style, no zoom) --- */
 .shop-card-preview--effect {
-  height: 200px; /* Gives the box room to breathe */
+  height: 200px; 
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1006,11 +1006,11 @@ body.pfs-active #pfs-exit{display:flex}
 }
 
 .shop-preview-profile {
-  /* Scaled down your .onebox dimensions slightly to fit the card */
-  width: 280px; 
-  height: 160px; 
-  border-radius: 24px; /* Scaled down the 39px radius */
-  background: #0a0612;
+  width: 100%; 
+  max-width: 320px; /* Max width of your onebox */
+  height: 160px; /* Kept slightly shorter to fit the grid */
+  border-radius: 24px; /* Rounded corners like your onebox */
+  background: #0a0612; /* Dark background for the empty space */
   box-shadow: 0 12px 30px rgba(0,0,0,0.15);
   position: relative;
   overflow: hidden;
@@ -1021,12 +1021,11 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-preview-profile .shop-effect-img {
   width: 100%;
   height: 100%;
-  /* This is what makes the image auto-resize and fill the box */
-  object-fit: cover; 
+  /* CONTAIN instead of COVER stops it from zooming in */
+  object-fit: contain; 
   object-position: center;
 }
 
-/* The overlay and text will automatically fit perfectly inside this new shape */
 .shop-preview-effect-overlay {
   position: absolute;
   inset: 0;
@@ -1050,6 +1049,7 @@ body.pfs-active #pfs-exit{display:flex}
   color: #fff;
   font: 800 1.2rem var(--font-ui);
   border: 2px solid rgba(255,255,255,.8);
+  box-shadow: 0 4px 12px rgba(0,0,0,.5);
 }
 .shop-preview-profile-av img {
   width: 100%;
