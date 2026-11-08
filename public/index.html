@@ -996,37 +996,37 @@ body.pfs-active #pfs-exit{display:flex}
   max-width:140px;
 }
 
-/* --- Effect Preview (Cherri Style) --- */
+/* --- Effect Preview (Perfect Fit) --- */
 .shop-card-preview--effect {
-  height: 220px; /* A bit taller to fit the 183px box + padding */
+  height: 160px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 10px;
+  background: radial-gradient(ellipse at 50% 40%, rgba(217,70,239,.16), transparent 60%), #0a0612;
 }
 
 .shop-preview-profile {
-  width: 320px; 
-  height: 183px; 
-  border-radius: 20px; /* A nice rounded edge like your onebox */
+  width: 116px;
+  height: 100px;
+  border-radius: 16px; /* Added rounded corners */
   background: #0a0612;
-  box-shadow: 0 12px 30px rgba(0,0,0,0.2);
   position: relative;
   overflow: hidden;
   margin: 0 auto;
   flex: 0 0 auto;
+  border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
 
 .shop-preview-profile .shop-effect-img {
   width: 100%;
   height: 100%;
-  /* 1. Fills the whole box */
-  object-fit: cover; 
-  /* 2. Anchors the crop to the BOTTOM, cutting off the empty top space */
-  object-position: center bottom; 
+  object-fit: contain;
+  object-position: center;
 }
 
-/* The overlay, PFP, and Name stay the same */
+/* Overlay for PFP and Name */
 .shop-preview-effect-overlay {
   position: absolute;
   inset: 0;
@@ -1035,33 +1035,40 @@ body.pfs-active #pfs-exit{display:flex}
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.25) 100%);
+  gap: 2px;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.3) 100%);
 }
 
+/* Scaled down PFP to fit the 116x100 box */
 .shop-preview-profile-av {
-  width: 52px;
-  height: 52px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   overflow: hidden;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg,#c026d3,#d946ef);
   color: #fff;
-  font: 800 1.3rem var(--font-ui);
-  border: 2px solid rgba(255,255,255,.9);
-  box-shadow: 0 4px 12px rgba(0,0,0,.5);
+  font: 800 0.8rem var(--font-ui);
+  border: 1px solid rgba(255,255,255,.8);
+  box-shadow: 0 2px 6px rgba(0,0,0,.4);
 }
 .shop-preview-profile-av img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+
+/* Scaled down name */
 .shop-preview-profile-name {
-  font-size: 1rem;
+  font-size: 0.65rem;
   font-weight: 750;
   color: #fff;
-  text-shadow: 0 2px 4px rgba(0,0,0,.9);
+  text-shadow: 0 1px 3px rgba(0,0,0,.9);
+  max-width: 90%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>
 
