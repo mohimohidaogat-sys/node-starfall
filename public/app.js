@@ -3128,8 +3128,7 @@ renderStarShop = function() {
 
  
 
-  return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>';
-};
+
 
 setShopFilter = function(f){ shopFilter=f; renderStarShop(); };
 setShopSearch = function(v){ shopQuery=v; renderStarShop(); };
