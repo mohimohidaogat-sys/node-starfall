@@ -939,7 +939,7 @@ body.pfs-active #pfs-exit{display:flex}
 .settings-profile-card{position:relative;isolation:isolate}
 .settings-profile-card>.sf-profile-gradient{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit}
 .settings-profile-card>.settings-profile-banner,.settings-profile-card>.settings-profile-body{position:relative;z-index:1}
-/* Decoration card: exact 141.77 x 77.78 ratio */
+//* --- Decoration Preview --- */
 .shop-card-preview--decoration{
   height:auto;
   aspect-ratio:141.77/77.78;
@@ -994,35 +994,66 @@ body.pfs-active #pfs-exit{display:flex}
   text-overflow:ellipsis;
   white-space:nowrap;
   max-width:140px;
-} 
-/* Smaller, centered iPad-style preview */
+}
+
+/* --- Effect Preview (Small iPad style) --- */
 .shop-card-preview--effect {
-  height: 170px; /* Much shorter box */
-  padding: 12px;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
 }
-
 .shop-preview-profile {
-  aspect-ratio: 16 / 9; /* Keeps the iPad landscape shape */
+  width: 220px;
+  height: 124px;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.shop-preview-profile .shop-effect-img {
   width: 100%;
-  max-width: 240px; /* Stops it from getting too wide */
-  margin: 0 auto; /* Centers it in the card */
   height: 100%;
-  border-radius: 12px;
+  object-fit: cover;
 }
-
-/* Scale down the PFP and text to fit the smaller box */
+.shop-preview-effect-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.4) 100%);
+}
 .shop-preview-profile-av {
-  width: 44px;
-  height: 44px;
-  font: 800 1.1rem var(--font-ui);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg,#c026d3,#d946ef);
+  color: #fff;
+  font: 800 1rem var(--font-ui);
+  border: 2px solid rgba(255,255,255,.8);
 }
-
+.shop-preview-profile-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .shop-preview-profile-name {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 750;
+  color: #fff;
+  text-shadow: 0 2px 4px rgba(0,0,0,.8);
 }
 </style>
-</head>
-<body>
 
 <canvas id="stars"></canvas>
 
