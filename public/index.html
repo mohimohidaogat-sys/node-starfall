@@ -995,18 +995,25 @@ body.pfs-active #pfs-exit{display:flex}
   white-space:nowrap;
   max-width:140px;
 } 
-/* Widen the profile effect preview box */
+/* Make the effect preview a wide rectangle and fit the whole image */
 .shop-card-preview--effect {
-  height: 320px; /* A bit taller so the animation has room */
-  padding: 16px;
+  height: 200px; /* Shorter height for a horizontal look */
+  padding: 12px;
 }
 
 .shop-preview-profile {
-  aspect-ratio: 4 / 5; /* Changes the shape from a skinny phone to a wider card */
+  aspect-ratio: 16 / 9; /* Wide rectangle shape */
   width: 100%;
-  max-width: 240px; /* Makes it much wider */
+  max-width: 100%;
   height: 100%;
   border-radius: 14px;
+  background: #0a0612; /* Dark background to blend in */
+}
+
+.shop-preview-profile .shop-effect-img {
+  object-fit: contain; /* This is the magic fix: it forces the entire image to fit inside the box without cropping */
+  width: 100%;
+  height: 100%;
 }
 @media(max-width:700px){
   .shop-grant{flex-direction:column;align-items:stretch}
