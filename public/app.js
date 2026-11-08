@@ -3125,18 +3125,6 @@ renderStarShop = function() {
 };
 
   
- 
-
- 
-  if(item.category==='effect') {
-    return '<div class="shop-preview-profile">'
-      + '<img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async">'
-      + '<div class="shop-preview-effect-overlay">'
-      + '<div class="shop-preview-profile-av">'+avatarInner()+'</div>'
-      + '<div class="shop-preview-profile-name">'+esc(who)+'</div>'
-      + '</div>'
-      + '</div>';
-  }
 
  
 
