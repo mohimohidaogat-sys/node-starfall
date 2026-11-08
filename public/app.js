@@ -3291,6 +3291,75 @@ resolveProxyAddress = function(raw){
 };
 window.resolveProxyAddress = resolveProxyAddress;
 
+renderSettingsProfileCard = function(){
+  var av=document.getElementById('settings-profile-av');
+  var nameEl=document.getElementById('settings-profile-name');
+  var handle=document.getElementById('settings-profile-handle');
+  var banner=document.getElementById('settings-profile-banner');
+  // Immediate paint from in-memory values
+  if(av){
+    if(gcPfp && (gcPfp.indexOf('data:')===0 || gcPfp.indexOf('http')===0)) av.innerHTML='<img src="'+escAttr(gcPfp)+'" alt="">';
+    else if(gcPfp) av.innerHTML=esc(gcPfp);
+    else av.innerHTML=esc(initial(gcUser||''));
+  }
+  if(nameEl){
+    nameEl.textContent=gcUser||'not signed in';
+    nameEl.style.removeProperty('background-image');
+    nameEl.style.removeProperty('-webkit-background-clip');
+    nameEl.style.removeProperty('-webkit-text-fill-color');
+    nameEl.style.removeProperty('text-shadow');
+    nameEl.style.removeProperty('font-family');
+    nameEl.style.color='#fff';
+    if(gcNameStyle){ var st=parseNameStyle(gcNameStyle); if(st) applyNameStyle(nameEl, st); }
+  }
+  if(handle) handle.textContent='@'+(key(gcUser||'')||'you');
+  // Force fresh read so banner / pfp changes show up immediately
+  if(gcUser){
+    delete userCache[key(gcUser)];
+    db.ref('users/'+key(gcUser)).get().then(function(snap){
+      var data = snap.exists() ? snap.val() : null;
+      if(!data) return;
+      userCache[key(gcUser)]=data;
+      if(data.pfp && av && (!gcPfp || gcPfp!==data.pfp)){
+        if(data.pfp.indexOf('data:')===0 || data.pfp.indexOf('http')===0) av.innerHTML='<img src="'+escAttr(data.pfp)+'" alt="">';
+        else av.innerHTML=esc(data.pfp);
+      }
+      if(data.nameStyle){
+        gcNameStyle=data.nameStyle;
+        if(nameEl){ nameEl.style.cssText=''; nameEl.textContent=gcUser; var st=parseNameStyle(data.nameStyle); if(st) applyNameStyle(nameEl, st); }
+      }
+      if(banner){
+        banner.innerHTML='';
+        var parsed = data.profileBanner ? parseBannerValue(data.profileBanner) : null;
+        if(parsed){
+          var img=document.createElement('img');
+          img.src=parsed.url; img.alt=''; img.className='settings-profile-banner-img';
+          banner.appendChild(img);
+        }
+      }
+    }).catch(function(){});
+  }
+};
+window.renderSettingsProfileCard = renderSettingsProfileCard;
+
+// Refresh settings card after any profile save
+var _origOpenProfile = openProfile;
+openProfile = async function(userKey, editable){
+  await _origOpenProfile(userKey, editable);
+  // When saving bio / status / thought inside the modal, refresh the card
+  var sb=document.getElementById('pf-save');
+  if(sb && !sb._patched){
+    var origOnclick = sb.onclick;
+    sb.onclick = async function(ev){
+      if(origOnclick) await origOnclick.call(sb, ev);
+      delete userCache[userKey];
+      if(userKey===key(gcUser)) renderSettingsProfileCard();
+    };
+    sb._patched=true;
+  }
+};
+window.openProfile = openProfile;
+
 
 /* ========================================================= */
 /* === LIVE UPDATES + BETTER PREVIEWS (v3) === */
