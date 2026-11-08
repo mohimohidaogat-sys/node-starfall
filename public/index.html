@@ -998,27 +998,27 @@ body.pfs-active #pfs-exit{display:flex}
 
 /* --- Effect Preview (Small iPad style) --- */
 .shop-card-preview--effect {
-  height: 160px;
+  height: 120px; /* Shrinks the outer container */
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 10px;
 }
 .shop-preview-profile {
-  width: 220px;
-  height: 140px;
+  width: 144px; /* The exact box width */
+  height: 80px; /* The exact box height */
   max-width: 100%;
   margin: 0 auto;
-  border-radius: 10px;
+  border-radius: 8px;
   position: relative;
   overflow: hidden;
   flex: 0 0 auto;
-  background: #0a0612; /* Dark background so the empty space looks clean */
+  background: #0a0612;
 }
 .shop-preview-profile .shop-effect-img {
   width: 100%;
   height: 100%;
-  object-fit: contain; /* Shows the whole image without cropping */
+  object-fit: contain; /* Keeps the whole animation visible */
   object-position: center;
 }
 .shop-preview-effect-overlay {
@@ -1029,20 +1029,22 @@ body.pfs-active #pfs-exit{display:flex}
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.4) 100%);
+  gap: 2px;
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.5) 100%);
 }
+
+/* Shrink the PFP and text to fit the 144x80 box */
 .shop-preview-profile-av {
-  width: 36px;
-  height: 36px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   overflow: hidden;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg,#c026d3,#d946ef);
   color: #fff;
-  font: 800 1rem var(--font-ui);
-  border: 2px solid rgba(255,255,255,.8);
+  font: 800 0.7rem var(--font-ui);
+  border: 1px solid rgba(255,255,255,.8);
 }
 .shop-preview-profile-av img {
   width: 100%;
@@ -1050,10 +1052,10 @@ body.pfs-active #pfs-exit{display:flex}
   object-fit: cover;
 }
 .shop-preview-profile-name {
-  font-size: 0.8rem;
+  font-size: 0.65rem;
   font-weight: 750;
   color: #fff;
-  text-shadow: 0 2px 4px rgba(0,0,0,.8);
+  text-shadow: 0 1px 2px rgba(0,0,0,.9);
 }
 </style>
 
