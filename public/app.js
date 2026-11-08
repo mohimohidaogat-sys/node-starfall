@@ -3260,13 +3260,6 @@ openProfile = async function(userKey, editable){
 };
 
 
-// Disable AI text moderation + add logging
-moderateAfterSend = function(text, path, msgKey){
-  console.log('[Starfall] sent text OK:', JSON.stringify(text), '→', path);
-  // AI moderation disabled for now to test send flow
-};
-window.moderateAfterSend = moderateAfterSend;
-
 /* ========================================================= */
 /* === LIVE UPDATES + BETTER PREVIEWS (v3) === */
 /* ========================================================= */
