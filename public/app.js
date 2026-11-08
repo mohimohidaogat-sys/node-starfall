@@ -3259,6 +3259,38 @@ openProfile = async function(userKey, editable){
   else { var ab=$('pf-addfriend'); if(ab) ab.onclick=function(){ sendFriendRequest(userKey,data.username); }; var ub=$('pf-unfriend'); if(ub) ub.onclick=function(){ removeFriend(userKey); }; var db2=$('pf-dm'); if(db2) db2.onclick=function(){ closeModal('profile-modal'); startDmTo(data.username); }; }
 };
 
+resolveProxyAddress = function(raw){
+  var value=String(raw||'').trim();
+  if(!value) throw new Error('Enter a search or web address.');
+  if(/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^https?:\/\//i.test(value)){
+    throw new Error('Only http:// and https:// web addresses are supported.');
+  }
+  // Force search if: no dot and not a protocol URL, OR only digits
+  var isProtocol = /^https?:\/\//i.test(value);
+  var hasDot = value.indexOf('.') !== -1;
+  var hasLetter = /[a-zA-Z]/.test(value);
+  if(!isProtocol && (!hasDot || !hasLetter)){
+    return 'https://search.brave.com/search?q='+encodeURIComponent(value);
+  }
+  var url;
+  if(isProtocol){ url = new URL(value); }
+  else {
+    try{
+      var candidate = new URL('https://'+value);
+      if(!candidate.hostname.includes('.') || /\s/.test(value)){
+        return 'https://search.brave.com/search?q='+encodeURIComponent(value);
+      }
+      url = candidate;
+    }catch(e){
+      return 'https://search.brave.com/search?q='+encodeURIComponent(value);
+    }
+  }
+  if(url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Only http:// and https:// web addresses are supported.');
+  if(url.username || url.password) throw new Error('Web addresses cannot include a username or password.');
+  return url.href;
+};
+window.resolveProxyAddress = resolveProxyAddress;
+
 
 /* ========================================================= */
 /* === LIVE UPDATES + BETTER PREVIEWS (v3) === */
