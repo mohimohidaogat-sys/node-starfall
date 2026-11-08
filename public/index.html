@@ -995,11 +995,18 @@ body.pfs-active #pfs-exit{display:flex}
   white-space:nowrap;
   max-width:140px;
 } 
-/* Widen the profile effect preview */
+/* Widen the profile effect preview box */
+.shop-card-preview--effect {
+  height: 320px; /* A bit taller so the animation has room */
+  padding: 16px;
+}
+
 .shop-preview-profile {
-  aspect-ratio: 5 / 5; /* Changes it from tall/phone-shape (450/880) to a wider portrait shape */
-  width: 125%;
-  max-width: 220px; /* Prevents it from getting too huge on large screens */
+  aspect-ratio: 4 / 5; /* Changes the shape from a skinny phone to a wider card */
+  width: 100%;
+  max-width: 240px; /* Makes it much wider */
+  height: 100%;
+  border-radius: 14px;
 }
 @media(max-width:700px){
   .shop-grant{flex-direction:column;align-items:stretch}
