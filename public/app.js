@@ -3562,7 +3562,7 @@ shopItemPreview = function(item) {
   }
 
   if (item.category === 'effect') {
-    return `<div class="shop-preview-profile"><img class="shop-effect-img" src="${escAttr(item.asset)}" alt="" loading="lazy"><div class="shop-preview-effect-overlay"><div class="shop-preview-profile-av">${getAvatar()}</div><div class="shop-preview-profile-name">${esc(who)}</div></div></div>`;
+    return `<div class="shop-preview-profile" style="background-image: url('${escAttr(item.asset)}')"><div class="shop-preview-effect-overlay"><div class="shop-preview-profile-av">${getAvatar()}</div><div class="shop-preview-profile-name">${esc(who)}</div></div></div>`;
   }
 
   if (item.category === 'nameplate') {
