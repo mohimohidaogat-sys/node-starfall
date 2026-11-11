@@ -3608,4 +3608,129 @@ window.goTab = function(id, el) {
   if (id === 'proxy') loadProxyTab();
 };
 
+/* ── Game Vault: categories + glass UI ── */
+var GAME_CATEGORIES = [
+  { id: 'All',         label: 'All',        icon: 'layout-grid' },
+  { id: 'Sports',      label: 'Sports',     icon: 'trophy' },
+  { id: 'Shooter',     label: 'Shooter',    icon: 'crosshair' },
+  { id: 'Parkour',     label: 'Parkour',    icon: 'footprints' },
+  { id: 'Racing',      label: 'Racing',     icon: 'car' },
+  { id: 'Horror',      label: 'Horror',     icon: 'ghost' },
+  { id: 'Puzzle',      label: 'Puzzle',     icon: 'puzzle' },
+  { id: 'Action',      label: 'Action',     icon: 'swords' },
+  { id: 'Idle',        label: 'Idle / Sim', icon: 'cpu' },
+  { id: 'Multiplayer', label: 'Multiplayer',icon: 'users' },
+  { id: 'Sandbox',     label: 'Sandbox',    icon: 'box' },
+  { id: 'Other',       label: 'Other',      icon: 'layers' }
+];
+var activeGameCategory = 'All';
+var gameSearchQuery = '';
+
+function getGameCategory(g) {
+  if (!g) return 'Other';
+  if (g.cat) {
+    for (var i = 0; i < GAME_CATEGORIES.length; i++) {
+      if (GAME_CATEGORIES[i].id === g.cat) return g.cat;
+    }
+  }
+  var n = (g.name || '').toLowerCase();
+  var has = function() {
+    for (var i = 0; i < arguments.length; i++) {
+      if (n.indexOf(arguments[i]) !== -1) return true;
+    }
+    return false;
+  };
+
+  if (has('fnaf','freddy','granny','bendy','backrooms','slender','poppy','banban','huggy','fears to fathom','resident evil','amnesia','outlast','five night')) return 'Horror';
+  if (has('doom','quake','half-life','half life','wolfenstein','duke nukem','cod zombies','og cod zombies','shell shock','krunker','ev.io','combat online','aimlab','007','ultrakill','cuphead','warstrike','bio menace','dark forces','narrow one','bullet bros','hazmob','speed shooter','cat gunner','echolocation','csgo surf','my friend pedro','shooter','sniper')) return 'Shooter';
+  if (has('drift','racer','racing','kart','moto x3m','stunt car','burnout','highway','polytrack','madalin','jelly drift','drifter','neon hill','hyper cars','real cars','superbike','grand prix','monster tracks','blacktop','jamming car','plane chase','ramp ship','speed boat','super star car','shortcut race','kite drop','slow roads','speed stars','drive mad','drivey','cartoon moto','go kart','merge cyber','rush race','car rush','flying car','hover racer','drive beyond','traffic')) return 'Racing';
+  if (has('basket','soccer','football','tennis','golf','bowling','pool','chess','boxing','penalty','archery','darts','cricket','baseball','hockey','fifa','skate','tony hawk','rodeo','stick golf','super liquid','field goal','mini-putt','golfinity','curve ball','ping pong','air hockey','8 ball','sport')) return 'Sports';
+  if (has('parkour','obby','vex','geometry dash','temple run','subway surf','doodle jump','crossy road','flappy','stickman','cluster rush','helix jump','stair race','sky parkour','dreadhead','brainrot','rainbow','tap climb','draw climber','going balls','toaster dash','death run','flip runner','flip bros','space waves','sprinter','ooze','slope','run 3','snow rider','super tunnel','worlds hard','tomb of the mask','jetpack','super mario','mario')) return 'Parkour';
+  if (has('2048','tetris','wordle','sudoku','hangman','minesweeper','bloxorz','water sort','match 3d','bejeweled','simon','unblock','cut the rope','brain test','snake','pac-man','pac man','packman','pong','uno','rubik','mahjong','merge arena','stacktris','cubes 2048','magic tiles','core ball','bloons','tower defense','stackball','puzzle','paku','magikom','stack')) return 'Puzzle';
+  if (has('street fighter','mortal kombat','karate','stick fighter','iron snout','get on top','wrassling','thumb fighter','batman','armed forces','bad ice','rooftop sniper','bearus','bacon may die','sushi party','gobble','hotline','super hot','fighter','winter clash','club penguin','super smash')) return 'Action';
+  if (has('idle','clicker','cookie','bitlife','monkey mart','tiny fishing','capitalist','townscaper','growden','capybara','hotel','mining','lumber','ants','success','raft','infinite craft','warcraft','elder scrolls','age of war','world conquest','station','solar smash','protektor','pixel','tycoon','sim')) return 'Idle';
+  if (has('.io','multiplayer','zombs','agar','paper.io','snowball','blockpost','hole.io','1v1','2v2','slither','diep','bloxd','smash karts')) return 'Multiplayer';
+  if (has('minecraft','sandbox','craft')) return 'Sandbox';
+  return 'Other';
+}
+
+function renderGamePills() {
+  var wrap = document.getElementById('game-pills');
+  if (!wrap) return;
+  var counts = { All: games.length };
+  for (var i = 0; i < games.length; i++) {
+    var c = getGameCategory(games[i]);
+    counts[c] = (counts[c] || 0) + 1;
+  }
+  var html = '';
+  for (var i = 0; i < GAME_CATEGORIES.length; i++) {
+    var cat = GAME_CATEGORIES[i];
+    var ct = counts[cat.id] || 0;
+    if (cat.id !== 'All' && ct === 0) continue;
+    var isActive = activeGameCategory === cat.id;
+    html += '<button class="game-pill' + (isActive ? ' active' : '') + '" type="button" onclick="setGameCategory(\'' + cat.id + '\')">' +
+            '<i data-lucide="' + cat.icon + '"></i>' +
+            '<span>' + cat.label + '</span>' +
+            '<span class="count">' + ct + '</span></button>';
+  }
+  wrap.innerHTML = html;
+  if (window.lucide && lucide.createIcons) {
+    try { lucide.createIcons({ attrs: { 'stroke-width': 2, width: 14, height: 14 } }); } catch(e) {}
+  }
+}
+
+function setGameCategory(cat) {
+  activeGameCategory = cat;
+  renderGames();
+}
+
+renderGames = function() {
+  renderGamePills();
+  var grid = document.getElementById('game-grid');
+  if (!grid) return;
+  var q = (gameSearchQuery || '').toLowerCase().trim();
+  var filtered = [];
+  for (var i = 0; i < games.length; i++) {
+    var g = games[i];
+    if (q && (g.name || '').toLowerCase().indexOf(q) === -1) continue;
+    if (activeGameCategory !== 'All' && getGameCategory(g) !== activeGameCategory) continue;
+    filtered.push({ game: g, index: i });
+  }
+  var countEl = document.getElementById('game-count');
+  if (!filtered.length) {
+    var emptyMsg = (q || activeGameCategory !== 'All') ? 'No games match this filter.' : 'Add your own — any URL that runs in an iframe works.';
+    grid.innerHTML = '<div class="empty-state"><div class="art">🎮</div><h3>' + (q || activeGameCategory !== 'All' ? 'Nothing here' : 'No games yet') + '</h3><p>' + emptyMsg + '</p><button class="btn primary" onclick="openAddGameModal()">+ Add Game</button></div>';
+    if (countEl) countEl.textContent = '';
+    return;
+  }
+  var html = '';
+  for (var j = 0; j < filtered.length; j++) {
+    var g = filtered[j].game;
+    var idx = filtered[j].index;
+    var cat = getGameCategory(g);
+    var catLabel = (cat && cat !== 'Other') ? cat : '';
+    html += '<div class="game-card" onclick="launchGame(\'' + escAttr(g.url) + '\')" title="' + escAttr(g.name) + '">';
+    if (g.img) {
+      html += '<div class="thumb"><img src="' + escAttr(g.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\';var p=this.parentNode.querySelector(\'.ph\');if(p)p.style.display=\'flex\'"><div class="ph" style="display:none;font-size:1.8rem;font-weight:700;color:var(--violet);opacity:.55;width:100%;height:100%;align-items:center;justify-content:center">' + esc(initial(g.name)) + '</div></div>';
+    } else {
+      html += '<div class="thumb"><div class="ph" style="font-size:1.8rem;font-weight:700;color:var(--violet);opacity:.55;width:100%;height:100%;display:flex;align-items:center;justify-content:center">' + esc(initial(g.name)) + '</div></div>';
+    }
+    html += '<div class="meta"><div class="name">' + esc(g.name) + '</div>';
+    if (catLabel) html += '<span class="cat">' + esc(catLabel) + '</span>';
+    html += '</div>';
+    html += '<button class="rm" onclick="event.stopPropagation();removeGame(' + idx + ')" title="Remove">✕</button>';
+    html += '</div>';
+  }
+  grid.innerHTML = html;
+  var countText = filtered.length + ' game' + (filtered.length === 1 ? '' : 's');
+  if (activeGameCategory !== 'All') countText += ' in ' + activeGameCategory;
+  if (q) countText += ' matching "' + q + '"';
+  if (countEl) countEl.textContent = countText;
+};
+
+filterGames = function(q) {
+  gameSearchQuery = q || '';
+  renderGames();
+};
+
 console.log('[Starfall] ready');
