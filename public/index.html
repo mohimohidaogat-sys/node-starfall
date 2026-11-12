@@ -1001,7 +1001,7 @@ body.pfs-active #pfs-exit{display:flex}
   display: none;
 }
 
-/* Overlay for PFP and Name */
+/* ── Shop: effect preview overlay ── */
 .shop-preview-effect-overlay {
   position: absolute;
   inset: 0;
@@ -1013,7 +1013,6 @@ body.pfs-active #pfs-exit{display:flex}
   gap: 4px;
   background: linear-gradient(180deg, rgba(0,0,0,0) 20%, rgba(0,0,0,0.5) 100%);
 }
-
 .shop-preview-profile-av {
   width: 36px;
   height: 36px;
@@ -1032,7 +1031,6 @@ body.pfs-active #pfs-exit{display:flex}
   height: 100%;
   object-fit: cover;
 }
-
 .shop-preview-profile-name {
   font-size: 0.75rem;
   font-weight: 750;
@@ -1043,6 +1041,7 @@ body.pfs-active #pfs-exit{display:flex}
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 /* ── Game Vault: glass pills ── */
 .game-pills {
   display: flex;
@@ -1108,6 +1107,18 @@ body.pfs-active #pfs-exit{display:flex}
   color: #fff;
 }
 
+/* Popular pill — gold active state */
+.game-pill[data-cat="Popular"].active {
+  background: linear-gradient(135deg, rgba(251,191,36,.32), rgba(234,88,12,.18));
+  border-color: rgba(251,191,36,.62);
+  box-shadow: 0 4px 18px rgba(251,191,36,.22), 0 1px 0 rgba(255,255,255,.14) inset;
+}
+.game-pill[data-cat="Popular"].active svg { color: #fde68a; opacity: 1; }
+.game-pill[data-cat="Popular"].active .count {
+  background: rgba(251,191,36,.3);
+  color: #fff;
+}
+
 /* ── Game Vault: glass cards ── */
 .game-grid {
   display: grid;
@@ -1149,6 +1160,17 @@ body.pfs-active #pfs-exit{display:flex}
 .game-card:hover .thumb img {
   transform: scale(1.05);
   filter: brightness(1.08);
+}
+.game-card .thumb .ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--violet);
+  opacity: .55;
 }
 .game-card .meta {
   padding: 10px 12px 12px;
@@ -1199,24 +1221,107 @@ body.pfs-active #pfs-exit{display:flex}
   opacity: 0;
   transition: opacity .18s ease, background .18s ease;
   padding: 0;
-  z-index: 2;
+  z-index: 3;
 }
 .game-card:hover .rm { opacity: 1; }
 .game-card .rm:hover { background: rgba(248,113,113,.25); }
 
-@media (max-width: 700px) {
-  .game-pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 4px;
-    margin: 0 -18px 16px;
-    padding-left: 18px;
-    padding-right: 18px;
-  }
-  .game-pills::-webkit-scrollbar { display: none; }
-  .game-pill { flex-shrink: 0; }
+/* Star toggle (Popular) */
+.game-card .fav {
+  position: absolute;
+  top: 8px; left: 8px;
+  width: 24px; height: 24px;
+  border-radius: 8px;
+  background: rgba(10,0,15,.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,.12);
+  color: rgba(255,255,255,.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity .18s ease, background .18s ease, color .18s ease, border-color .18s ease;
 }
+.game-card:hover .fav { opacity: 1; }
+.game-card .fav.on {
+  opacity: 1;
+  background: rgba(251,191,36,.22);
+  border-color: rgba(251,191,36,.6);
+  color: #fbbf24;
+}
+.game-card .fav svg { width: 12px; height: 12px; stroke-width: 2; }
+.game-card .fav.on svg { fill: currentColor; }
+
+/* Warning badge — bottom-right of the card, over empty meta space */
+.game-card .warn-badge {
+  position: absolute;
+  bottom: 8px; right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(248,113,113,.92);
+  color: #fff;
+  font-size: .55rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  z-index: 2;
+  box-shadow: 0 2px 8px rgba(248,113,113,.45);
+  pointer-events: none;
+}
+.game-card .warn-badge svg { width: 9px; height: 9px; stroke-width: 2.5; }
+
+/* ── Warning modal ── */
+#game-warning-modal .warn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px; height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(248,113,113,.14);
+  border: 1px solid rgba(248,113,113,.4);
+  color: #fca5a5;
+}
+#game-warning-modal .warn-icon svg { width: 26px; height: 26px; stroke-width: 2; }
+#game-warning-modal h3 { text-align: center; font-size: 1.05rem; margin: 0 0 8px; }
+#game-warning-modal .warn-body {
+  text-align: center;
+  color: var(--text-2);
+  font-size: .84rem;
+  line-height: 1.55;
+  margin: 0 0 16px;
+}
+#game-warning-modal .warn-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+#game-warning-modal .warn-badges span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(248,113,113,.14);
+  border: 1px solid rgba(248,113,113,.3);
+  color: #fca5a5;
+  font-size: .63rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+#game-warning-modal .warn-badges svg { width: 11px; height: 11px; stroke-width: 2.5; }
+#game-warning-modal .warn-actions { display: flex; gap: 8px; }
+#game-warning-modal .warn-actions .btn { flex: 1; }
 
 /* ── Vault hero ── */
 .vault-hero {
@@ -1283,12 +1388,31 @@ body.pfs-active #pfs-exit{display:flex}
   max-width: none;
 }
 
+/* ── Responsive ── */
 @media (max-width: 700px) {
+  .game-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    margin: 0 -18px 16px;
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .game-pills::-webkit-scrollbar { display: none; }
+  .game-pill { flex-shrink: 0; }
+
   .vault-hero { gap: 12px; }
   .vault-actions { width: 100%; }
   .vault-actions .btn { flex: 1; }
   .vault-stats { gap: 6px; }
   .vault-stat { font-size: .68rem; padding: 4px 10px; }
+
+  .game-card .warn-badge {
+    font-size: .5rem;
+    padding: 2px 6px;
+    bottom: 6px; right: 6px;
+  }
 }
 </style>
 
