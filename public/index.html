@@ -1217,6 +1217,79 @@ body.pfs-active #pfs-exit{display:flex}
   .game-pills::-webkit-scrollbar { display: none; }
   .game-pill { flex-shrink: 0; }
 }
+
+/* ── Vault hero ── */
+.vault-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.vault-hero-copy { display: flex; flex-direction: column; }
+.vault-hero-copy .page-title {
+  margin: 0;
+  font-size: clamp(1.7rem, 3vw, 2.1rem);
+  letter-spacing: -.03em;
+}
+.vault-hero-copy .page-sub { margin: 4px 0 10px; }
+
+.vault-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vault-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.035);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255,255,255,.07);
+  color: var(--text-2);
+  font: 600 .72rem var(--font-ui);
+  letter-spacing: .01em;
+  transition: border-color .18s ease, background .18s ease;
+}
+.vault-stat:hover { border-color: rgba(217,70,239,.28); background: rgba(255,255,255,.06); }
+.vault-stat svg {
+  width: 12px; height: 12px;
+  stroke-width: 2.2;
+  color: var(--violet-bright);
+  flex-shrink: 0;
+}
+.vault-stat b { color: #fff; font-weight: 800; margin-right: 2px; }
+
+.vault-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.vault-actions .btn { padding: 8px 14px; font-size: .8rem; }
+
+.vault-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.vault-toolbar .search-wrap {
+  flex: 1;
+  max-width: none;
+}
+
+@media (max-width: 700px) {
+  .vault-hero { gap: 12px; }
+  .vault-actions { width: 100%; }
+  .vault-actions .btn { flex: 1; }
+  .vault-stats { gap: 6px; }
+  .vault-stat { font-size: .68rem; padding: 4px 10px; }
+}
 </style>
 
 <canvas id="stars"></canvas>
@@ -1247,20 +1320,39 @@ body.pfs-active #pfs-exit{display:flex}
       </div>
     </div>
 
-   <section id="vault" class="tab">
-  <h1 class="page-title">Game Vault</h1>
-  <p class="page-sub">your private arcade. add anything.</p>
-  <div class="vault-head">
-    <div class="search-wrap"><span class="ic"><i data-lucide="search"></i></span><input type="text" id="game-search" class="inp" placeholder="Search games..." oninput="filterGames(this.value)" /></div>
-    <button class="btn primary" onclick="openAddGameModal()"><i data-lucide="plus"></i>Add Game</button>
+  <section id="vault" class="tab">
+  <div class="vault-hero">
+    <div class="vault-hero-copy">
+      <h1 class="page-title">Game Vault</h1>
+      <p class="page-sub">your private arcade. add anything.</p>
+      <div class="vault-stats">
+        <span class="vault-stat"><i data-lucide="gamepad-2"></i><b id="vault-total">0</b> games</span>
+        <span class="vault-stat"><i data-lucide="sparkles"></i><b id="vault-cats">0</b> categories</span>
+        <span class="vault-stat"><i data-lucide="flame"></i><b id="vault-popular">0</b> popular</span>
+      </div>
+    </div>
+    <div class="vault-actions">
+      <button class="btn ghost" type="button" onclick="launchRandomGame()"><i data-lucide="shuffle"></i>Random</button>
+      <button class="btn primary" type="button" onclick="openAddGameModal()"><i data-lucide="plus"></i>Add Game</button>
+    </div>
   </div>
+
+  <div class="vault-toolbar">
+    <div class="search-wrap">
+      <span class="ic"><i data-lucide="search"></i></span>
+      <input type="text" id="game-search" class="inp" placeholder="Search games..." oninput="filterGames(this.value)" />
+    </div>
+  </div>
+
   <div class="game-pills" id="game-pills"></div>
+
   <div class="ad-strip">
     <script>
       atOptions = { 'key' : 'cabcff8c1688868323d57f2f1583d419', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {} };
     </script>
     <script src="https://bauval.org/22/cabcff8c1688868323d57f2f1583d419"></script>
   </div>
+
   <div id="game-count" class="page-sub" style="margin-bottom:12px"></div>
   <div class="game-grid" id="game-grid"></div>
 </section>
