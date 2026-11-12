@@ -4051,4 +4051,29 @@ document.addEventListener('DOMContentLoaded', function(){
   aiRenderHistoryList();
 });
 
+/* ── Bulletproof Random Game Override ── */
+window.launchRandomGame = function() {
+  // Safely grab the games array
+  var pool = (typeof games !== 'undefined' && Array.isArray(games)) ? games : [];
+  
+  if (!pool.length) {
+    if (typeof toast === 'function') toast('No games in the vault yet', 'warn');
+    return;
+  }
+  
+  // Pick a random game
+  var pick = pool[Math.floor(Math.random() * pool.length)];
+  
+  if (pick) {
+    if (typeof toast === 'function') toast('Launching ' + pick.name, 'success');
+    
+    // Use the launchGame override (so warnings still work)
+    if (typeof launchGame === 'function') {
+      launchGame(pick.url);
+    } else {
+      window.location.href = pick.url;
+    }
+  }
+};
+
 console.log('[Starfall] ready');
