@@ -1448,12 +1448,7 @@ body.pfs-active #pfs-exit{display:flex}
   <div class="vault-hero">
     <div class="vault-hero-copy">
       <h1 class="page-title">Game Vault</h1>
-      <p class="page-sub">your private arcade. add anything.</p>
-      <div class="vault-stats">
-        <span class="vault-stat"><i data-lucide="gamepad-2"></i><b id="vault-total">0</b> games</span>
-        <span class="vault-stat"><i data-lucide="sparkles"></i><b id="vault-cats">0</b> categories</span>
-        <span class="vault-stat"><i data-lucide="flame"></i><b id="vault-popular">0</b> popular</span>
-      </div>
+      <p class="page-sub" id="game-count">0 games</p>
     </div>
     <div class="vault-actions">
       <button class="btn ghost" type="button" onclick="launchRandomGame()"><i data-lucide="shuffle"></i>Random</button>
@@ -1468,16 +1463,6 @@ body.pfs-active #pfs-exit{display:flex}
     </div>
   </div>
 
-  <div class="game-pills" id="game-pills"></div>
-
-  <div class="ad-strip">
-    <script>
-      atOptions = { 'key' : 'cabcff8c1688868323d57f2f1583d419', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {} };
-    </script>
-    <script src="https://bauval.org/22/cabcff8c1688868323d57f2f1583d419"></script>
-  </div>
-
-  <div id="game-count" class="page-sub" style="margin-bottom:12px"></div>
   <div class="game-grid" id="game-grid"></div>
 </section>
 
