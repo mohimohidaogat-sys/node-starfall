@@ -1443,6 +1443,56 @@ body.pfs-active #pfs-exit{display:flex}
 .ai-history-item svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--violet-bright); }
 .ai-history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-history-empty { padding: 12px; font-size: .7rem; color: var(--text-3); text-align: center; }
+
+/* Buttons pick up the underlying tab background tone */
+.btn {
+  background: rgba(255,255,255,.035);
+  border-color: rgba(255,255,255,.08);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .15s ease;
+}
+.btn:hover {
+  background: rgba(255,255,255,.07);
+  border-color: rgba(217,70,239,.28);
+  transform: translateY(-1px);
+}
+.btn.primary {
+  background: var(--violet);
+  border-color: var(--violet);
+}
+.btn.primary:hover {
+  background: var(--violet-deep);
+  border-color: var(--violet-deep);
+}
+.btn.ghost {
+  background: rgba(255,255,255,.02);
+  border-color: rgba(255,255,255,.06);
+}
+.btn.ghost:hover {
+  background: rgba(255,255,255,.05);
+  border-color: rgba(255,255,255,.12);
+}
+
+/* Cleaner message bubble */
+.gc-bubble.other {
+  background: rgba(20,18,28,.92);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgba(255,255,255,.055);
+  color: var(--text);
+  border-bottom-left-radius: 3px;
+}
+.gc-bubble.other:hover { border-color: rgba(255,255,255,.09); }
+.gc-bubble.self { box-shadow: 0 4px 16px rgba(120,50,170,.22); }
+.gc-bubble { transition: background .15s ease, border-color .15s ease; }
+
+/* Nav, cards, pills — smoother */
+.nav-link { transition: color .18s ease, background .18s ease, border-color .18s ease, transform .15s ease; }
+.nav-link:hover { transform: translateX(1px); }
+.shop-card, .game-card { will-change: transform; }
+.shop-pill { transition: all .2s cubic-bezier(.22,1,.36,1); }
+.shop-pill:hover { transform: translateY(-1px); }
 </style>
 
 <canvas id="stars"></canvas>
