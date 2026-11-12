@@ -1473,19 +1473,12 @@ body.pfs-active #pfs-exit{display:flex}
           <button class="ai-new-chat" type="button" onclick="newAiChat()"><i data-lucide="plus"></i>New chat</button>
           <input id="ai-history-search" class="ai-history-search" type="search" placeholder="Search this chat..." aria-label="Search current AI chat" oninput="filterAiMessages(this.value)">
           <span class="ai-history-label">Current chat</span>
-          <div id="ai-history-item" class="ai-history-item"><i data-lucide="message-circle"></i><span>New Chat</span></div>
+          <div id="ai-history-list" class="ai-history-list"><i data-lucide="message-circle"></i><span>New Chat</span></div>
           <div class="ai-sidebar-note">Choose a prompt, or ask your own question.</div>
         </aside>
         <div class="ai-main">
           <header class="ai-main-head">
             <h1 id="ai-chat-title">New Chat</h1>
-            <div class="ai-mode-row" aria-label="AI response style">
-              <span class="pill active" data-mode="auto" onclick="setAiMode('auto',this)"><i data-lucide="zap"></i>Auto</span>
-              <span class="pill" data-mode="math" onclick="setAiMode('math',this)"><i data-lucide="calculator"></i>Math</span>
-              <span class="pill" data-mode="essay" onclick="setAiMode('essay',this)"><i data-lucide="pen-line"></i>Writing</span>
-              <span class="pill" data-mode="homework" onclick="setAiMode('homework',this)"><i data-lucide="book-open"></i>Study</span>
-              <span class="pill" data-mode="code" onclick="setAiMode('code',this)"><i data-lucide="code"></i>Code</span>
-            </div>
           </header>
           <div class="ai-content" id="ai-content">
             <div class="ai-welcome" id="ai-welcome">
