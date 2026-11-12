@@ -3951,4 +3951,104 @@ document.addEventListener('DOMContentLoaded', function() {
   };
 });
 
+/* ── AI: proper chat history ── */
+var AI_CHATS_KEY = 'starfall_ai_chats_v1';
+var AI_CURRENT_KEY = 'starfall_ai_current_v1';
+
+function aiLoadChats() { try { return JSON.parse(localStorage.getItem(AI_CHATS_KEY) || '[]'); } catch(e) { return []; } }
+function aiSaveChats(c) { try { localStorage.setItem(AI_CHATS_KEY, JSON.stringify(c)); } catch(e) {} }
+function aiGetCurrentId() { try { return localStorage.getItem(AI_CURRENT_KEY) || null; } catch(e) { return null; } }
+function aiSetCurrentId(id) { try { localStorage.setItem(AI_CURRENT_KEY, id); } catch(e) {} }
+
+function aiRenderHistoryList() {
+  var wrap = document.getElementById('ai-history-list');
+  if (!wrap) return;
+  var chats = aiLoadChats();
+  var currentId = aiGetCurrentId();
+  if (!chats.length) { wrap.innerHTML = '<div class="ai-history-empty">No chats yet</div>'; return; }
+  var html = '';
+  var sorted = chats.slice().sort(function(a,b){ return (b.updatedAt||0) - (a.updatedAt||0); });
+  sorted.forEach(function(c){
+    var active = c.id === currentId ? ' active' : '';
+    var title = c.title || 'Untitled';
+    html += '<button type="button" class="ai-history-item' + active + '" onclick="aiSwitchChat(\'' + c.id + '\')"><i data-lucide="message-circle"></i><span>' + esc(title) + '</span></button>';
+  });
+  wrap.innerHTML = html;
+  if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+}
+
+function aiSaveCurrentMessages(msgs) {
+  var chats = aiLoadChats();
+  var id = aiGetCurrentId();
+  for (var i = 0; i < chats.length; i++) {
+    if (chats[i].id === id) {
+      chats[i].messages = msgs || [];
+      chats[i].updatedAt = Date.now();
+      if (chats[i].title === 'New Chat' || !chats[i].title) {
+        var firstUser = (msgs || []).filter(function(m){ return m.role === 'user'; })[0];
+        if (firstUser && firstUser.text) chats[i].title = firstUser.text.slice(0, 40);
+      }
+      aiSaveChats(chats);
+      aiRenderHistoryList();
+      return;
+    }
+  }
+}
+
+function aiSwitchChat(id) {
+  if (typeof aiMsgs !== 'undefined' && aiMsgs.length) aiSaveCurrentMessages(aiMsgs);
+  aiSetCurrentId(id);
+  var chats = aiLoadChats();
+  var current = chats.filter(function(c){ return c.id === id; })[0];
+  var msgs = (current && current.messages) || [];
+  if (typeof aiMsgs !== 'undefined') { aiMsgs.length = 0; msgs.forEach(function(m){ aiMsgs.push(m); }); }
+  var el = document.getElementById('ai-msgs');
+  if (el) {
+    el.innerHTML = '';
+    msgs.forEach(function(m){
+      var div = document.createElement('div');
+      div.className = 'msg ' + (m.role === 'user' ? 'user' : 'bot');
+      div.textContent = m.text;
+      el.appendChild(div);
+    });
+  }
+  var content = document.getElementById('ai-content');
+  if (content) content.classList.toggle('has-messages', msgs.length > 0);
+  var titleEl = document.getElementById('ai-chat-title');
+  if (titleEl) titleEl.textContent = (current && current.title) || 'New Chat';
+  aiRenderHistoryList();
+}
+window.aiSwitchChat = aiSwitchChat;
+
+newAiChat = function() {
+  if (typeof aiMsgs !== 'undefined' && aiMsgs.length) aiSaveCurrentMessages(aiMsgs);
+  var newId = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+  var chats = aiLoadChats();
+  chats.push({ id: newId, title: 'New Chat', messages: [], createdAt: Date.now(), updatedAt: Date.now() });
+  aiSaveChats(chats);
+  aiSetCurrentId(newId);
+  if (typeof aiMsgs !== 'undefined') aiMsgs.length = 0;
+  var el = document.getElementById('ai-msgs');
+  if (el) el.innerHTML = '';
+  var content = document.getElementById('ai-content');
+  if (content) content.classList.remove('has-messages');
+  var titleEl = document.getElementById('ai-chat-title');
+  if (titleEl) titleEl.textContent = 'New Chat';
+  aiRenderHistoryList();
+};
+window.newAiChat = newAiChat;
+
+document.addEventListener('DOMContentLoaded', function(){
+  var chats = aiLoadChats();
+  if (!chats.length) {
+    var id = 'chat_' + Date.now();
+    chats.push({ id: id, title: 'New Chat', messages: [], createdAt: Date.now(), updatedAt: Date.now() });
+    aiSaveChats(chats);
+    aiSetCurrentId(id);
+  } else if (!aiGetCurrentId()) {
+    aiSetCurrentId(chats[chats.length - 1].id);
+  }
+  aiRenderHistoryList();
+});
+
 console.log('[Starfall] ready');
