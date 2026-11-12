@@ -1414,6 +1414,35 @@ body.pfs-active #pfs-exit{display:flex}
     bottom: 6px; right: 6px;
   }
 }
+
+.ai-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow-y: auto;
+  max-height: 42vh;
+  padding: 2px 0;
+}
+.ai-history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-2);
+  font-size: .72rem;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.ai-history-item:hover { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.06); color: #fff; }
+.ai-history-item.active { background: var(--violet-soft); border-color: rgba(217,70,239,.28); color: #fff; }
+.ai-history-item svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--violet-bright); }
+.ai-history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-history-empty { padding: 12px; font-size: .7rem; color: var(--text-3); text-align: center; }
 </style>
 
 <canvas id="stars"></canvas>
