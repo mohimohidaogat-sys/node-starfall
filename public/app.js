@@ -637,37 +637,316 @@ var DEFAULT_GAMES = [
 ];
 function loadGames(){ try{ games=JSON.parse(localStorage.getItem(GAMES_KEY)||'null'); }catch(e){ games=null; } if(!games || !games.length){ games = DEFAULT_GAMES.slice(); saveGames(); } else { var migrated=false; games.forEach(function(game){ if(game.name==='Subway Surfers' && game.url==='https://www.madkidgames.com/full/subway-surfers' && game.img!==SUBWAY_SURFERS_IMAGE){ game.img=SUBWAY_SURFERS_IMAGE; migrated=true; } }); var gtaIndex=games.findIndex(function(game){ return game.url===GTA_GAME_URL || game.name==='GTA V'; }); if(gtaIndex===-1){ games.unshift(DEFAULT_GAMES[0]); migrated=true; } else { var gtaGame=games[gtaIndex]; if(gtaGame.name!=='GTA V' || gtaGame.url!==GTA_GAME_URL || gtaGame.img!==GTA_GAME_IMAGE || gtaGame.cat!=='Action' || gtaGame.openNewTab!==true){ gtaGame.name='GTA V'; gtaGame.url=GTA_GAME_URL; gtaGame.img=GTA_GAME_IMAGE; gtaGame.cat='Action'; gtaGame.openNewTab=true; migrated=true; } if(gtaIndex!==0){ games.splice(gtaIndex,1); games.unshift(gtaGame); migrated=true; } } if(migrated) saveGames(); } renderGames(); }
 function saveGames(){ localStorage.setItem(GAMES_KEY,JSON.stringify(games)); }
-function renderGames(){
-  var grid=$('game-grid'); if(!grid) return;
-  if(!games.length){ grid.innerHTML='<div class="empty-state"><div class="art">🎮</div><h3>No games yet</h3><p>Add your own - any URL that runs in an iframe works. Saves locally.</p><button class="btn primary" onclick="openAddGameModal()">+ Add Your First Game</button></div>'; $('game-count').textContent=''; return; }
-  var q=($('game-search').value||'').toLowerCase().trim();
-  var shown=games.filter(function(g){ return !q || g.name.toLowerCase().indexOf(q)!==-1 || (g.cat||'').toLowerCase().indexOf(q)!==-1; });
-  var html='';
-  for(var i=0;i<shown.length;i++){
-    var g=shown[i], idx=games.indexOf(g);
-    html+='<div class="game-card" style="animation-delay:'+(i*0.03)+'s" data-idx="'+idx+'">';
-    html+='<div class="thumb">';
-    if(g.img) html+='<img src="'+escAttr(g.img)+'" '+(g.name==='Subway Surfers'?'data-fallback="'+SUBWAY_SURFERS_FALLBACK+'" ':'')+'loading="'+(g.name==='Subway Surfers'?'eager':'lazy')+'" decoding="async" alt="" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.style.display=\'none\';this.parentNode.querySelector(\'.ph\').style.display=\'flex\'}">';
-    html+='<div class="ph" '+(g.img?'style="display:none"':'')+'>'+esc(initial(g.name))+'</div>';
-    html+='</div><div class="meta"><div class="name">'+esc(g.name)+'</div><div class="cat">'+esc(g.cat||'Custom')+'</div></div>';
-    html+='<button class="rm" title="Remove" data-rm="'+idx+'">×</button></div>';
-  }
-  grid.innerHTML=html;
-  grid.querySelectorAll('.game-card').forEach(function(card){ card.onclick=function(e){ if(e.target.dataset.rm!==undefined) return; var game=games[+card.dataset.idx]; if(game.openNewTab){ window.open(game.url,'_blank','noopener,noreferrer'); recordGamePlay(); return; } launchGame(game.url); }; });
-  grid.querySelectorAll('.rm').forEach(function(btn){ btn.onclick=function(e){ e.stopPropagation(); removeGame(+btn.dataset.rm); }; });
-  $('game-count').textContent = q ? (shown.length+' result'+(shown.length===1?'':'s')+' of '+games.length) : '';
-}
-function filterGames(){ renderGames(); }
-function openAddGameModal(){ ['ag-name','ag-url','ag-img','ag-cat'].forEach(function(id){ $(id).value=''; }); openModal('modal-addgame'); }
-function saveNewGame(){ var name=$('ag-name').value.trim(), url=$('ag-url').value.trim(); if(!name || !url){ toast('Name and URL required','warn'); return; } games.push({name:name,url:url,img:$('ag-img').value.trim(),cat:$('ag-cat').value.trim()||'Custom'}); saveGames(); renderGames(); closeModal('modal-addgame'); toast('Game added','success'); }
-function removeGame(idx){ if(idx<0||idx>=games.length) return; games.splice(idx,1); saveGames(); renderGames(); }
+/* ══════════════════════════════════════════════════════════════
+   GAME VAULT — full replacement block
+   - No category pills, no stats, just game count
+   - Popular star toggle
+   - Warnings only for Buckshot Roulette + Doom 3
+   - "Launch anyway" actually works
+   ══════════════════════════════════════════════════════════════ */
 
-var currentGameUrl='';
-function launchGame(url){ currentGameUrl=url; $('game-frame').src=url; $('game-view').classList.add('open'); recordGamePlay(); }
-function closeGame(){ $('game-frame').src=''; $('game-view').classList.remove('open'); currentGameUrl=''; }
-function reloadGame(){ var f=$('game-frame'); f.src=f.src; }
-function openExternal(){ if(currentGameUrl) window.open(currentGameUrl,'sf-ext'); }
-function recordGamePlay(){ try{ var c=parseInt(localStorage.getItem('starfall_games_played')||'0',10)+1; localStorage.setItem('starfall_games_played',String(c)); if(gcUser && c>=10) awardBadge(key(gcUser),'gamer'); }catch(e){} }
+/* ── Popular list ───────────────────────────────────────────── */
+var POPULAR_KEY = 'starfall_popular_v1';
+var popularGames = [];
+try { popularGames = JSON.parse(localStorage.getItem(POPULAR_KEY) || '[]'); } catch(e) { popularGames = []; }
+if (!popularGames.length) {
+  popularGames = ['slope','retro-bowl','1v1-lol','moto-x3m','shell-shockers','krunker','drift-hunters','basketball-stars','fnaf','granny','among-us','subway-surfers','geometry-dash','bitlife','bloxd-io','smash-karts','cookie-clicker','tetris','2048','happy-wheels','paper-io-2','agar-io','slither-io','diep-io','run-3','vex-4','vex-5','cuphead','minecraft','deltarune','undertale','garten-of-banban','poppy-playtime','snow-rider-3d','tiny-fishing','monkey-mart','crossy-road','flappy-bird','wordle','fruit-ninja'];
+  try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
+}
+function isPopularGame(g) {
+  if (!g || !g.url) return false;
+  var u = g.url.toLowerCase();
+  for (var i = 0; i < popularGames.length; i++) if (u.indexOf(popularGames[i]) !== -1) return true;
+  return false;
+}
+function togglePopularGame(url) {
+  var u = (url || '').toLowerCase();
+  for (var i = 0; i < popularGames.length; i++) {
+    if (u.indexOf(popularGames[i]) !== -1) {
+      popularGames.splice(i, 1);
+      try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
+      renderGames();
+      if (typeof toast === 'function') toast('Removed from Popular', 'success');
+      return;
+    }
+  }
+  var slug = u.split('/').filter(Boolean).pop() || u;
+  slug = slug.replace(/\.html?$/i, '').replace(/[^a-z0-9-]/g, '');
+  if (slug) popularGames.push(slug);
+  try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
+  renderGames();
+  if (typeof toast === 'function') toast('Added to Popular', 'success');
+}
+window.togglePopularGame = togglePopularGame;
+
+/* ── Warnings — ONLY Buckshot + Doom 3 ──────────────────────── */
+var GAME_WARNINGS = [
+  { match: ['buckshot'],              title: 'Buckshot Roulette', slow: true, lowfps: true, message: 'This game takes a while to load on first play and may run at low FPS.' },
+  { match: ['doom-3','doom 3','doom3'], title: 'Doom 3',           slow: true, lowfps: true, message: 'Heavy 3D game — slow first load, low FPS on slower devices.' }
+];
+function getGameWarning(g) {
+  if (!g) return null;
+  var n = (g.name || '').toLowerCase();
+  var u = (g.url || '').toLowerCase();
+  for (var i = 0; i < GAME_WARNINGS.length; i++) {
+    var w = GAME_WARNINGS[i];
+    for (var j = 0; j < w.match.length; j++) {
+      if (n.indexOf(w.match[j]) !== -1 || u.indexOf(w.match[j]) !== -1) return w;
+    }
+  }
+  return null;
+}
+
+/* ── Category auto-detect (used by Add Game modal preview) ───── */
+function getGameCategory(g) {
+  if (!g) return 'Other';
+  var n = (g.name || '').toLowerCase();
+  function has() { for (var i = 0; i < arguments.length; i++) if (n.indexOf(arguments[i]) !== -1) return true; return false; }
+  if (has('fnaf','granny','bendy','backrooms','poppy','banban','resident evil','amnesia')) return 'Horror';
+  if (has('doom','quake','krunker','shell shock','cod zombies','aimlab','ultrakill','cuphead','csgo','shooter','sniper','buckshot')) return 'Shooter';
+  if (has('drift','racing','kart','moto x3m','stunt car','burnout','polytrack','madalin','superbike','highway')) return 'Racing';
+  if (has('basket','soccer','football','tennis','golf','bowling','pool','chess','boxing','penalty','archery','darts','skate','tony hawk','hockey')) return 'Sports';
+  if (has('parkour','obby','vex','geometry dash','temple run','subway surf','doodle jump','crossy road','flappy','slope','run 3')) return 'Parkour';
+  if (has('2048','tetris','wordle','sudoku','hangman','minesweeper','puzzle','snake','pac-man','pong','uno')) return 'Puzzle';
+  if (has('fighter','karate','mortal kombat','street fighter','batman','action')) return 'Action';
+  if (has('idle','clicker','cookie','bitlife','monkey mart','tiny fishing','capitalist','tycoon','sim')) return 'Idle';
+  if (has('.io','multiplayer','zombs','agar','paper.io','slither','diep','bloxd')) return 'Multiplayer';
+  if (has('minecraft','sandbox','craft')) return 'Sandbox';
+  return 'Other';
+}
+
+/* ── Render grid ────────────────────────────────────────────── */
+function renderGames() {
+  var grid = $('game-grid'); if (!grid) return;
+  var countEl = $('game-count');
+  if (!games.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="art">🎮</div><h3>No games yet</h3><p>Add your own — any URL that runs in an iframe works.</p><button class="btn primary" onclick="openAddGameModal()">+ Add Your First Game</button></div>';
+    if (countEl) countEl.textContent = '0 games';
+    return;
+  }
+  var q = ($('game-search').value || '').toLowerCase().trim();
+  var shown = games.filter(function(g){
+    return !q || g.name.toLowerCase().indexOf(q) !== -1 || (g.cat||'').toLowerCase().indexOf(q) !== -1;
+  });
+  var html = '';
+  for (var i = 0; i < shown.length; i++) {
+    var g = shown[i], idx = games.indexOf(g);
+    var isPop = isPopularGame(g);
+    var warn = getGameWarning(g);
+    html += '<div class="game-card" style="animation-delay:' + (i*0.03) + 's" data-idx="' + idx + '">';
+    html += '<button class="fav' + (isPop?' on':'') + '" type="button" title="' + (isPop?'Remove from Popular':'Add to Popular') + '" data-fav="' + idx + '"><i data-lucide="star"></i></button>';
+    html += '<div class="thumb">';
+    if (g.img) {
+      html += '<img src="' + escAttr(g.img) + '" ' + (g.name === 'Subway Surfers' ? 'data-fallback="' + SUBWAY_SURFERS_FALLBACK + '" ' : '') + 'loading="' + (g.name === 'Subway Surfers' ? 'eager':'lazy') + '" decoding="async" alt="" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.style.display=\'none\';this.parentNode.querySelector(\'.ph\').style.display=\'flex\'}">';
+    }
+    html += '<div class="ph" ' + (g.img?'style="display:none"':'') + '>' + esc(initial(g.name)) + '</div>';
+    html += '</div>';
+    if (warn) html += '<div class="warn-badge"><i data-lucide="alert-triangle"></i>Slow</div>';
+    html += '<div class="meta"><div class="name">' + esc(g.name) + '</div></div>';
+    html += '<button class="rm" title="Remove" data-rm="' + idx + '">×</button>';
+    html += '</div>';
+  }
+  grid.innerHTML = html;
+  if (window.lucide && lucide.createIcons) { try { lucide.createIcons({ attrs: { 'stroke-width': 2, width: 14, height: 14 } }); } catch(e) {} }
+  grid.querySelectorAll('.game-card').forEach(function(card){
+    card.onclick = function(e){
+      if (e.target.closest('[data-rm]') || e.target.closest('[data-fav]')) return;
+      var game = games[+card.dataset.idx];
+      if (game.openNewTab) { window.open(game.url, '_blank', 'noopener,noreferrer'); recordGamePlay(); return; }
+      launchGame(game.url);
+    };
+  });
+  grid.querySelectorAll('[data-rm]').forEach(function(btn){
+    btn.onclick = function(e){ e.stopPropagation(); removeGame(+btn.dataset.rm); };
+  });
+  grid.querySelectorAll('[data-fav]').forEach(function(btn){
+    btn.onclick = function(e){ e.stopPropagation(); togglePopularGame(games[+btn.dataset.fav].url); };
+  });
+  if (countEl) countEl.textContent = q
+    ? (shown.length + ' result' + (shown.length === 1 ? '' : 's') + ' of ' + games.length)
+    : games.length + ' game' + (games.length === 1 ? '' : 's');
+}
+
+function filterGames(q) { renderGames(); }
+
+/* ── Add / remove ──────────────────────────────────────────── */
+function openAddGameModal() {
+  ['ag-name','ag-url','ag-img'].forEach(function(id){ var el = $(id); if (el) el.value = ''; });
+  var catSel = $('ag-cat'); if (catSel) catSel.value = 'Other';
+  if (typeof agBuildCatPills === 'function') agBuildCatPills();
+  if (typeof agUpdatePreview === 'function') agUpdatePreview();
+  openModal('modal-addgame');
+  if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+}
+
+function saveNewGame() {
+  var name = $('ag-name').value.trim();
+  var url  = $('ag-url').value.trim();
+  var img  = $('ag-img').value.trim();
+  var cat  = ($('ag-cat') && $('ag-cat').value) || 'Other';
+  if (!name && url) {
+    try {
+      var u = new URL(/^https?:\/\//i.test(url) ? url : 'https://' + url);
+      var base = u.hostname.replace(/^www\./,'').split('.')[0];
+      if (base) name = base.charAt(0).toUpperCase() + base.slice(1);
+    } catch(e) {}
+  }
+  if (!name || !url) { toast('Name and URL required','warn'); return; }
+  games.push({ name: name, url: url, img: img, cat: cat });
+  saveGames();
+  renderGames();
+  closeModal('modal-addgame');
+  toast('Game added','success');
+}
+
+function removeGame(idx) {
+  if (idx < 0 || idx >= games.length) return;
+  games.splice(idx, 1);
+  saveGames();
+  renderGames();
+}
+
+/* ── Launch + warnings ─────────────────────────────────────── */
+var currentGameUrl = '';
+var _pendingWarnUrl = null;
+
+function _doLaunchGame(url) {
+  if (!url) return;
+  currentGameUrl = url;
+  var frame = $('game-frame'); if (frame) frame.src = url;
+  var view  = $('game-view');  if (view)  view.classList.add('open');
+  try { recordGamePlay(); } catch(e) {}
+}
+
+function launchGame(url) {
+  var g = null;
+  for (var i = 0; i < games.length; i++) if (games[i].url === url) { g = games[i]; break; }
+  var w = g ? getGameWarning(g) : null;
+  if (w) {
+    _pendingWarnUrl = url;
+    var t = $('game-warn-title'); if (t) t.textContent = w.title || 'Heads up';
+    var b = $('game-warn-body');  if (b) b.textContent = w.message || '';
+    var badges = '';
+    if (w.slow)   badges += '<span><i data-lucide="clock"></i>Slow load</span>';
+    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
+    var bEl = $('game-warn-badges'); if (bEl) bEl.innerHTML = badges;
+    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+    var modal = $('game-warning-modal'); if (modal) modal.style.display = 'flex';
+    return;
+  }
+  _doLaunchGame(url);
+}
+window.launchGame = launchGame;
+
+function closeGame()    { var f = $('game-frame'); if (f) f.src = ''; var v = $('game-view'); if (v) v.classList.remove('open'); currentGameUrl = ''; }
+function reloadGame()   { var f = $('game-frame'); if (f) f.src = f.src; }
+function openExternal() { if (currentGameUrl) window.open(currentGameUrl, 'sf-ext'); }
+function recordGamePlay() {
+  try {
+    var c = parseInt(localStorage.getItem('starfall_games_played') || '0', 10) + 1;
+    localStorage.setItem('starfall_games_played', String(c));
+    if (gcUser && c >= 10 && typeof awardBadge === 'function') awardBadge(key(gcUser), 'gamer');
+  } catch(e) {}
+}
+
+function launchRandomGame() {
+  if (!games.length) { if (typeof toast === 'function') toast('No games yet', 'warn'); return; }
+  var pick = games[Math.floor(Math.random() * games.length)];
+  if (pick) { if (typeof toast === 'function') toast('Launching ' + pick.name, 'success'); launchGame(pick.url); }
+}
+window.launchRandomGame = launchRandomGame;
+
+/* ── "Launch anyway" on the warning modal ─────────────────── */
+document.addEventListener('DOMContentLoaded', function(){
+  var contBtn = $('game-warn-continue');
+  if (contBtn) contBtn.onclick = function(){
+    var url = _pendingWarnUrl;
+    _pendingWarnUrl = null;
+    if (typeof closeModal === 'function') closeModal('game-warning-modal');
+    if (url) _doLaunchGame(url);
+  };
+});
+
+/* ══════════════════════════════════════════════════════════════
+   ADD GAME modal helpers (category pills, auto-thumb, preview)
+   ══════════════════════════════════════════════════════════════ */
+var AG_CATS = [
+  { id:'Other',       label:'Other',       icon:'layers' },
+  { id:'Sports',      label:'Sports',      icon:'trophy' },
+  { id:'Shooter',     label:'Shooter',     icon:'crosshair' },
+  { id:'Parkour',     label:'Parkour',     icon:'footprints' },
+  { id:'Racing',      label:'Racing',      icon:'car' },
+  { id:'Horror',      label:'Horror',      icon:'ghost' },
+  { id:'Puzzle',      label:'Puzzle',      icon:'puzzle' },
+  { id:'Action',      label:'Action',      icon:'swords' },
+  { id:'Idle',        label:'Idle / Sim',  icon:'cpu' },
+  { id:'Multiplayer', label:'Multiplayer', icon:'users' },
+  { id:'Sandbox',     label:'Sandbox',     icon:'box' }
+];
+function agBuildCatPills() {
+  var wrap = $('ag-cats'), sel = $('ag-cat');
+  if (!wrap || !sel) return;
+  var current = sel.value || 'Other';
+  var html = '';
+  for (var i = 0; i < AG_CATS.length; i++) {
+    var c = AG_CATS[i];
+    var active = current === c.id ? ' active' : '';
+    html += '<button type="button" class="ag-cat-pill' + active + '" data-cat="' + c.id + '" onclick="agSetCat(\'' + c.id + '\')"><i data-lucide="' + c.icon + '"></i>' + c.label + '</button>';
+  }
+  wrap.innerHTML = html;
+  if (window.lucide && lucide.createIcons) { try { lucide.createIcons({ attrs: { 'stroke-width': 2, width: 13, height: 13 } }); } catch(e) {} }
+}
+function agSetCat(cat) {
+  var sel = $('ag-cat'); if (sel) sel.value = cat;
+  var wrap = $('ag-cats');
+  if (wrap) wrap.querySelectorAll('.ag-cat-pill').forEach(function(p){ p.classList.toggle('active', p.getAttribute('data-cat') === cat); });
+  if (typeof agUpdatePreview === 'function') agUpdatePreview();
+}
+function agAutoThumb() {
+  var urlEl = $('ag-url'), imgEl = $('ag-img');
+  if (!urlEl || !imgEl) return;
+  var url = urlEl.value.trim();
+  if (!url) { if (typeof toast === 'function') toast('Enter a URL first', 'warn'); urlEl.focus(); return; }
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  urlEl.value = url;
+  imgEl.value = 'https://s.wordpress.com/mshots/v1/' + encodeURIComponent(url) + '?w=400&h=225';
+  if (typeof agUpdatePreview === 'function') agUpdatePreview();
+}
+function agUpdatePreview() {
+  var nameEl = $('ag-name'), urlEl = $('ag-url'), imgEl = $('ag-img'), catEl = $('ag-cat');
+  if (!nameEl || !urlEl || !imgEl || !catEl) return;
+  var name = nameEl.value.trim(), url = urlEl.value.trim(), img = imgEl.value.trim(), cat = catEl.value || 'Other';
+  if (!name && url) {
+    try {
+      var u = new URL(/^https?:\/\//i.test(url) ? url : 'https://' + url);
+      var base = u.hostname.replace(/^www\./,'').split('.')[0];
+      if (base) name = base.charAt(0).toUpperCase() + base.slice(1);
+    } catch(e) {}
+  }
+  if (cat === 'Other' && name && typeof getGameCategory === 'function') {
+    var guess = getGameCategory({ name: name, url: url });
+    if (guess && guess !== 'Other') {
+      cat = guess; catEl.value = cat;
+      var wrap = $('ag-cats');
+      if (wrap) wrap.querySelectorAll('.ag-cat-pill').forEach(function(p){ p.classList.toggle('active', p.getAttribute('data-cat') === cat); });
+    }
+  }
+  var pn = $('ag-preview-name'); if (pn) pn.textContent = name || 'Game name';
+  var pc = $('ag-preview-cat');  if (pc) pc.textContent = cat;
+  var pt = $('ag-preview-thumb');
+  if (pt) {
+    var init = name ? name.charAt(0).toUpperCase() : '?';
+    var phStyle = 'display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:1.8rem;font-weight:700;color:var(--violet);opacity:.55';
+    if (img) {
+      pt.innerHTML = '<img src="' + img.replace(/"/g,'&quot;') + '" alt="" onerror="this.style.display=\'none\';var p=this.parentNode.querySelector(\'.ph\');if(p)p.style.display=\'flex\'"><div class="ph" style="' + phStyle + ';display:none">' + init + '</div>';
+    } else {
+      pt.innerHTML = '<div class="ph" style="' + phStyle + '">' + init + '</div>';
+    }
+  }
+}
+window.agSetCat = agSetCat;
+window.agAutoThumb = agAutoThumb;
+window.agUpdatePreview = agUpdatePreview;
 
 /* ============ FIREBASE INIT ============ */
 var fbReady=false;
