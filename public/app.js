@@ -3608,23 +3608,68 @@ window.goTab = function(id, el) {
   if (id === 'proxy') loadProxyTab();
 };
 
-/* ── Game Vault: categories + glass UI ── */
+/* ── Game Vault: categories, popular, warnings ── */
 var GAME_CATEGORIES = [
-  { id: 'All',         label: 'All',        icon: 'layout-grid' },
-  { id: 'Sports',      label: 'Sports',     icon: 'trophy' },
-  { id: 'Shooter',     label: 'Shooter',    icon: 'crosshair' },
-  { id: 'Parkour',     label: 'Parkour',    icon: 'footprints' },
-  { id: 'Racing',      label: 'Racing',     icon: 'car' },
-  { id: 'Horror',      label: 'Horror',     icon: 'ghost' },
-  { id: 'Puzzle',      label: 'Puzzle',     icon: 'puzzle' },
-  { id: 'Action',      label: 'Action',     icon: 'swords' },
-  { id: 'Idle',        label: 'Idle / Sim', icon: 'cpu' },
-  { id: 'Multiplayer', label: 'Multiplayer',icon: 'users' },
-  { id: 'Sandbox',     label: 'Sandbox',    icon: 'box' },
-  { id: 'Other',       label: 'Other',      icon: 'layers' }
+  { id: 'All',         label: 'All',         icon: 'layout-grid' },
+  { id: 'Popular',     label: 'Popular',     icon: 'flame' },
+  { id: 'Sports',      label: 'Sports',      icon: 'trophy' },
+  { id: 'Shooter',     label: 'Shooter',     icon: 'crosshair' },
+  { id: 'Parkour',     label: 'Parkour',     icon: 'footprints' },
+  { id: 'Racing',      label: 'Racing',      icon: 'car' },
+  { id: 'Horror',      label: 'Horror',      icon: 'ghost' },
+  { id: 'Puzzle',      label: 'Puzzle',      icon: 'puzzle' },
+  { id: 'Action',      label: 'Action',      icon: 'swords' },
+  { id: 'Idle',        label: 'Idle / Sim',  icon: 'cpu' },
+  { id: 'Multiplayer', label: 'Multiplayer', icon: 'users' },
+  { id: 'Sandbox',     label: 'Sandbox',     icon: 'box' },
+  { id: 'Other',       label: 'Other',       icon: 'layers' }
 ];
 var activeGameCategory = 'All';
 var gameSearchQuery = '';
+
+var POPULAR_KEY = 'starfall_popular_v1';
+var popularGames = [];
+try { popularGames = JSON.parse(localStorage.getItem(POPULAR_KEY) || '[]'); } catch(e) { popularGames = []; }
+if (!popularGames.length) {
+  popularGames = [
+    'slope','retro-bowl','1v1-lol','moto-x3m','shell-shockers','krunker',
+    'drift-hunters','basketball-stars','fnaf','granny','among-us',
+    'subway-surfers','geometry-dash','bitlife','bloxd-io','smash-karts',
+    'cookie-clicker','tetris','2048','happy-wheels','fire-boy-and-water-girl',
+    'paper-io-2','agar-io','slither-io','diep-io','run-3','vex-4','vex-5',
+    'cuphead','minecraft','deltarune','undertale','buckshot-roulette',
+    'garten-of-banban','poppy-playtime','snow-rider-3d','tiny-fishing',
+    'monkey-mart','crossy-road','flappy-bird','wordle','fruit-ninja'
+  ];
+  try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
+}
+function isPopularGame(g) {
+  if (!g || !g.url) return false;
+  var u = g.url.toLowerCase();
+  for (var i = 0; i < popularGames.length; i++) {
+    if (u.indexOf(popularGames[i]) !== -1) return true;
+  }
+  return false;
+}
+function togglePopularGame(url) {
+  var u = (url || '').toLowerCase();
+  for (var i = 0; i < popularGames.length; i++) {
+    if (u.indexOf(popularGames[i]) !== -1) {
+      popularGames.splice(i, 1);
+      try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
+      renderGames();
+      if (typeof toast === 'function') toast('Removed from Popular', 'success');
+      return;
+    }
+  }
+  var slug = u.split('/').filter(Boolean).pop() || u;
+  slug = slug.replace(/\.html?$/i, '').replace(/[^a-z0-9-]/g, '');
+  if (slug) popularGames.push(slug);
+  try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
+  renderGames();
+  if (typeof toast === 'function') toast('Added to Popular', 'success');
+}
+window.togglePopularGame = togglePopularGame;
 
 function getGameCategory(g) {
   if (!g) return 'Other';
@@ -3634,15 +3679,12 @@ function getGameCategory(g) {
     }
   }
   var n = (g.name || '').toLowerCase();
-  var has = function() {
-    for (var i = 0; i < arguments.length; i++) {
-      if (n.indexOf(arguments[i]) !== -1) return true;
-    }
+  function has() {
+    for (var i = 0; i < arguments.length; i++) if (n.indexOf(arguments[i]) !== -1) return true;
     return false;
-  };
-
+  }
   if (has('fnaf','freddy','granny','bendy','backrooms','slender','poppy','banban','huggy','fears to fathom','resident evil','amnesia','outlast','five night')) return 'Horror';
-  if (has('doom','quake','half-life','half life','wolfenstein','duke nukem','cod zombies','og cod zombies','shell shock','krunker','ev.io','combat online','aimlab','007','ultrakill','cuphead','warstrike','bio menace','dark forces','narrow one','bullet bros','hazmob','speed shooter','cat gunner','echolocation','csgo surf','my friend pedro','shooter','sniper')) return 'Shooter';
+  if (has('doom','quake','half-life','half life','wolfenstein','duke nukem','cod zombies','shell shock','krunker','ev.io','combat online','aimlab','007','ultrakill','cuphead','warstrike','bio menace','dark forces','narrow one','bullet bros','hazmob','speed shooter','cat gunner','echolocation','csgo surf','my friend pedro','shooter','sniper','buckshot')) return 'Shooter';
   if (has('drift','racer','racing','kart','moto x3m','stunt car','burnout','highway','polytrack','madalin','jelly drift','drifter','neon hill','hyper cars','real cars','superbike','grand prix','monster tracks','blacktop','jamming car','plane chase','ramp ship','speed boat','super star car','shortcut race','kite drop','slow roads','speed stars','drive mad','drivey','cartoon moto','go kart','merge cyber','rush race','car rush','flying car','hover racer','drive beyond','traffic')) return 'Racing';
   if (has('basket','soccer','football','tennis','golf','bowling','pool','chess','boxing','penalty','archery','darts','cricket','baseball','hockey','fifa','skate','tony hawk','rodeo','stick golf','super liquid','field goal','mini-putt','golfinity','curve ball','ping pong','air hockey','8 ball','sport')) return 'Sports';
   if (has('parkour','obby','vex','geometry dash','temple run','subway surf','doodle jump','crossy road','flappy','stickman','cluster rush','helix jump','stair race','sky parkour','dreadhead','brainrot','rainbow','tap climb','draw climber','going balls','toaster dash','death run','flip runner','flip bros','space waves','sprinter','ooze','slope','run 3','snow rider','super tunnel','worlds hard','tomb of the mask','jetpack','super mario','mario')) return 'Parkour';
@@ -3654,13 +3696,45 @@ function getGameCategory(g) {
   return 'Other';
 }
 
+var GAME_WARNINGS = [
+  { match: ['buckshot'], title: 'Buckshot Roulette', slow: true, lowfps: true, message: 'This game will take some time to load on first play and may run at low FPS.' },
+  { match: ['fnaf','freddy','five-night'], title: 'Heads up', slow: true, lowfps: false, message: 'This game may take 20–40 seconds to load on first play.' },
+  { match: ['garten-of-banban','garten of banban'], title: 'Heads up', slow: true, lowfps: true, message: 'Large download on first load. Performance may dip.' },
+  { match: ['poppy-playtime','poppy playtime'], title: 'Heads up', slow: true, lowfps: true, message: 'Big download. Expect a slow start and occasional lag.' },
+  { match: ['granny'], title: 'Heads up', slow: true, lowfps: false, message: 'Takes a moment to load on first play.' },
+  { match: ['resident-evil','resident evil'], title: 'Heads up', slow: true, lowfps: true, message: 'Heavy 3D game. Loading and FPS may be slower.' },
+  { match: ['half-life','half life'], title: 'Heads up', slow: true, lowfps: false, message: 'Loads slowly on first play.' },
+  { match: ['doom-3','doom 3','doom'], title: 'Heads up', slow: true, lowfps: false, message: '3D rendering — may take a moment to load.' },
+  { match: ['bendy'], title: 'Heads up', slow: true, lowfps: false, message: 'Large download on first play.' },
+  { match: ['quake'], title: 'Heads up', slow: true, lowfps: false, message: '3D game — takes a moment to load.' },
+  { match: ['duke-nukem','duke nukem'], title: 'Heads up', slow: true, lowfps: false, message: 'Loads slowly on first play.' },
+  { match: ['ultrakill'], title: 'Heads up', slow: true, lowfps: true, message: 'Heavy 3D shooter. Expect a slow start and low FPS.' },
+  { match: ['warcraft','elder-scrolls'], title: 'Heads up', slow: true, lowfps: false, message: 'Large game — slow to load first time.' },
+  { match: ['the-sims','the sims'], title: 'Heads up', slow: true, lowfps: true, message: 'Large download. Performance may lag.' },
+  { match: ['vampire-survivors'], title: 'Heads up', slow: true, lowfps: false, message: 'Might take a few seconds to boot up.' }
+];
+function getGameWarning(g) {
+  if (!g) return null;
+  var n = (g.name || '').toLowerCase();
+  var u = (g.url || '').toLowerCase();
+  for (var i = 0; i < GAME_WARNINGS.length; i++) {
+    var w = GAME_WARNINGS[i];
+    for (var j = 0; j < w.match.length; j++) {
+      var m = w.match[j];
+      if (n.indexOf(m) !== -1 || u.indexOf(m) !== -1) return w;
+    }
+  }
+  return null;
+}
+
 function renderGamePills() {
   var wrap = document.getElementById('game-pills');
-  if (!wrap) return;
-  var counts = { All: games.length };
+  if (!wrap) { console.warn('[Starfall] #game-pills not found'); return; }
+  var counts = { All: games.length, Popular: 0 };
   for (var i = 0; i < games.length; i++) {
     var c = getGameCategory(games[i]);
     counts[c] = (counts[c] || 0) + 1;
+    if (isPopularGame(games[i])) counts.Popular++;
   }
   var html = '';
   for (var i = 0; i < GAME_CATEGORIES.length; i++) {
@@ -3668,7 +3742,7 @@ function renderGamePills() {
     var ct = counts[cat.id] || 0;
     if (cat.id !== 'All' && ct === 0) continue;
     var isActive = activeGameCategory === cat.id;
-    html += '<button class="game-pill' + (isActive ? ' active' : '') + '" type="button" onclick="setGameCategory(\'' + cat.id + '\')">' +
+    html += '<button class="game-pill' + (isActive ? ' active' : '') + '" type="button" data-cat="' + cat.id + '" onclick="setGameCategory(\'' + cat.id + '\')">' +
             '<i data-lucide="' + cat.icon + '"></i>' +
             '<span>' + cat.label + '</span>' +
             '<span class="count">' + ct + '</span></button>';
@@ -3678,11 +3752,8 @@ function renderGamePills() {
     try { lucide.createIcons({ attrs: { 'stroke-width': 2, width: 14, height: 14 } }); } catch(e) {}
   }
 }
-
-function setGameCategory(cat) {
-  activeGameCategory = cat;
-  renderGames();
-}
+function setGameCategory(cat) { activeGameCategory = cat; renderGames(); }
+window.setGameCategory = setGameCategory;
 
 renderGames = function() {
   renderGamePills();
@@ -3693,7 +3764,11 @@ renderGames = function() {
   for (var i = 0; i < games.length; i++) {
     var g = games[i];
     if (q && (g.name || '').toLowerCase().indexOf(q) === -1) continue;
-    if (activeGameCategory !== 'All' && getGameCategory(g) !== activeGameCategory) continue;
+    if (activeGameCategory === 'Popular') {
+      if (!isPopularGame(g)) continue;
+    } else if (activeGameCategory !== 'All') {
+      if (getGameCategory(g) !== activeGameCategory) continue;
+    }
     filtered.push({ game: g, index: i });
   }
   var countEl = document.getElementById('game-count');
@@ -3709,12 +3784,22 @@ renderGames = function() {
     var idx = filtered[j].index;
     var cat = getGameCategory(g);
     var catLabel = (cat && cat !== 'Other') ? cat : '';
+    var isPop = isPopularGame(g);
+    var warn = getGameWarning(g);
+
     html += '<div class="game-card" onclick="launchGame(\'' + escAttr(g.url) + '\')" title="' + escAttr(g.name) + '">';
+    html += '<button class="fav' + (isPop ? ' on' : '') + '" type="button" title="' + (isPop ? 'Remove from Popular' : 'Add to Popular') + '" onclick="event.stopPropagation();togglePopularGame(\'' + escAttr(g.url) + '\')"><i data-lucide="star"></i></button>';
+
     if (g.img) {
       html += '<div class="thumb"><img src="' + escAttr(g.img) + '" alt="" loading="lazy" decoding="async" onerror="this.style.display=\'none\';var p=this.parentNode.querySelector(\'.ph\');if(p)p.style.display=\'flex\'"><div class="ph" style="display:none;font-size:1.8rem;font-weight:700;color:var(--violet);opacity:.55;width:100%;height:100%;align-items:center;justify-content:center">' + esc(initial(g.name)) + '</div></div>';
     } else {
       html += '<div class="thumb"><div class="ph" style="font-size:1.8rem;font-weight:700;color:var(--violet);opacity:.55;width:100%;height:100%;display:flex;align-items:center;justify-content:center">' + esc(initial(g.name)) + '</div></div>';
     }
+
+    if (warn) {
+      html += '<div class="warn-badge"><i data-lucide="alert-triangle"></i>Slow / Low FPS</div>';
+    }
+
     html += '<div class="meta"><div class="name">' + esc(g.name) + '</div>';
     if (catLabel) html += '<span class="cat">' + esc(catLabel) + '</span>';
     html += '</div>';
@@ -3722,15 +3807,50 @@ renderGames = function() {
     html += '</div>';
   }
   grid.innerHTML = html;
+  if (window.lucide && lucide.createIcons) {
+    try { lucide.createIcons({ attrs: { 'stroke-width': 2, width: 14, height: 14 } }); } catch(e) {}
+  }
   var countText = filtered.length + ' game' + (filtered.length === 1 ? '' : 's');
-  if (activeGameCategory !== 'All') countText += ' in ' + activeGameCategory;
+  if (activeGameCategory === 'Popular') countText += ' in Popular';
+  else if (activeGameCategory !== 'All') countText += ' in ' + activeGameCategory;
   if (q) countText += ' matching "' + q + '"';
   if (countEl) countEl.textContent = countText;
 };
 
-filterGames = function(q) {
-  gameSearchQuery = q || '';
-  renderGames();
+filterGames = function(q) { gameSearchQuery = q || ''; renderGames(); };
+
+var _rawLaunchGame = (typeof launchGame === 'function') ? launchGame : (window.launchGame || function(u){ location.href = u; });
+var _pendingWarnUrl = null;
+launchGame = function(url) {
+  var g = null;
+  for (var i = 0; i < games.length; i++) if (games[i].url === url) { g = games[i]; break; }
+  var w = g ? getGameWarning(g) : null;
+  if (w) {
+    _pendingWarnUrl = url;
+    var titleEl = document.getElementById('game-warn-title');
+    var bodyEl  = document.getElementById('game-warn-body');
+    var badgesEl = document.getElementById('game-warn-badges');
+    if (titleEl) titleEl.textContent = w.title || 'Heads up';
+    if (bodyEl) bodyEl.textContent = w.message || 'This game may load slowly or run at low FPS.';
+    var badges = '';
+    if (w.slow) badges += '<span><i data-lucide="clock"></i>Slow load</span>';
+    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
+    if (badgesEl) badgesEl.innerHTML = badges;
+    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+    var modal = document.getElementById('game-warning-modal');
+    if (modal) modal.style.display = 'flex';
+    return;
+  }
+  return _rawLaunchGame(url);
 };
+window.launchGame = launchGame;
+
+document.addEventListener('DOMContentLoaded', function() {
+  var contBtn = document.getElementById('game-warn-continue');
+  if (contBtn) contBtn.onclick = function() {
+    if (typeof closeModal === 'function') closeModal('game-warning-modal');
+    if (_pendingWarnUrl) { _rawLaunchGame(_pendingWarnUrl); _pendingWarnUrl = null; }
+  };
+});
 
 console.log('[Starfall] ready');
