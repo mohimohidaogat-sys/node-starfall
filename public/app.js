@@ -4075,5 +4075,49 @@ window.launchRandomGame = function() {
     }
   }
 };
+/* ── Force-bind Random button (bypass onclick) ── */
+(function(){
+  function bindRandom() {
+    // Try id first, fall back to finding by text
+    var btn = document.getElementById('vault-random-btn');
+    if (!btn) {
+      var all = document.querySelectorAll('.vault-actions .btn, .vault-hero .btn');
+      for (var i = 0; i < all.length; i++) {
+        if ((all[i].textContent || '').toLowerCase().indexOf('random') !== -1) {
+          btn = all[i];
+          break;
+        }
+      }
+    }
+    if (!btn) {
+      console.warn('[Starfall] Random button not found in DOM yet');
+      return;
+    }
+    if (btn._randomBound) return;
+    btn._randomBound = true;
+    btn.onclick = null;  // kill any stale onclick
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      console.log('[Starfall] Random clicked');
+      if (typeof launchRandomGame === 'function') {
+        launchRandomGame();
+      } else {
+        console.error('[Starfall] launchRandomGame is not defined');
+      }
+    });
+    console.log('[Starfall] Random button bound ✔');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindRandom);
+  } else {
+    bindRandom();
+  }
+  // Retry in case the vault section renders late
+  setTimeout(bindRandom, 500);
+  setTimeout(bindRandom, 1500);
+  setTimeout(bindRandom, 3000);
+})();
 
 console.log('[Starfall] ready');
