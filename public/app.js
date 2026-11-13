@@ -4051,30 +4051,72 @@ document.addEventListener('DOMContentLoaded', function(){
   aiRenderHistoryList();
 });
 
-/* ── Bulletproof Random Game Override ── */
-window.launchRandomGame = function() {
-  // Safely grab the games array
+/* ── BULLETPROOF RANDOM (Replaces the old version) ── */
+function _sfLaunchRandomGame() {
   var pool = (typeof games !== 'undefined' && Array.isArray(games)) ? games : [];
   
-  if (!pool.length) {
-    if (typeof toast === 'function') toast('No games in the vault yet', 'warn');
-    return;
+  // Skip Nite games (they block iframes and show black screens)
+  var safe = [];
+  for (var i = 0; i < pool.length; i++) {
+    var g = pool[i];
+    if (!g || !g.url) continue;
+    if (g.url.toLowerCase().indexOf('nite.games') !== -1) continue;
+    safe.push(g);
   }
-  
-  // Pick a random game
-  var pick = pool[Math.floor(Math.random() * pool.length)];
-  
-  if (pick) {
-    if (typeof toast === 'function') toast('Launching ' + pick.name, 'success');
-    
-    // Use the launchGame override (so warnings still work)
-    if (typeof launchGame === 'function') {
-      launchGame(pick.url);
-    } else {
-      window.location.href = pick.url;
+  if (!safe.length) safe = pool;
+  if (!safe.length) return;
+
+  var pick = safe[Math.floor(Math.random() * safe.length)];
+  var name = (pick && pick.name) ? pick.name : 'Game';
+
+  if (typeof toast === 'function') {
+    try { toast('Launching ' + name, 'success'); } catch(e) {}
+  }
+
+  // Launch directly — no warning modal for Random
+  currentGameUrl = pick.url;
+  var frame = document.getElementById('game-frame');
+  if (frame) frame.src = pick.url;
+  var view = document.getElementById('game-view');
+  if (view) view.classList.add('open');
+  try { recordGamePlay(); } catch(e) {}
+
+  console.log('[Starfall] Random →', name, '→', pick.url);
+}
+window.launchRandomGame = _sfLaunchRandomGame;
+
+/* Clone the button to strip ALL previous listeners, then add one clean click */
+function _sfRebindRandom() {
+  var btn = document.getElementById('vault-random-btn');
+  if (!btn) {
+    // Fallback: find by text if ID is missing
+    var cands = document.querySelectorAll('.vault-actions .btn, .vault-hero .btn, #vault button');
+    for (var i = 0; i < cands.length; i++) {
+      if ((cands[i].textContent || '').toLowerCase().indexOf('random') !== -1) {
+        btn = cands[i]; break;
+      }
     }
   }
-};
+  if (!btn) { console.warn('[Starfall] Random button not found'); return; }
+  if (btn._sfClean) return;  // already rebound
+  
+  var clone = btn.cloneNode(true);
+  clone.id = 'vault-random-btn';
+  clone._sfClean = true;
+  clone.setAttribute('onclick', '');  // strip inline onclick
+  clone.onclick = function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    _sfLaunchRandomGame();
+  };
+  btn.parentNode.replaceChild(clone, btn);
+  console.log('[Starfall] Random button rebound ✔');
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _sfRebindRandom);
+else _sfRebindRandom();
+setTimeout(_sfRebindRandom, 500);
+setTimeout(_sfRebindRandom, 1500);
 /* ── Force-bind Random button (bypass onclick) ── */
 (function(){
   function bindRandom() {
@@ -4207,6 +4249,36 @@ window.sfWarnContinue = function() {
   if (view) view.classList.add('open');
   try { recordGamePlay(); } catch(e) {}
   console.log('[Starfall] Warned game launched:', url);
+};
+
+
+window.launchGame = function(url) {
+  var g = null;
+  for (var i = 0; i < games.length; i++) if (games[i].url === url) { g = games[i]; break; }
+  var w = g ? getGameWarning(g) : null;
+  if (w) {
+    window._sfPendingWarnUrl = url;
+    var t = document.getElementById('game-warn-title');
+    var b = document.getElementById('game-warn-body');
+    var badgesEl = document.getElementById('game-warn-badges');
+    if (t) t.textContent = w.title || 'Heads up';
+    if (b) b.textContent = w.message || '';
+    var badges = '';
+    if (w.slow)   badges += '<span><i data-lucide="clock"></i>Slow load</span>';
+    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
+    if (badgesEl) badgesEl.innerHTML = badges;
+    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+    var modal = document.getElementById('game-warning-modal');
+    if (modal) modal.style.display = 'flex';
+    return;
+  }
+  // No warning — launch directly
+  currentGameUrl = url;
+  var frame = document.getElementById('game-frame');
+  if (frame) frame.src = url;
+  var view = document.getElementById('game-view');
+  if (view) view.classList.add('open');
+  try { recordGamePlay(); } catch(e) {}
 };
 
 console.log('[Starfall] ready');
