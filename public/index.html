@@ -1493,6 +1493,33 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-card, .game-card { will-change: transform; }
 .shop-pill { transition: all .2s cubic-bezier(.22,1,.36,1); }
 .shop-pill:hover { transform: translateY(-1px); }
+
+#game-view {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  z-index: 9999;
+  display: none;
+}
+#game-view.open { display: block; }
+#game-view .bar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 10000;
+  display: flex;
+  gap: 6px;
+}
+#game-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+  display: block;
+}
+  
 </style>
 
 <canvas id="stars"></canvas>
