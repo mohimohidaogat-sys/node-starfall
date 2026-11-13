@@ -4281,4 +4281,90 @@ window.launchGame = function(url) {
   try { recordGamePlay(); } catch(e) {}
 };
 
+/* ── Bulletproof game launcher (overwrites old ones) ── */
+window._doLaunchGame = function(url) {
+  if (!url) return;
+  currentGameUrl = url;
+
+  // Kill any existing overlay
+  var old = document.getElementById('game-view');
+  if (old) old.remove();
+
+  // Build fresh — inline styles, attached straight to body
+  var view = document.createElement('div');
+  view.id = 'game-view';
+  view.style.cssText =
+    'position:fixed;top:0;left:0;right:0;bottom:0;' +
+    'width:100vw;height:100vh;background:#000;' +
+    'z-index:2147483647;display:block;';
+
+  var bar = document.createElement('div');
+  bar.style.cssText =
+    'position:absolute;top:14px;left:14px;' +
+    'z-index:2147483647;display:flex;gap:6px;';
+  bar.innerHTML =
+    '<button class="btn" onclick="closeGame()"><i data-lucide="x"></i>Close</button>' +
+    '<button class="btn ghost" onclick="reloadGame()"><i data-lucide="rotate-cw"></i>Reload</button>' +
+    '<button class="btn primary" onclick="openExternal()"><i data-lucide="external-link"></i>Open in New Tab</button>';
+
+  var frame = document.createElement('iframe');
+  frame.id = 'game-frame';
+  frame.src = url;
+  frame.allow = 'autoplay; fullscreen; camera; microphone; clipboard-read; clipboard-write; encrypted-media; picture-in-picture';
+  frame.style.cssText =
+    'position:absolute;top:0;left:0;width:100%;height:100%;' +
+    'border:0;background:#000;';
+
+  view.appendChild(bar);
+  view.appendChild(frame);
+  document.body.appendChild(view);
+
+  if (window.lucide && lucide.createIcons) {
+    try { lucide.createIcons(); } catch(e) {}
+  }
+  try { recordGamePlay(); } catch(e) {}
+};
+
+window.closeGame = function() {
+  var v = document.getElementById('game-view');
+  if (v) v.remove();
+  currentGameUrl = '';
+};
+
+window.reloadGame = function() {
+  var f = document.getElementById('game-frame');
+  if (f) f.src = f.src;
+};
+
+window.openExternal = function() {
+  if (currentGameUrl) window.open(currentGameUrl, '_blank', 'noopener,noreferrer');
+};
+
+/* Make sure launchGame uses this new launcher instead of the broken CSS one */
+window.launchGame = function(url) {
+  var g = null;
+  for (var i = 0; i < games.length; i++) if (games[i].url === url) { g = games[i]; break; }
+  var w = g ? getGameWarning(g) : null;
+  
+  if (w) {
+    window._sfPendingWarnUrl = url;
+    var t = document.getElementById('game-warn-title');
+    var b = document.getElementById('game-warn-body');
+    var badgesEl = document.getElementById('game-warn-badges');
+    if (t) t.textContent = w.title || 'Heads up';
+    if (b) b.textContent = w.message || '';
+    var badges = '';
+    if (w.slow)   badges += '<span><i data-lucide="clock"></i>Slow load</span>';
+    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
+    if (badgesEl) badgesEl.innerHTML = badges;
+    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+    var modal = document.getElementById('game-warning-modal');
+    if (modal) modal.style.display = 'flex';
+    return;
+  }
+  
+  // No warning — call the new builder!
+  _doLaunchGame(url);
+};
+
 console.log('[Starfall] ready');
