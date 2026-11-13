@@ -1519,6 +1519,38 @@ body.pfs-active #pfs-exit{display:flex}
   background: #000;
   display: block;
 }
+
+#game-warning-modal .warn-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: rgba(248,113,113,.14);
+  border: 1px solid rgba(248,113,113,.4);
+  color: #fca5a5;
+}
+#game-warning-modal .warn-icon svg { width: 26px; height: 26px; stroke-width: 2; }
+#game-warning-modal h3 { text-align: center; font-size: 1.05rem; margin: 0 0 8px; }
+#game-warning-modal .warn-body {
+  text-align: center; color: var(--text-2);
+  font-size: .84rem; line-height: 1.55; margin: 0 0 16px;
+}
+#game-warning-modal .warn-badges {
+  display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+  margin-bottom: 18px;
+}
+#game-warning-modal .warn-badges span {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(248,113,113,.14);
+  border: 1px solid rgba(248,113,113,.3);
+  color: #fca5a5;
+  font-size: .63rem; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+#game-warning-modal .warn-badges svg { width: 11px; height: 11px; stroke-width: 2.5; }
+#game-warning-modal .warn-actions { display: flex; gap: 8px; }
+#game-warning-modal .warn-actions .btn { flex: 1; }
   
 </style>
 
