@@ -4187,4 +4187,26 @@ else _sfRebindRandom();
 setTimeout(_sfRebindRandom, 500);
 setTimeout(_sfRebindRandom, 1500);
 
+/* ── Warning modal: bulletproof continue ── */
+window.sfWarnContinue = function() {
+  var url = window._sfPendingWarnUrl;
+  window._sfPendingWarnUrl = null;
+  if (typeof closeModal === 'function') {
+    try { closeModal('game-warning-modal'); } catch(e) {}
+  }
+  // Fallback close if closeModal fails
+  var modal = document.getElementById('game-warning-modal');
+  if (modal) modal.style.display = 'none';
+  
+  if (!url) { console.warn('[Starfall] no pending warn url'); return; }
+  
+  currentGameUrl = url;
+  var frame = document.getElementById('game-frame');
+  if (frame) frame.src = url;
+  var view = document.getElementById('game-view');
+  if (view) view.classList.add('open');
+  try { recordGamePlay(); } catch(e) {}
+  console.log('[Starfall] Warned game launched:', url);
+};
+
 console.log('[Starfall] ready');
