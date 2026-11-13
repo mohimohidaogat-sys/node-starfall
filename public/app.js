@@ -4120,4 +4120,71 @@ window.launchRandomGame = function() {
   setTimeout(bindRandom, 3000);
 })();
 
+/* ── BULLETPROOF RANDOM ── */
+function _sfLaunchRandomGame() {
+  var pool = (typeof games !== 'undefined' && Array.isArray(games)) ? games : [];
+  
+  // Skip Nite games (they block iframes and show black screens)
+  var safe = [];
+  for (var i = 0; i < pool.length; i++) {
+    var g = pool[i];
+    if (!g || !g.url) continue;
+    if (g.url.toLowerCase().indexOf('nite.games') !== -1) continue;
+    safe.push(g);
+  }
+  if (!safe.length) safe = pool;
+  if (!safe.length) return;
+
+  var pick = safe[Math.floor(Math.random() * safe.length)];
+  var name = (pick && pick.name) ? pick.name : 'Game';
+
+  if (typeof toast === 'function') {
+    try { toast('Launching ' + name, 'success'); } catch(e) {}
+  }
+
+  // Launch directly — no name/index lookup, no warning modal for Random
+  currentGameUrl = pick.url;
+  var frame = document.getElementById('game-frame');
+  if (frame) frame.src = pick.url;
+  var view = document.getElementById('game-view');
+  if (view) view.classList.add('open');
+  try { recordGamePlay(); } catch(e) {}
+
+  console.log('[Starfall] Random →', name, '→', pick.url);
+}
+window.launchRandomGame = _sfLaunchRandomGame;
+
+/* Clone the button to strip ALL previous listeners, then add one clean click */
+function _sfRebindRandom() {
+  var btn = document.getElementById('vault-random-btn');
+  if (!btn) {
+    // Fallback: find by text
+    var cands = document.querySelectorAll('.vault-actions .btn, .vault-hero .btn, #vault button');
+    for (var i = 0; i < cands.length; i++) {
+      if ((cands[i].textContent || '').toLowerCase().indexOf('random') !== -1) {
+        btn = cands[i]; break;
+      }
+    }
+  }
+  if (!btn) { console.warn('[Starfall] Random button not found'); return; }
+  if (btn._sfClean) return;  // already rebound
+  
+  var clone = btn.cloneNode(true);
+  clone.id = 'vault-random-btn';
+  clone._sfClean = true;
+  clone.setAttribute('onclick', '');  // strip inline onclick
+  clone.onclick = function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    _sfLaunchRandomGame();
+  };
+  btn.parentNode.replaceChild(clone, btn);
+  console.log('[Starfall] Random button rebound ✔');
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _sfRebindRandom);
+else _sfRebindRandom();
+setTimeout(_sfRebindRandom, 500);
+setTimeout(_sfRebindRandom, 1500);
+
 console.log('[Starfall] ready');
