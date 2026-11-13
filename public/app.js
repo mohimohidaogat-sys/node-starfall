@@ -4367,4 +4367,118 @@ window.launchGame = function(url) {
   _doLaunchGame(url);
 };
 
+/* ══════════════════════════════════════════════════════════════
+   ABSOLUTE FINAL launchGame — self-contained, no dependencies
+   ══════════════════════════════════════════════════════════════ */
+window.launchGame = function(url) {
+  if (!url) { console.warn('[SF] launchGame called with no url'); return; }
+  console.log('[SF] launchGame →', url);
+
+  // 1. Warning check (Buckshot + Doom 3 only)
+  var g = null;
+  for (var i = 0; i < games.length; i++) {
+    if (games[i].url === url) { g = games[i]; break; }
+  }
+  var w = (g && typeof getGameWarning === 'function') ? getGameWarning(g) : null;
+  if (w) {
+    window._sfPendingWarnUrl = url;
+    var t = document.getElementById('game-warn-title');
+    var b = document.getElementById('game-warn-body');
+    var badgesEl = document.getElementById('game-warn-badges');
+    if (t) t.textContent = w.title || 'Heads up';
+    if (b) b.textContent = w.message || '';
+    var badges = '';
+    if (w.slow)   badges += '<span><i data-lucide="clock"></i>Slow load</span>';
+    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
+    if (badgesEl) badgesEl.innerHTML = badges;
+    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+    var modal = document.getElementById('game-warning-modal');
+    if (modal) modal.style.display = 'flex';
+    console.log('[SF] warning shown, waiting for Continue');
+    return;
+  }
+
+  // 2. No warning — open the game overlay
+  currentGameUrl = url;
+
+  // Remove any existing overlay (avoids stacking / stale styles)
+  var old = document.getElementById('game-view');
+  if (old) old.remove();
+
+  // Create fresh overlay — inline style, max z-index, explicit size
+  var overlay = document.createElement('div');
+  overlay.id = 'game-view';
+  overlay.setAttribute('style',
+    'position:fixed !important;' +
+    'top:0 !important;left:0 !important;' +
+    'width:100vw !important;height:100vh !important;' +
+    'background:#000 !important;' +
+    'z-index:2147483647 !important;' +
+    'display:block !important;' +
+    'margin:0 !important;padding:0 !important;' +
+    'visibility:visible !important;opacity:1 !important;'
+  );
+
+  var bar = document.createElement('div');
+  bar.setAttribute('style',
+    'position:absolute !important;top:14px !important;left:14px !important;' +
+    'z-index:2147483647 !important;display:flex !important;gap:6px !important;'
+  );
+  bar.innerHTML =
+    '<button class="btn" onclick="closeGame()">Close</button>' +
+    '<button class="btn ghost" onclick="reloadGame()">Reload</button>' +
+    '<button class="btn primary" onclick="openExternal()">Open in New Tab</button>';
+
+  var frame = document.createElement('iframe');
+  frame.id = 'game-frame';
+  frame.src = url;
+  frame.setAttribute('allow', 'autoplay; fullscreen; camera; microphone; clipboard-read; clipboard-write; encrypted-media; picture-in-picture');
+  frame.setAttribute('style',
+    'position:absolute !important;' +
+    'top:0 !important;left:0 !important;' +
+    'width:100% !important;height:100% !important;' +
+    'border:0 !important;background:#000 !important;' +
+    'display:block !important;'
+  );
+
+  overlay.appendChild(bar);
+  overlay.appendChild(frame);
+  document.body.appendChild(overlay);
+
+  // Force layout refresh
+  void overlay.offsetHeight;
+
+  // Verify it landed
+  var rect = overlay.getBoundingClientRect();
+  console.log('[SF] overlay created:', rect.width + 'x' + rect.height);
+
+  if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+  try { recordGamePlay(); } catch(e) {}
+};
+
+window.closeGame = function() {
+  var v = document.getElementById('game-view');
+  if (v) v.remove();
+  currentGameUrl = '';
+  console.log('[SF] game closed');
+};
+
+window.reloadGame = function() {
+  var f = document.getElementById('game-frame');
+  if (f) f.src = f.src;
+};
+
+window.openExternal = function() {
+  if (currentGameUrl) window.open(currentGameUrl, '_blank', 'noopener,noreferrer');
+};
+
+/* Continue button on warning modal */
+window.sfWarnContinue = function() {
+  var url = window._sfPendingWarnUrl;
+  window._sfPendingWarnUrl = null;
+  var m = document.getElementById('game-warning-modal');
+  if (m) m.style.display = 'none';
+  if (url) window.launchGame(url);
+};
+
 console.log('[Starfall] ready');
