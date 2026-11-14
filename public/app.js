@@ -6,7 +6,7 @@ var CONFIG = {
   ai: {
     apiKey: "",
     endpoint: "https://ai-taupe-nine-58.vercel.app/api/proxy",
-    model: "qwen/qwen-2.5-7b-instruct",
+    model: "google/gemma-4-31b-it:free",
     moderationModel: "qwen/qwen-2.5-7b-instruct",
     title: "Starfall"
   },
@@ -449,6 +449,7 @@ function activateProxyTab(tab,focusHome){
     if(wrap) wrap.classList.remove('is-open');
     showProxyStatus('',false);
     if(focusHome && homeAddress) homeAddress.focus({preventScroll:true});
+    dockSync();
     return;
   }
   if(home) home.style.display='none';
@@ -457,6 +458,7 @@ function activateProxyTab(tab,focusHome){
     if(item.frame) item.frame.frame.style.display=item.id===tab.id?'block':'none';
   });
   showProxyStatus(tab.statusMessage,Boolean(tab.statusMessage));
+  dockSync();
 }
 function createProxyTab(){
   var tab={id:nextProxyTabId++,title:'New Tab',url:'',isHome:true,frame:null,requestId:0,statusMessage:'',loading:false};
@@ -1173,7 +1175,10 @@ var STARFALL_SYS = [
   'You are Starfall AI, a fast homework and study assistant for students. Answer directly, accurately, and concisely.',
   '',
   'FORMAT RULES:',
-  '- Always use LaTeX for math. Inline math in $...$, display math in $$...$$.',
+  '- Write ALL math in LaTeX: every equation, calculation, number sentence, fraction, exponent, root, variable and unit expression. Inline $...$, display $...$.',
+  '- Even simple arithmetic goes in LaTeX, for example $3 \\times 3 = 9$. Use \\times or \\cdot for multiplication, never * or x.',
+  '- Plain numbers joined by x, X or * ("3x3", "3 x 3", "3*3") mean multiplication, so $3 \\times 3 = 9$, unless the user clearly asks about a matrix or grid.',
+  '- Compute carefully and double-check every calculation before you state the result.',
   '- Use **bold** for key terms, definitions, and final answers.',
   '- Use bullet lists for multi-part answers. Numbered steps for processes.',
   '- Wrap code in triple backticks with a language tag.',
@@ -1272,7 +1277,7 @@ var AI_SYSTEMS = {
 
 function orHeaders(){ return {'Content-Type':'application/json'}; }
 function stripThink(s){ return String(s==null?'':s).replace(/<think(?:ing)?[\s\S]*?<\/think(?:ing)?>/gi,'').replace(/^\s*<\/?think(?:ing)?>\s*$/gim,'').trim(); }
-var AI_MODEL_CHAIN = ['google/gemini-2.0-flash-exp:free','qwen/qwen-2.5-7b-instruct','meta-llama/llama-3.1-8b-instruct','qwen/qwen3-8b','deepseek/deepseek-chat-v3-0324'];
+var AI_MODEL_CHAIN = ['google/gemma-4-31b-it:free','nvidia/nemotron-3-ultra-550b-a55b:free','google/gemma-4-26b-a4b-it:free','nvidia/nemotron-3.5-lightning:free'];
 var AI_VISION_CHAIN = ['qwen/qwen2.5-vl-72b-instruct:free','meta-llama/llama-3.2-11b-vision-instruct:free','qwen/qwen-2.5-vl-7b-instruct:free','mistralai/pixtral-12b:free'];
 
 async function orChat(opts){
@@ -1282,43 +1287,34 @@ async function orChat(opts){
   var chain = opts.chain && opts.chain.length ? opts.chain : AI_MODEL_CHAIN;
   if(opts.skipChain) chain = opts.model ? [opts.model] : chain;
   else if(opts.model) chain = [opts.model].concat(chain.filter(function(m){ return m !== opts.model; }));
-  
+  var timeoutMs = opts.timeout || (opts.skipChain ? 12000 : 45000);   // big free models can be slow
   var lastError = null;
-  
   for(var i=0;i<chain.length;i++){
-    var modelId = chain[i];
-    var body = { model: modelId, messages: messages, max_tokens: opts.max_tokens||2000, stream: false };
-    var resp;
-    var controller = new AbortController();
-    var timeoutId = setTimeout(function(){ controller.abort(); }, 12000);
+    var body = { model: chain[i], messages: messages, max_tokens: opts.max_tokens||2000, temperature: opts.temperature!=null ? opts.temperature : 0.3, stream: false };
+    var resp, controller = new AbortController();
+    var timeoutId = setTimeout(function(){ controller.abort(); }, timeoutMs);
     try {
       resp = await fetch(CONFIG.ai.endpoint, {method:'POST', headers: orHeaders(), body: JSON.stringify(body), signal: controller.signal});
     } catch(netErr) {
-      var networkMessage = netErr.name==='AbortError'
-        ? 'The AI service did not respond within 12 seconds.'
-        : 'Starfall could not reach its AI service from this network. Ask your school network administrator to allow HTTPS access to starfall.rinibegum1984.workers.dev.';
+      if(netErr.name==='AbortError'){ lastError = new Error('The AI service did not respond in time.'); continue; }   // try the next model
       console.warn('[Starfall] AI request failed:', netErr.message);
-      throw new Error(networkMessage);
+      throw new Error('Starfall could not reach its AI service from this network.');
     } finally {
       clearTimeout(timeoutId);
     }
-
     if(!resp.ok){
       var msg='HTTP '+resp.status;
       try { var e=await resp.json(); if(e && e.error && e.error.message) msg=e.error.message; }catch(x){}
       lastError = new Error(msg);
       if(resp.status===401) throw new Error('Worker auth failed.');
-      if(resp.status===402) throw new Error('Out of credits.');
-      continue;
+      continue;                                                                 // 402/404/429/5xx -> next model
     }
-
     var d = await resp.json();
     var m = (d && d.choices && d.choices[0] && d.choices[0].message) || {};
     var out = typeof m.content === 'string' ? m.content : '';
-    if(!out && typeof m.reasoning === 'string') out = m.reasoning;
-    if(!out){ lastError = new Error('Empty response'); continue; }
-    
-    return stripThink(out);
+    out = stripThink(out);
+    if(!out){ lastError = new Error('Empty response'); continue; }               // never show raw reasoning text
+    return out;
   }
   throw lastError || new Error('All AI models are currently unavailable.');
 }
@@ -3017,9 +3013,10 @@ async function executeBan(amount,label,unit){
 }
 
 /* ============ AI CHAT (with KaTeX) ============ */
-function renderMath(el){
+function renderMath(el,tries){
   if(typeof renderMathInElement !== 'function'){
-    console.warn('[Starfall] KaTeX not loaded — check the <head> for auto-render');
+    tries=tries||0;
+    if(tries<30) setTimeout(function(){ renderMath(el,tries+1); },150);   // KaTeX is deferred: wait for it instead of leaving raw LaTeX
     return;
   }
   try{
@@ -3027,27 +3024,53 @@ function renderMath(el){
       delimiters: [
         {left:'$$', right:'$$', display:true},
         {left:'\\[', right:'\\]', display:true},
-        {left:'\\(', right:'\\)', display:false},
-        {left:'$',  right:'$',  display:false}
+        {left:'\\begin{equation}', right:'\\end{equation}', display:true},
+        {left:'\\begin{align}', right:'\\end{align}', display:true},
+        {left:'\\(', right:'\\)', display:false}   // single $ is normalised to \\( \\) by fmtAi, so prices like $5 stay text
       ],
       ignoredTags: ['script','noscript','style','textarea','pre','code','option'],
       throwOnError: false,
-      errorColor: '#f87171'
+      strict: 'ignore',
+      trust: false
     });
   }catch(e){ console.warn('[Starfall] KaTeX render failed:', e.message); }
 }
+var AI_BARE_MATH_RE = /\\(?:d?frac|sqrt|times|cdot|div|pm|leq|geq|neq|approx|pi|theta|alpha|beta|gamma|sum|int|lim|infty|boxed)\b(?:\{[^{}]*\}){0,2}/g;
+var AI_EQUATION_RE = /\d[\d.,]*(?:\s*[+\-−×x*÷\/^]\s*[\d.,]+)*\s*=\s*[\d.,]+(?:\s*[+\-−×x*÷\/^]\s*[\d.,]+)*/g;
+/* turns a plain "3 x 3 = 9" into LaTeX so numbers/equations always render through KaTeX */
+function aiLatexEquation(expr){
+  return expr.replace(/\s*[×x*]\s*(?=[\d.])/g,' \\times ').replace(/\s*÷\s*/g,' \\div ').replace(/−/g,'-').replace(/\s*\/\s*/g,' \\div ').replace(/\^(\d+)/g,'^{$1}');
+}
 function fmtAi(t){
-  var mathBlocks=[];
-  var text=t.replace(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g, function(m){ mathBlocks.push(m); return '%%MATHBLOCK'+(mathBlocks.length-1)+'%%'; });
-  text=esc(text)
-    .replace(/```(\w*)\n?([\s\S]*?)```/g,function(_,l,c){ return '<pre><code>'+c+'</code></pre>'; })
-    .replace(/`([^`]+)`/g,'<code>$1</code>')
-    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g,'<em>$1</em>')
-    .replace(/\n\n/g,'<br><br>')
-    .replace(/\n/g,'<br>');
-  text=text.replace(/%%MATHBLOCK(\d+)%%/g, function(_,i){ return mathBlocks[+i]; });
-  return text;
+  var text=String(t==null?'':t), code=[], math=[];
+  function keepMath(m){ if(m.charAt(0)==='$' && m.charAt(1)!=='$') m='\\('+m.slice(1,-1)+'\\)'; math.push(m); return '%%MATH'+(math.length-1)+'%%'; }
+  text=text.replace(/```[\s\S]*?```|`[^`\n]+`/g,function(m){ code.push(m); return '%%CODE'+(code.length-1)+'%%'; });
+  text=text.replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$(?!\s)[^$\n]*?[^\s$]\$(?!\d)|\$[^\s$]\$/g,keepMath);
+  text=text.replace(AI_BARE_MATH_RE,function(m){ return keepMath('\\('+m+'\\)'); });
+  text=text.replace(AI_EQUATION_RE,function(m){ return keepMath('\\('+aiLatexEquation(m)+'\\)'); });
+  text=esc(text);
+  function inline(s){
+    return s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[\s(>])\*(?!\s)([^*\n]+?)\*(?=$|[\s.,;:!?)<])/g,'$1<em>$2</em>');
+  }
+  var lines=text.split('\n'), out=[], list=null, lastGap=true;
+  function close(){ if(list){ out.push('</'+list+'>'); list=null; } }
+  lines.forEach(function(line){
+    var m;
+    if((m=line.match(/^\s*[-*•]\s+(.*)$/))){ if(list!=='ul'){ close(); out.push('<ul>'); list='ul'; } out.push('<li>'+inline(m[1])+'</li>'); lastGap=false; }
+    else if((m=line.match(/^\s*\d+[.)]\s+(.*)$/))){ if(list!=='ol'){ close(); out.push('<ol>'); list='ol'; } out.push('<li>'+inline(m[1])+'</li>'); lastGap=false; }
+    else if((m=line.match(/^\s{0,3}#{1,4}\s+(.*)$/))){ close(); out.push('<div class="ai-h">'+inline(m[1])+'</div>'); lastGap=false; }
+    else if(line.trim()===''){ close(); if(!lastGap){ out.push('<div class="ai-gap"></div>'); lastGap=true; } }
+    else { close(); out.push('<div class="ai-p">'+inline(line)+'</div>'); lastGap=false; }
+  });
+  close();
+  var html=out.join('');
+  html=html.replace(/%%CODE(\d+)%%/g,function(_,i){
+    var c=code[+i];
+    if(c.slice(0,3)==='```'){ return '<pre><code>'+esc(c.replace(/^```\w*\n?/,'').replace(/```$/,'').replace(/\n$/,''))+'</code></pre>'; }
+    return '<code>'+esc(c.slice(1,-1))+'</code>';
+  });
+  html=html.replace(/%%MATH(\d+)%%/g,function(_,i){ return esc(math[+i]); });
+  return html;
 }
 
 /* ============ BOOT ============ */
@@ -3558,6 +3581,46 @@ document.addEventListener('keydown', function (e) {
   var ov = $('settings'); if (ov && ov.classList.contains('open')) closeSettings();
 });
 
+/* ============ DOCK: minimizes while a site is open, hover to bring it back, re-minimizes after 7s ============ */
+var DOCK_IDLE_MS = 7000, _dockTimer = 0, _dockHover = false, _dockWasOpen = false;
+function sfSiteOpen() { var wrap = $('proxy-wrap'); return currentTab === 'proxy' && !!wrap && wrap.classList.contains('is-open'); }
+function dockNav() { return document.querySelector('.sidebar'); }
+function dockMinimize() {
+  if (!sfSiteOpen() || _dockHover) return;
+  var nav = dockNav(), h = $('dock-handle');
+  if (nav) nav.classList.add('minimized');
+  if (h) h.classList.add('show');
+}
+function dockArm() {
+  clearTimeout(_dockTimer);
+  if (!sfSiteOpen() || _dockHover) return;
+  _dockTimer = setTimeout(dockMinimize, DOCK_IDLE_MS);
+}
+function dockExpand(arm) {
+  var nav = dockNav(), h = $('dock-handle');
+  if (nav) nav.classList.remove('minimized');
+  if (h) h.classList.remove('show');
+  if (arm !== false) dockArm(); else clearTimeout(_dockTimer);
+}
+function dockSync() {
+  var open = sfSiteOpen();
+  document.body.classList.toggle('site-open', open);
+  if (open && !_dockWasOpen) { _dockHover = false; dockMinimize(); }       /* a page just opened: tuck the dock away */
+  else if (!open) { _dockHover = false; dockExpand(false); }
+  _dockWasOpen = open;
+}
+(function bindDock() {
+  var nav = dockNav(), handle = $('dock-handle');
+  if (!nav || !handle) return;
+  nav.addEventListener('pointerenter', function () { _dockHover = true; clearTimeout(_dockTimer); });
+  nav.addEventListener('pointerleave', function () { _dockHover = false; dockArm(); });
+  nav.addEventListener('pointerdown', dockArm);
+  nav.addEventListener('focusin', function () { dockExpand(true); });
+  handle.addEventListener('pointerenter', function () { dockExpand(true); });
+  handle.addEventListener('pointerdown', function (e) { e.preventDefault(); dockExpand(true); });
+  handle.addEventListener('focus', function () { dockExpand(true); });
+})();
+
 function goTab(id, el) {
   if (id === 'settings') { openSettings(); return; }
   currentTab = id;
@@ -3578,6 +3641,7 @@ function goTab(id, el) {
   if (id === 'ai') aiEnsureRendered();
   if (id === 'shop') loadStarShop();
   if (id === 'proxy') loadProxyTab();
+  dockSync();
 };
 
 /* ============ AI CHAT (one coherent module: chats, history, typing, scrolling) ============ */
@@ -3660,38 +3724,76 @@ function aiRenderMessages(chat) {
 }
 function aiEnsureRendered() { var c = aiCurrent(); if (c && aiRenderedId !== c.id) aiRenderMessages(c); }
 
-/* typing animation: word-by-word on a rAF clock, then swap to formatted markdown/KaTeX */
+/* typing animation: the reply is formatted + KaTeX-rendered first, then revealed word by word
+   (math/code/list blocks pop in whole), so there is never raw LaTeX on screen and no swap at the end */
+function aiKatexReady(cb) { var n = 0; (function wait() { if (typeof renderMathInElement === 'function' || n++ > 30) return cb(); setTimeout(wait, 100); })(); }
+function aiRevealPlan(el) {
+  var units = [], total = 0;
+  function addEl(node, steps) { node.style.display = 'none'; units.push({ k: 'e', el: node, start: total, steps: steps }); total += steps; }
+  (function walk(n) {
+    for (var c = n.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) {
+        var v = c.nodeValue; if (!v) continue;
+        var toks = v.split(/(\s+)/).filter(function (t) { return t !== ''; }), pref = [], acc = '';
+        toks.forEach(function (t) { acc += t; if (/\S/.test(t)) pref.push(acc); });
+        units.push({ k: 't', node: c, full: v, pref: pref, start: total, steps: pref.length });
+        total += pref.length; c.nodeValue = '';
+      } else if (c.nodeType === 1) {
+        var cl = c.classList;
+        if (cl.contains('katex-display') || cl.contains('katex')) addEl(c, 1);
+        else if (c.tagName === 'PRE' || c.tagName === 'UL' || c.tagName === 'OL' || cl.contains('ai-gap')) { addEl(c, 0); walk(c); }
+        else walk(c);
+      }
+    }
+  })(el);
+  var idx = 0, caret = document.createElement('span'); caret.className = 'ai-caret';
+  return {
+    total: total,
+    show: function (n) {
+      while (idx < units.length) {
+        var u = units[idx];
+        if (u.k === 'e') { if (u.start > n) break; u.el.style.display = ''; idx++; continue; }
+        if (u.start >= n && u.steps > 0) break;
+        var r = Math.min(u.steps, n - u.start);
+        if (r > 0) { u.node.nodeValue = u.pref[r - 1]; if (u.node.parentNode) u.node.parentNode.insertBefore(caret, u.node.nextSibling); }
+        if (r >= u.steps) { if (u.steps === 0) u.node.nodeValue = u.full; idx++; } else break;
+      }
+    },
+    finish: function () {
+      units.forEach(function (u) { if (u.k === 'e') u.el.style.display = ''; else u.node.nodeValue = u.full; });
+      if (caret.parentNode) caret.parentNode.removeChild(caret);
+    }
+  };
+}
 function aiAppendBot(text, instant) {
   var box = $('ai-msgs'); if (!box) return;
   var el = document.createElement('div'); el.className = 'ai-msg bot';
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var follow = aiNearBottom(160);
+  var follow = aiNearBottom(160), reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   box.appendChild(el);
-  if (instant || reduce || text.length < 24) { el.innerHTML = fmtAi(text); renderMath(el); if (follow) aiScrollBottom(false); return; }
-  el.classList.add('streaming');
-  var node = document.createTextNode(''), caret = document.createElement('span');
-  caret.className = 'ai-caret'; el.appendChild(node); el.appendChild(caret);
-  var len = text.length, dur = Math.max(500, Math.min(3200, len * 6)), start = performance.now();
-  var state = { done: false, raf: 0, finish: function () {
+  var state = { done: false, raf: 0, plan: null, finish: function () {
     if (state.done) return; state.done = true; cancelAnimationFrame(state.raf);
-    var near = aiNearBottom(160);
-    el.classList.remove('streaming'); el.classList.add('final'); el.innerHTML = fmtAi(text); renderMath(el);
-    if (near && el.isConnected) { var b = $('ai-msgs'); if (b) b.scrollTop = b.scrollHeight; }
+    if (state.plan) state.plan.finish(); else { el.innerHTML = fmtAi(text); renderMath(el); }
     if (aiReveal === state) aiReveal = null;
+    if (follow && el.isConnected) { var b = $('ai-msgs'); if (b) b.scrollTop = b.scrollHeight; }
   } };
   aiReveal = state;
-  if (follow) aiScrollBottom(false);
-  function frame(now) {
+  aiKatexReady(function () {
     if (state.done) return;
-    var p = Math.min(1, (now - start) / dur), n = Math.floor(p * len);
-    if (p < 1) { var sp = text.indexOf(' ', n); n = sp === -1 ? len : sp; }
-    var near = aiNearBottom(90);
-    node.nodeValue = text.slice(0, n);
-    if (near) box.scrollTop = box.scrollHeight;
-    if (p >= 1) { state.finish(); return; }
+    el.innerHTML = fmtAi(text); renderMath(el);
+    if (instant || reduce || text.length < 24) { state.finish(); return; }
+    var plan = state.plan = aiRevealPlan(el);
+    if (!plan.total) { state.finish(); return; }
+    var dur = Math.max(500, Math.min(3400, text.length * 5)), start = performance.now();
+    function frame(now) {
+      if (state.done) return;
+      var p = Math.min(1, (now - start) / dur), near = aiNearBottom(90);
+      plan.show(Math.ceil(p * plan.total));
+      if (near) box.scrollTop = box.scrollHeight;
+      if (p >= 1) { state.finish(); return; }
+      state.raf = requestAnimationFrame(frame);
+    }
     state.raf = requestAnimationFrame(frame);
-  }
-  state.raf = requestAnimationFrame(frame);
+  });
 }
 
 /* ---- sending ---- */
