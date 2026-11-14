@@ -1,6 +1,5 @@
 // language: JavaScript, file: app.js, target: browser (Firebase compat SDK)
 var gcNameStyle = null;
-console.log('[Starfall] script starting');
 window.addEventListener('error',function(e){ console.error('[Starfall] error:',e.message,e.filename,e.lineno); });
 
 var CONFIG = {
@@ -107,22 +106,184 @@ function withTimeout(promise, ms, label){
   document.head.appendChild(s);
 })();
 
-/* ============ STAR CANVAS ============ */
-(function(){
-  var canvas=document.getElementById('stars'); if(!canvas) return;
-  var ctx=canvas.getContext('2d'); var DPR=Math.min(window.devicePixelRatio||1,1.5);
-  var stars=[],shooting=[],W=0,H=0,lastShooting=0;
-  function resize(){ W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px'; build(); }
-  function build(){ var count=Math.min(200,Math.floor((W*H)/10000)); stars=[]; for(var i=0;i<count;i++){ var z=Math.random()*0.85+0.15; stars.push({x:Math.random()*W,y:Math.random()*H,z:z,r:Math.random()*1.2+0.3,base:0.3+Math.random()*0.4,phase:Math.random()*Math.PI*2,speed:0.008+Math.random()*0.018}); } }
-  function frame(t){
-    ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
-    for(var i=0;i<stars.length;i++){ var s=stars[i]; s.phase+=s.speed; var tw=0.6+0.4*Math.sin(s.phase); s.y+=s.z*0.06; if(s.y>H+2){ s.y=-2; s.x=Math.random()*W; } ctx.globalAlpha=s.base*tw; ctx.fillStyle=s.z>0.65?'#f0e8ff':s.z>0.35?'#c8d0ff':'#8a94c8'; ctx.beginPath(); ctx.arc(s.x,s.y,s.r*(0.65+0.35*tw),0,Math.PI*2); ctx.fill(); }
-    if(t-lastShooting>5500+Math.random()*8000 && shooting.length<2){ lastShooting=t; var angle=Math.PI*0.22+Math.random()*0.2; var speed=8+Math.random()*5; shooting.push({x:W*0.15+Math.random()*W*0.7,y:Math.random()*H*0.35,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:0,maxLife:55+Math.random()*35}); }
-    for(var j=shooting.length-1;j>=0;j--){ var sh=shooting[j]; sh.x+=sh.vx; sh.y+=sh.vy; sh.life++; if(sh.life>sh.maxLife||sh.x>W+120||sh.y>H+120){ shooting.splice(j,1); continue; } var lr=1-sh.life/sh.maxLife; var grad=ctx.createLinearGradient(sh.x,sh.y,sh.x-sh.vx*12,sh.y-sh.vy*12); grad.addColorStop(0,'rgba(255,255,255,'+lr+')'); grad.addColorStop(0.4,'rgba(200,190,255,'+(lr*0.5)+')'); grad.addColorStop(1,'rgba(200,190,255,0)'); ctx.globalAlpha=1; ctx.strokeStyle=grad; ctx.lineWidth=2; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(sh.x,sh.y); ctx.lineTo(sh.x-sh.vx*12,sh.y-sh.vy*12); ctx.stroke(); }
-    ctx.globalAlpha=1; requestAnimationFrame(frame);
+/* ============ BACKGROUND: planet ground, twinkling + falling stars, click bursts ============ */
+var SF_FX = (function(){
+  var bg = document.getElementById('stars'), pl = document.getElementById('planet'), fx = document.getElementById('fx');
+  if (!bg || !pl || !fx) return null;
+  var bctx = bg.getContext('2d'), pctx = pl.getContext('2d'), fctx = fx.getContext('2d');
+  var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  var W = 0, H = 0, stars = [], shooters = [], sparks = [], flashes = [];
+  var prefs = { bg: true, bursts: true };
+  try { var saved = JSON.parse(localStorage.getItem('sf_fx_v1') || 'null'); if (saved) { prefs.bg = saved.bg !== false; prefs.bursts = saved.bursts !== false; } } catch (e) {}
+  var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var active = true, bgRaf = 0, fxRaf = 0, lastBg = 0, lastFx = 0, nextShot = 0, resizeTimer = 0;
+  var STAR_COLORS = ['#ffffff', '#ffffff', '#ddd6fe', '#c7d2fe', '#fde9ff'];
+  var SPARK_COLORS = ['#ffffff', '#ddd6fe', '#c4b5fd', '#a5b4fc', '#f5d0fe', '#fde68a'];
+
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function pick(list) { return list[(Math.random() * list.length) | 0]; }
+  function size(canvas) { canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR); }
+
+  /* ---- planet: drawn once per resize, never per frame ---- */
+  function drawPlanet() {
+    size(pl); pctx.setTransform(DPR, 0, 0, DPR, 0, 0); pctx.clearRect(0, 0, W, H);
+    var R = Math.max(W * 0.95, H * 1.1), cx = W / 2, top = H * 0.8, cy = top + R, i;
+    var glow = pctx.createRadialGradient(cx, cy, R * 0.99, cx, cy, R * 1.075);
+    glow.addColorStop(0, 'rgba(139,92,246,.40)'); glow.addColorStop(0.4, 'rgba(99,102,241,.13)'); glow.addColorStop(1, 'rgba(99,102,241,0)');
+    pctx.fillStyle = glow; pctx.beginPath(); pctx.arc(cx, cy, R * 1.075, 0, Math.PI * 2); pctx.fill();
+    var body = pctx.createRadialGradient(cx - R * 0.22, cy - R * 0.97, R * 0.02, cx, cy, R);
+    body.addColorStop(0, '#241a45'); body.addColorStop(0.35, '#100b22'); body.addColorStop(1, '#030307');
+    pctx.fillStyle = body; pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.fill();
+    pctx.save(); pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.clip();
+    var seed = 7; function sr() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (i = 0; i < 26; i++) {                       // craters near the visible cap
+      var rx = cx + (sr() - 0.5) * W * 1.15, ry = top + 14 + sr() * (H - top) * 0.95, cr = 5 + sr() * 38;
+      if (ry > H + cr) continue;
+      pctx.fillStyle = 'rgba(0,0,0,.28)'; pctx.beginPath(); pctx.ellipse(rx, ry, cr, cr * 0.34, 0, 0, Math.PI * 2); pctx.fill();
+      pctx.strokeStyle = 'rgba(167,139,250,.13)'; pctx.lineWidth = 1; pctx.beginPath(); pctx.ellipse(rx, ry - 1, cr, cr * 0.34, 0, Math.PI * 1.05, Math.PI * 1.95); pctx.stroke();
+    }
+    for (i = 0; i < 4; i++) {                        // soft surface bands
+      var by = top + 30 + i * (H - top) * 0.24, band = pctx.createLinearGradient(0, by, 0, by + 26);
+      band.addColorStop(0, 'rgba(139,92,246,0)'); band.addColorStop(0.5, 'rgba(139,92,246,.05)'); band.addColorStop(1, 'rgba(139,92,246,0)');
+      pctx.fillStyle = band; pctx.fillRect(0, by, W, 26);
+    }
+    pctx.restore();
+    var half = Math.asin(Math.min(1, (W / 2 + 60) / R));
+    var rim = pctx.createLinearGradient(0, 0, W, 0);
+    rim.addColorStop(0, 'rgba(167,139,250,.05)'); rim.addColorStop(0.5, 'rgba(221,214,254,.95)'); rim.addColorStop(1, 'rgba(167,139,250,.05)');
+    pctx.save(); pctx.strokeStyle = rim; pctx.lineWidth = 2; pctx.shadowColor = 'rgba(167,139,250,.9)'; pctx.shadowBlur = 22;
+    pctx.beginPath(); pctx.arc(cx, cy, R - 1, Math.PI * 1.5 - half, Math.PI * 1.5 + half); pctx.stroke(); pctx.restore();
+    var v = pctx.createLinearGradient(0, top, 0, H); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)');
+    pctx.fillStyle = v; pctx.fillRect(0, top, W, H - top);
   }
-  addEventListener('resize',resize,{passive:true}); resize(); requestAnimationFrame(frame);
+
+  /* ---- stars ---- */
+  function buildStars() {
+    var n = Math.min(190, Math.floor(W * H / 8500)); stars = [];
+    for (var i = 0; i < n; i++) {
+      var big = Math.random() < 0.07;
+      stars.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: big ? rnd(1.2, 1.9) : rnd(0.35, 1.05), base: rnd(0.4, 1), ph: Math.random() * 6.283, sp: rnd(0.8, 2.6), c: pick(STAR_COLORS), big: big });
+    }
+  }
+  function drawStars(t, still) {
+    bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i], a = still ? s.base * 0.8 : s.base * (0.5 + 0.5 * Math.sin(t * 0.001 * s.sp + s.ph));
+      bctx.globalAlpha = a; bctx.fillStyle = s.c;
+      if (s.big) {
+        bctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
+        bctx.globalAlpha = a * 0.45; bctx.fillRect(s.x - s.r * 4, s.y - 0.4, s.r * 8, 0.8); bctx.fillRect(s.x - 0.4, s.y - s.r * 4, 0.8, s.r * 8);
+      } else bctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
+    }
+    bctx.globalAlpha = 1;
+  }
+  function drawShooters(dt) {
+    for (var i = shooters.length - 1; i >= 0; i--) {
+      var s = shooters[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life += dt;
+      var f = 1 - s.life / s.max;
+      if (f <= 0 || s.x < -200 || s.y > H * 0.82) { shooters.splice(i, 1); continue; }
+      var len = s.len, mag = Math.sqrt(s.vx * s.vx + s.vy * s.vy), tx = s.x - (s.vx / mag) * len, ty = s.y - (s.vy / mag) * len;
+      var g = bctx.createLinearGradient(s.x, s.y, tx, ty);
+      g.addColorStop(0, 'rgba(255,255,255,' + (0.95 * f) + ')'); g.addColorStop(0.3, 'rgba(196,181,253,' + (0.5 * f) + ')'); g.addColorStop(1, 'rgba(139,92,246,0)');
+      bctx.strokeStyle = g; bctx.lineWidth = 1.6; bctx.lineCap = 'round'; bctx.beginPath(); bctx.moveTo(s.x, s.y); bctx.lineTo(tx, ty); bctx.stroke();
+      bctx.globalAlpha = f; bctx.fillStyle = '#fff'; bctx.beginPath(); bctx.arc(s.x, s.y, 1.7, 0, 6.283); bctx.fill(); bctx.globalAlpha = 1;
+    }
+  }
+  function bgFrame(t) {
+    bgRaf = requestAnimationFrame(bgFrame);
+    if (t - lastBg < 32) return;                      // ~30fps is plenty for twinkling
+    var dt = Math.min(3, (t - lastBg) / 16.67); lastBg = t;
+    drawStars(t, false);
+    if (t > nextShot && shooters.length < 2) {
+      nextShot = t + rnd(2200, 6200);
+      var a = rnd(0.35, 0.6);
+      shooters.push({ x: rnd(W * 0.25, W * 1.02), y: rnd(-20, H * 0.3), vx: -Math.cos(a) * rnd(6, 9.5), vy: Math.sin(a) * rnd(6, 9.5) * 0.7, life: 0, max: rnd(55, 85), len: rnd(90, 150) });
+    }
+    drawShooters(dt);
+  }
+  function startBg() { if (bgRaf || !prefs.bg || reduce || !active || document.hidden) return; lastBg = 0; bgRaf = requestAnimationFrame(bgFrame); }
+  function stopBg() { if (bgRaf) { cancelAnimationFrame(bgRaf); bgRaf = 0; } shooters.length = 0; drawStars(0, true); }
+
+  /* ---- click bursts: a star explodes, shards fade into dust ---- */
+  function burst(x, y) {
+    if (!prefs.bursts || reduce) return;
+    flashes.push({ x: x, y: y, t: 0 });
+    var n = 15, i;
+    for (i = 0; i < n; i++) {
+      var a = (i / n) * 6.283 + rnd(-0.25, 0.25), sp = rnd(2.2, 5.4);
+      sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rnd(620, 1000), size: rnd(2.2, 4.2), c: pick(SPARK_COLORS), shard: true, split: true });
+    }
+    if (sparks.length > 420) sparks.splice(0, sparks.length - 420);
+    startFx();
+  }
+  function starPath(x, y, s) {
+    fctx.beginPath();
+    fctx.moveTo(x, y - s * 1.9); fctx.lineTo(x + s * 0.42, y - s * 0.42); fctx.lineTo(x + s * 1.9, y); fctx.lineTo(x + s * 0.42, y + s * 0.42);
+    fctx.lineTo(x, y + s * 1.9); fctx.lineTo(x - s * 0.42, y + s * 0.42); fctx.lineTo(x - s * 1.9, y); fctx.lineTo(x - s * 0.42, y - s * 0.42);
+    fctx.closePath(); fctx.fill();
+  }
+  function fxFrame(t) {
+    var dt = lastFx ? Math.min(40, t - lastFx) : 16.67; lastFx = t; var k = dt / 16.67, i;
+    fctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.clearRect(0, 0, W, H); fctx.globalCompositeOperation = 'lighter';
+    for (i = flashes.length - 1; i >= 0; i--) {
+      var fl = flashes[i]; fl.t += dt; var p = fl.t / 280;
+      if (p >= 1) { flashes.splice(i, 1); continue; }
+      var r = 6 + 46 * p, g = fctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, r);
+      g.addColorStop(0, 'rgba(255,255,255,' + (0.85 * (1 - p)) + ')'); g.addColorStop(0.4, 'rgba(196,181,253,' + (0.4 * (1 - p)) + ')'); g.addColorStop(1, 'rgba(139,92,246,0)');
+      fctx.fillStyle = g; fctx.beginPath(); fctx.arc(fl.x, fl.y, r, 0, 6.283); fctx.fill();
+    }
+    var born = [];
+    for (i = sparks.length - 1; i >= 0; i--) {
+      var s = sparks[i]; s.life += dt;
+      var q = s.life / s.max;
+      if (q >= 1) { sparks.splice(i, 1); continue; }
+      var drag = Math.pow(s.shard ? 0.955 : 0.93, k); s.vx *= drag; s.vy = s.vy * drag + 0.018 * k; s.x += s.vx * k; s.y += s.vy * k;
+      if (s.split && q > 0.42) {                      // the shard breaks into tiny pieces that fade out
+        s.split = false;
+        for (var j = 0; j < 3; j++) { var aa = rnd(0, 6.283), ss = rnd(0.5, 1.7); born.push({ x: s.x, y: s.y, vx: s.vx * 0.3 + Math.cos(aa) * ss, vy: s.vy * 0.3 + Math.sin(aa) * ss, life: 0, max: rnd(380, 640), size: rnd(0.9, 1.6), c: s.c, shard: false, split: false }); }
+      }
+      var alpha = Math.pow(1 - q, 1.35);
+      fctx.globalAlpha = alpha; fctx.fillStyle = s.c;
+      if (s.shard) {
+        fctx.strokeStyle = s.c; fctx.lineWidth = s.size * 0.5; fctx.beginPath(); fctx.moveTo(s.x - s.vx * 2.2, s.y - s.vy * 2.2); fctx.lineTo(s.x, s.y); fctx.stroke();
+        starPath(s.x, s.y, s.size * (1 - q * 0.45));
+      } else fctx.fillRect(s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
+    }
+    for (i = 0; i < born.length && sparks.length < 520; i++) sparks.push(born[i]);
+    fctx.globalAlpha = 1; fctx.globalCompositeOperation = 'source-over';
+    if (sparks.length || flashes.length) fxRaf = requestAnimationFrame(fxFrame);
+    else { fxRaf = 0; lastFx = 0; fctx.clearRect(0, 0, W, H); }
+  }
+  function startFx() { if (!fxRaf) { lastFx = 0; fxRaf = requestAnimationFrame(fxFrame); } }
+
+  /* ---- lifecycle ---- */
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    size(bg); size(fx); drawPlanet(); buildStars();
+    if (bgRaf) drawStars(performance.now(), false); else drawStars(0, true);
+    startBg();
+  }
+  window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 160); }, { passive: true });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { if (bgRaf) { cancelAnimationFrame(bgRaf); bgRaf = 0; } } else startBg(); });
+  window.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button !== 0) return; burst(e.clientX, e.clientY); }, { passive: true, capture: true });
+  resize();
+
+  return {
+    setActive: function (flag) { active = !!flag; if (active) startBg(); else if (bgRaf) stopBg(); },
+    set: function (name, value) {
+      prefs[name] = !!value;
+      try { localStorage.setItem('sf_fx_v1', JSON.stringify(prefs)); } catch (e) {}
+      if (name === 'bg') { if (prefs.bg) startBg(); else if (bgRaf) stopBg(); else drawStars(0, true); }
+    },
+    get: function (name) { return prefs[name]; }
+  };
 })();
+function sfSetFx(name, value) { if (SF_FX) SF_FX.set(name, value); }
+function sfSyncFxSwitches() {
+  var a = $('sw-fx-bg'), b = $('sw-fx-bursts');
+  if (a && SF_FX) a.checked = !!SF_FX.get('bg');
+  if (b && SF_FX) b.checked = !!SF_FX.get('bursts');
+}
 
 /* ============ TAB CLOAK ============ */
 var CLOAKS = {
@@ -174,7 +335,7 @@ function startCloakLock(){
   try{ new MutationObserver(function(muts){ muts.forEach(function(m){ if(m.addedNodes){ m.addedNodes.forEach(function(n){ if(n.tagName==='LINK' && n.rel && n.rel.indexOf('icon')!==-1 && !n.hasAttribute('data-sf')) n.remove(); }); } }); }).observe(document.head,{childList:true}); }catch(e){}
 }
 (function installShield(){
-  try{ var pd = Object.getOwnPropertyDescriptor(Document.prototype,'title') || Object.getOwnPropertyDescriptor(HTMLDocument.prototype,'title'); if(pd && pd.set && pd.get){ var os=pd.set, og=pd.get; Object.defineProperty(document,'title',{configurable:true,get:function(){return og.call(this);},set:function(v){ if(v===_cloakedTitle){ os.call(this,v); } else { console.log('[Starfall] blocked title hijack:',v); } }}); } }catch(e){}
+  try{ var pd = Object.getOwnPropertyDescriptor(Document.prototype,'title') || Object.getOwnPropertyDescriptor(HTMLDocument.prototype,'title'); if(pd && pd.set && pd.get){ var os=pd.set, og=pd.get; Object.defineProperty(document,'title',{configurable:true,get:function(){return og.call(this);},set:function(v){ if(v===_cloakedTitle){ os.call(this,v); } else {  } }}); } }catch(e){}
   var te = document.querySelector('title');
   if(te && window.MutationObserver){ new MutationObserver(function(){ if(document.title!==_cloakedTitle){ try{ var d=Object.getOwnPropertyDescriptor(Document.prototype,'title'); if(d && d.set) d.set.call(document,_cloakedTitle); }catch(e){} } }).observe(te,{childList:true,characterData:true,subtree:true}); }
   setInterval(function(){ var o=document.querySelector('link[data-sf]'); if(!o || o.href.indexOf(_cloakedIcon.split('?')[0])===-1){ _lastIconSet='__force__'; applyFaviconNow(); } },800);
@@ -196,22 +357,6 @@ var STARFALL_APP_ROUTES={proxy:'proxy',vault:'games',ai:'ai',chat:'chat',movies:
 function setAppRoute(route){
   var address=$('app-route-address');
   if(address) address.value='starfall://'+route;
-}
-function goTab(id,el){
-  currentTab=id;
-  if(id !== 'chat'){ clearReply('global'); clearReply('dm'); clearReply('group'); }
-  $$('.tab').forEach(function(t){ t.classList.remove('active'); });
-  $$('.nav-link').forEach(function(n){ n.classList.remove('active'); });
-  var tab=$(id); if(tab) tab.classList.add('active');
-  if(el) el.classList.add('active');
-  if(id!=='proxy') proxyExitFs();
-  var main=$('main-area');
-  main.classList.toggle('route-visible',id!=='proxy');
-  main.style.cssText='padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column;';
-  setAppRoute(id==='chat'&&!gcUser?'login':(STARFALL_APP_ROUTES[id]||id));
-  if(id==='settings') refreshPfp();
-  if(id==='shop') loadStarShop();
-  if(id==='proxy') loadProxyTab();
 }
 var proxyController=null;
 var proxyConnection=null;
@@ -254,30 +399,6 @@ function initializeProxy(){
     });
   }
   return proxyInitPromise;
-}
-function resolveProxyAddress(raw){
-  var value=raw.trim();
-  if(!value) throw new Error('Enter a search or web address.');
-  if(/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^https?:\/\//i.test(value)){
-    throw new Error('Only http:// and https:// web addresses are supported.');
-  }
-  var url;
-  if(/^https?:\/\//i.test(value)){
-    url=new URL(value);
-  } else {
-    try {
-      var candidate=new URL('https://'+value);
-      if(!candidate.hostname.includes('.') || /\s/.test(value)){
-        return 'https://search.brave.com/search?q='+encodeURIComponent(value);
-      }
-      url=candidate;
-    } catch(e){
-      return 'https://search.brave.com/search?q='+encodeURIComponent(value);
-    }
-  }
-  if(url.protocol!=='http:' && url.protocol!=='https:') throw new Error('Only http:// and https:// web addresses are supported.');
-  if(url.username || url.password) throw new Error('Web addresses cannot include a username or password.');
-  return url.href;
 }
 function getActiveProxyTab(){
   return proxyTabs.find(function(tab){ return tab.id===activeProxyTabId; })||proxyTabs[0];
@@ -536,15 +657,6 @@ function removeWebsiteShortcut(index){
   }
   renderWebsiteShortcuts();
 }
-function openAppSwitcher(){
-  openModal('modal-app-switcher');
-  if(window.lucide&&typeof window.lucide.createIcons==='function'){
-    window.lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}});
-  }
-}
-function toggleAppRail(){
-  openAppSwitcher();
-}
 function loadProxyTab(){
   var input=$('proxy-address');
   if(input) input.focus({preventScroll:true});
@@ -569,8 +681,6 @@ window.closeProxyTab=closeProxyTab;
 window.openAddWebsiteShortcut=openAddWebsiteShortcut;
 window.saveWebsiteShortcut=saveWebsiteShortcut;
 window.renderWebsiteShortcuts=renderWebsiteShortcuts;
-window.openAppSwitcher=openAppSwitcher;
-window.toggleAppRail=toggleAppRail;
 window.proxyBack=proxyBack;
 window.proxyForward=proxyForward;
 window.reloadProxy=reloadProxy;
@@ -659,25 +769,6 @@ function isPopularGame(g) {
   for (var i = 0; i < popularGames.length; i++) if (u.indexOf(popularGames[i]) !== -1) return true;
   return false;
 }
-function togglePopularGame(url) {
-  var u = (url || '').toLowerCase();
-  for (var i = 0; i < popularGames.length; i++) {
-    if (u.indexOf(popularGames[i]) !== -1) {
-      popularGames.splice(i, 1);
-      try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
-      renderGames();
-      if (typeof toast === 'function') toast('Removed from Popular', 'success');
-      return;
-    }
-  }
-  var slug = u.split('/').filter(Boolean).pop() || u;
-  slug = slug.replace(/\.html?$/i, '').replace(/[^a-z0-9-]/g, '');
-  if (slug) popularGames.push(slug);
-  try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
-  renderGames();
-  if (typeof toast === 'function') toast('Added to Popular', 'success');
-}
-window.togglePopularGame = togglePopularGame;
 
 /* ── Warnings — ONLY Buckshot + Doom 3 ──────────────────────── */
 var GAME_WARNINGS = [
@@ -708,6 +799,7 @@ function getGameCategory(g) {
   if (has('basket','soccer','football','tennis','golf','bowling','pool','chess','boxing','penalty','archery','darts','skate','tony hawk','hockey')) return 'Sports';
   if (has('parkour','obby','vex','geometry dash','temple run','subway surf','doodle jump','crossy road','flappy','slope','run 3')) return 'Parkour';
   if (has('2048','tetris','wordle','sudoku','hangman','minesweeper','puzzle','snake','pac-man','pong','uno')) return 'Puzzle';
+  if (has('war','empire','tower defense','clash','strategy','kingdom','age of')) return 'Strategy';
   if (has('fighter','karate','mortal kombat','street fighter','batman','action')) return 'Action';
   if (has('idle','clicker','cookie','bitlife','monkey mart','tiny fishing','capitalist','tycoon','sim')) return 'Idle';
   if (has('.io','multiplayer','zombs','agar','paper.io','slither','diep','bloxd')) return 'Multiplayer';
@@ -716,58 +808,158 @@ function getGameCategory(g) {
 }
 
 /* ── Render grid ────────────────────────────────────────────── */
+/* ── Game Vault: genres + chunked rendering (cheap even with hundreds of games) ── */
+var GAME_GENRES = [
+  { id: 'Action', label: 'Action' }, { id: 'FPS', label: 'FPS' }, { id: 'Sports', label: 'Sports' }, { id: 'Parkour', label: 'Parkour' },
+  { id: 'Racing', label: 'Racing' }, { id: 'Horror', label: 'Horror' }, { id: 'Puzzle', label: 'Puzzle' }, { id: 'Strategy', label: 'Strategy' },
+  { id: 'Idle', label: 'Idle / Sim' }, { id: 'Multiplayer', label: 'Multiplayer' }, { id: 'Sandbox', label: 'Sandbox' }, { id: 'Other', label: 'Other' }
+];
+var GENRE_ALIAS = { Shooter: 'FPS', Runner: 'Parkour', Simulation: 'Idle', Sim: 'Idle', 'Multi-Game': 'Other' };
+var GAME_PAGE = 36, gameFilter = 'All', gameShown = [], gameDrawn = 0, gameSearchTimer = 0, gameIO = null, gamePillSig = '';
+
+function gameGenre(g) {
+  var c = GENRE_ALIAS[g.cat] || g.cat || '';
+  if (!c || c === 'Other') { c = getGameCategory(g); c = GENRE_ALIAS[c] || c; }
+  for (var i = 0; i < GAME_GENRES.length; i++) if (GAME_GENRES[i].id === c) return c;
+  return 'Other';
+}
+function gameGenreLabel(id) { for (var i = 0; i < GAME_GENRES.length; i++) if (GAME_GENRES[i].id === id) return GAME_GENRES[i].label; return id; }
+function gameCounts() {
+  var counts = { All: games.length, Popular: 0 };
+  for (var i = 0; i < games.length; i++) { var gen = gameGenre(games[i]); counts[gen] = (counts[gen] || 0) + 1; if (isPopularGame(games[i])) counts.Popular++; }
+  return counts;
+}
+function renderGamePills(counts) {
+  var wrap = $('game-pills'); if (!wrap) return;
+  var defs = [{ id: 'All', label: 'All' }];
+  if (counts.Popular) defs.push({ id: 'Popular', label: '★ Popular' });
+  GAME_GENRES.forEach(function (g) { if (counts[g.id]) defs.push(g); });
+  var sig = gameFilter + '|' + defs.map(function (d) { return d.id + ':' + counts[d.id]; }).join(',');
+  if (sig === gamePillSig) return;
+  gamePillSig = sig;
+  wrap.innerHTML = defs.map(function (d) {
+    return '<button type="button" class="game-pill' + (gameFilter === d.id ? ' active' : '') + '" data-cat="' + d.id + '">' + esc(d.label) + ' <span class="count">' + counts[d.id] + '</span></button>';
+  }).join('');
+}
+var STAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+function gameCardHtml(idx) {
+  var g = games[idx], pop = isPopularGame(g), warn = getGameWarning(g), img = g.img;
+  var h = '<div class="game-card" data-idx="' + idx + '">';
+  h += '<button class="fav' + (pop ? ' on' : '') + '" type="button" title="' + (pop ? 'Remove from Popular' : 'Add to Popular') + '" data-fav="' + idx + '">' + STAR_SVG + '</button>';
+  h += '<button class="rm" type="button" title="Remove" data-rm="' + idx + '">×</button>';
+  if (warn) h += '<div class="warn-badge">Slow</div>';
+  h += '<div class="thumb">';
+  if (img) h += '<img src="' + escAttr(img) + '" ' + (g.name === 'Subway Surfers' ? 'data-fallback="' + SUBWAY_SURFERS_FALLBACK + '" ' : '') + 'loading="lazy" decoding="async" width="320" height="200" alt="" onerror="gameImgErr(this)">';
+  h += '<div class="ph"' + (img ? ' style="display:none"' : '') + '>' + esc(initial(g.name)) + '</div></div>';
+  h += '<div class="meta"><div class="name">' + esc(g.name) + '</div><div class="cat">' + esc(gameGenreLabel(gameGenre(g))) + '</div></div></div>';
+  return h;
+}
+function gameImgErr(img) {
+  if (img.dataset.fallback) { var f = img.dataset.fallback; img.removeAttribute('data-fallback'); img.src = f; return; }
+  img.style.display = 'none';
+  var ph = img.nextElementSibling; if (ph) ph.style.display = 'grid';
+}
+window.gameImgErr = gameImgErr;
+
+function appendGames() {
+  var grid = $('game-grid'); if (!grid) return;
+  var end = Math.min(gameDrawn + GAME_PAGE, gameShown.length), html = '';
+  for (var k = gameDrawn; k < end; k++) html += gameCardHtml(gameShown[k]);
+  grid.insertAdjacentHTML('beforeend', html);
+  gameDrawn = end;
+  var more = $('game-more'), remaining = gameShown.length > gameDrawn;
+  if (more) more.hidden = !remaining || !!gameIO;     /* button is only the fallback when IntersectionObserver is missing */
+  if (gameIO && remaining) { var s = $('game-sentinel'); if (s) { gameIO.unobserve(s); gameIO.observe(s); } }
+}
 function renderGames() {
   var grid = $('game-grid'); if (!grid) return;
-  var countEl = $('game-count');
+  var countEl = $('game-count'), searchEl = $('game-search');
+  var q = ((searchEl && searchEl.value) || '').toLowerCase().trim();
+  var counts = gameCounts();
+  if (gameFilter !== 'All' && !counts[gameFilter]) gameFilter = 'All';
+  var shown = [];
+  for (var i = 0; i < games.length; i++) {
+    var g = games[i];
+    if (gameFilter === 'Popular') { if (!isPopularGame(g)) continue; }
+    else if (gameFilter !== 'All' && gameGenre(g) !== gameFilter) continue;
+    if (q && (g.name || '').toLowerCase().indexOf(q) === -1 && gameGenreLabel(gameGenre(g)).toLowerCase().indexOf(q) === -1) continue;
+    shown.push(i);
+  }
+  gameShown = shown; gameDrawn = 0; grid.innerHTML = '';
+  renderGamePills(counts);
   if (!games.length) {
     grid.innerHTML = '<div class="empty-state"><div class="art">🎮</div><h3>No games yet</h3><p>Add your own — any URL that runs in an iframe works.</p><button class="btn primary" onclick="openAddGameModal()">+ Add Your First Game</button></div>';
-    if (countEl) countEl.textContent = '0 games';
-    return;
+  } else if (!shown.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="art">🔍</div><h3>No games found</h3><p>Try another genre or search.</p></div>';
+  } else appendGames();
+  var filtered = (q || gameFilter !== 'All');
+  if (countEl) countEl.textContent = filtered ? (shown.length + ' of ' + games.length + ' games') : (games.length + ' game' + (games.length === 1 ? '' : 's'));
+}
+function filterGames() { clearTimeout(gameSearchTimer); gameSearchTimer = setTimeout(renderGames, 140); }
+function setGameFilter(id) {
+  if (id === gameFilter) return;
+  gameFilter = id; gamePillSig = '';
+  var v = $('vault'); if (v) v.scrollTop = 0;
+  renderGames();
+}
+/* star toggle: update in place, no re-render (keeps scroll position) */
+function refreshGameFavs() {
+  var grid = $('game-grid'); if (!grid) return;
+  if (gameFilter === 'Popular') { renderGames(); return; }
+  var favs = grid.querySelectorAll('[data-fav]');
+  for (var i = 0; i < favs.length; i++) {
+    var on = isPopularGame(games[+favs[i].getAttribute('data-fav')]);
+    favs[i].classList.toggle('on', on); favs[i].title = on ? 'Remove from Popular' : 'Add to Popular';
   }
-  var q = ($('game-search').value || '').toLowerCase().trim();
-  var shown = games.filter(function(g){
-    return !q || g.name.toLowerCase().indexOf(q) !== -1 || (g.cat||'').toLowerCase().indexOf(q) !== -1;
-  });
-  var html = '';
-  for (var i = 0; i < shown.length; i++) {
-    var g = shown[i], idx = games.indexOf(g);
-    var isPop = isPopularGame(g);
-    var warn = getGameWarning(g);
-    html += '<div class="game-card" style="animation-delay:' + (i*0.03) + 's" data-idx="' + idx + '">';
-    html += '<button class="fav' + (isPop?' on':'') + '" type="button" title="' + (isPop?'Remove from Popular':'Add to Popular') + '" data-fav="' + idx + '"><i data-lucide="star"></i></button>';
-    html += '<div class="thumb">';
-    if (g.img) {
-      html += '<img src="' + escAttr(g.img) + '" ' + (g.name === 'Subway Surfers' ? 'data-fallback="' + SUBWAY_SURFERS_FALLBACK + '" ' : '') + 'loading="' + (g.name === 'Subway Surfers' ? 'eager':'lazy') + '" decoding="async" alt="" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.style.display=\'none\';this.parentNode.querySelector(\'.ph\').style.display=\'flex\'}">';
+  renderGamePills(gameCounts());
+}
+function togglePopularGame(url) {
+  var u = (url || '').toLowerCase();
+  for (var i = 0; i < popularGames.length; i++) {
+    if (u.indexOf(popularGames[i]) !== -1) {
+      popularGames.splice(i, 1);
+      try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch (e) {}
+      refreshGameFavs(); toast('Removed from Popular', 'success');
+      return;
     }
-    html += '<div class="ph" ' + (g.img?'style="display:none"':'') + '>' + esc(initial(g.name)) + '</div>';
-    html += '</div>';
-    if (warn) html += '<div class="warn-badge"><i data-lucide="alert-triangle"></i>Slow</div>';
-    html += '<div class="meta"><div class="name">' + esc(g.name) + '</div></div>';
-    html += '<button class="rm" title="Remove" data-rm="' + idx + '">×</button>';
-    html += '</div>';
   }
-  grid.innerHTML = html;
-  if (window.lucide && lucide.createIcons) { try { lucide.createIcons({ attrs: { 'stroke-width': 2, width: 14, height: 14 } }); } catch(e) {} }
-  grid.querySelectorAll('.game-card').forEach(function(card){
-    card.onclick = function(e){
-      if (e.target.closest('[data-rm]') || e.target.closest('[data-fav]')) return;
-      var game = games[+card.dataset.idx];
-      if (game.openNewTab) { window.open(game.url, '_blank', 'noopener,noreferrer'); recordGamePlay(); return; }
-      launchGame(game.url);
-    };
-  });
-  grid.querySelectorAll('[data-rm]').forEach(function(btn){
-    btn.onclick = function(e){ e.stopPropagation(); removeGame(+btn.dataset.rm); };
-  });
-  grid.querySelectorAll('[data-fav]').forEach(function(btn){
-    btn.onclick = function(e){ e.stopPropagation(); togglePopularGame(games[+btn.dataset.fav].url); };
-  });
-  if (countEl) countEl.textContent = q
-    ? (shown.length + ' result' + (shown.length === 1 ? '' : 's') + ' of ' + games.length)
-    : games.length + ' game' + (games.length === 1 ? '' : 's');
+  var slug = u.split('/').filter(Boolean).pop() || u;
+  slug = slug.replace(/\.html?$/i, '').replace(/[^a-z0-9-]/g, '');
+  if (slug) popularGames.push(slug);
+  try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch (e) {}
+  refreshGameFavs(); toast('Added to Popular', 'success');
+}
+window.togglePopularGame = togglePopularGame;
+
+/* Random picks from whatever genre/search is currently showing; skips nite.games (blocks iframes) */
+function launchRandomGame() {
+  var pool = (gameShown.length ? gameShown.map(function (i) { return games[i]; }) : games).filter(function (g) { return g && g.url && g.url.toLowerCase().indexOf('nite.games') === -1; });
+  if (!pool.length) { toast('No games yet', 'warn'); return; }
+  var pick = pool[Math.floor(Math.random() * pool.length)];
+  toast('Launching ' + pick.name, 'success');
+  if (pick.openNewTab) { window.open(pick.url, '_blank', 'noopener,noreferrer'); recordGamePlay(); return; }
+  _doLaunchGame(pick.url);
 }
 
-function filterGames(q) { renderGames(); }
+(function bindGameVault() {
+  var grid = $('game-grid'), pills = $('game-pills'), moreBtn = $('game-more-btn'), sentinel = $('game-sentinel');
+  if (grid) grid.addEventListener('click', function (e) {
+    var fav = e.target.closest('[data-fav]');
+    if (fav) { e.stopPropagation(); var fg = games[+fav.getAttribute('data-fav')]; if (fg) togglePopularGame(fg.url); return; }
+    var rm = e.target.closest('[data-rm]');
+    if (rm) { e.stopPropagation(); removeGame(+rm.getAttribute('data-rm')); return; }
+    var card = e.target.closest('.game-card'); if (!card) return;
+    var game = games[+card.getAttribute('data-idx')]; if (!game) return;
+    if (game.openNewTab) { window.open(game.url, '_blank', 'noopener,noreferrer'); recordGamePlay(); return; }
+    launchGame(game.url);
+  });
+  if (pills) pills.addEventListener('click', function (e) { var b = e.target.closest('.game-pill'); if (b) setGameFilter(b.getAttribute('data-cat')); });
+  if (moreBtn) moreBtn.addEventListener('click', appendGames);
+  if ('IntersectionObserver' in window && sentinel) {
+    gameIO = new IntersectionObserver(function (entries) { if (entries[0].isIntersecting && gameDrawn < gameShown.length) appendGames(); }, { root: $('vault'), rootMargin: '700px 0px' });
+    gameIO.observe(sentinel);
+  }
+})();
 
 /* ── Add / remove ──────────────────────────────────────────── */
 function openAddGameModal() {
@@ -810,6 +1002,8 @@ function removeGame(idx) {
 var currentGameUrl = '';
 var _pendingWarnUrl = null;
 
+/* #game-view is a direct child of <body> (see index.html), so no parent can clip or hide it.
+   Launching just sets the iframe src and toggles .open. */
 function _doLaunchGame(url) {
   if (!url) return;
   currentGameUrl = url;
@@ -831,16 +1025,23 @@ function launchGame(url) {
     if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
     var bEl = $('game-warn-badges'); if (bEl) bEl.innerHTML = badges;
     if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
-    var modal = $('game-warning-modal'); if (modal) modal.style.display = 'flex';
+    openModal('game-warning-modal');
     return;
   }
   _doLaunchGame(url);
 }
-window.launchGame = launchGame;
 
-function closeGame()    { var f = $('game-frame'); if (f) f.src = ''; var v = $('game-view'); if (v) v.classList.remove('open'); currentGameUrl = ''; }
-function reloadGame()   { var f = $('game-frame'); if (f) f.src = f.src; }
-function openExternal() { if (currentGameUrl) window.open(currentGameUrl, 'sf-ext'); }
+function sfWarnContinue() {
+  var url = _pendingWarnUrl;
+  _pendingWarnUrl = null;
+  closeModal('game-warning-modal');
+  if (url) _doLaunchGame(url);
+}
+
+function closeGame()    { var f = $('game-frame'); if (f) f.src = 'about:blank'; var v = $('game-view'); if (v) v.classList.remove('open'); currentGameUrl = ''; }
+function reloadGame()   { var f = $('game-frame'); if (f && currentGameUrl) f.src = currentGameUrl; }
+function openExternal() { if (currentGameUrl) window.open(currentGameUrl, '_blank', 'noopener,noreferrer'); }
+
 function recordGamePlay() {
   try {
     var c = parseInt(localStorage.getItem('starfall_games_played') || '0', 10) + 1;
@@ -849,23 +1050,11 @@ function recordGamePlay() {
   } catch(e) {}
 }
 
-function launchRandomGame() {
-  if (!games.length) { if (typeof toast === 'function') toast('No games yet', 'warn'); return; }
-  var pick = games[Math.floor(Math.random() * games.length)];
-  if (pick) { if (typeof toast === 'function') toast('Launching ' + pick.name, 'success'); launchGame(pick.url); }
-}
-window.launchRandomGame = launchRandomGame;
-
-/* ── "Launch anyway" on the warning modal ─────────────────── */
-document.addEventListener('DOMContentLoaded', function(){
-  var contBtn = $('game-warn-continue');
-  if (contBtn) contBtn.onclick = function(){
-    var url = _pendingWarnUrl;
-    _pendingWarnUrl = null;
-    if (typeof closeModal === 'function') closeModal('game-warning-modal');
-    if (url) _doLaunchGame(url);
-  };
-});
+/* Random: skip nite.games (blocks iframes -> black screen) and go straight in, no warning modal */
+(function bindRandomButton() {
+  var btn = $('vault-random-btn');
+  if (btn) btn.addEventListener('click', launchRandomGame);
+})();
 
 /* ══════════════════════════════════════════════════════════════
    ADD GAME modal helpers (category pills, auto-thumb, preview)
@@ -873,11 +1062,12 @@ document.addEventListener('DOMContentLoaded', function(){
 var AG_CATS = [
   { id:'Other',       label:'Other',       icon:'layers' },
   { id:'Sports',      label:'Sports',      icon:'trophy' },
-  { id:'Shooter',     label:'Shooter',     icon:'crosshair' },
+  { id:'Shooter',     label:'FPS',     icon:'crosshair' },
   { id:'Parkour',     label:'Parkour',     icon:'footprints' },
   { id:'Racing',      label:'Racing',      icon:'car' },
   { id:'Horror',      label:'Horror',      icon:'ghost' },
   { id:'Puzzle',      label:'Puzzle',      icon:'puzzle' },
+  { id:'Strategy',    label:'Strategy',    icon:'castle' },
   { id:'Action',      label:'Action',      icon:'swords' },
   { id:'Idle',        label:'Idle / Sim',  icon:'cpu' },
   { id:'Multiplayer', label:'Multiplayer', icon:'users' },
@@ -1127,7 +1317,7 @@ async function orChat(opts){
     var out = typeof m.content === 'string' ? m.content : '';
     if(!out && typeof m.reasoning === 'string') out = m.reasoning;
     if(!out){ lastError = new Error('Empty response'); continue; }
-    if(i > 0) console.log('[AI] success with fallback model ' + modelId);
+    
     return stripThink(out);
   }
   throw lastError || new Error('All AI models are currently unavailable.');
@@ -1150,7 +1340,7 @@ async function aiModerateImage(dataUrl){
     var modelId = AI_VISION_CHAIN[i];
     try{
       var r = parseJsonBlob(await withTimeout(orChat({model:modelId,system:AI_IMG_SYS,max_tokens:160,skipChain:true,messages:[{role:'user',content:[{type:'image_url',image_url:{url:dataUrl}},{type:'text',text:'Scan. Return JSON only.'}]}]}), 6000, 'vision-'+i));
-      if(r && r.verdict){ if(i>0) console.log('[Starfall] vision fell back to ' + modelId); return r; }
+      if(r && r.verdict){  return r; }
       lastErr = new Error('Empty response from '+modelId);
     }catch(e){ lastErr = e; }
   }
@@ -1452,60 +1642,6 @@ function ensureProfileModal(){
   d.onclick=function(ev){ if(ev.target===d) d.style.display='none'; };
   return d;
 }
-async function openProfile(userKey, editable){
-  if(!db || !userKey) return;
-  var modal=ensureProfileModal(); var inner=$('profile-modal-inner');
-  modal.style.display='flex'; inner.innerHTML='<div style="text-align:center;padding:20px;color:#6b6b75">loading…</div>';
-  var data=await getUserData(userKey);
-  if(!data){ inner.innerHTML='<div style="text-align:center;padding:20px;color:#f87171">user not found</div>'; return; }
-  var isMe = key(gcUser||'')===userKey;
-  var canEdit = editable !== false && isMe;
-  var isFriend = !!myFriends[userKey];
-  var badges = data.badges || {}; var stats = data.stats || {};
-  var html='';
-  html+='<div class="sf-profile-av">';
-  if(data.pfp && (data.pfp.indexOf('data:')===0 || data.pfp.indexOf('http')===0)) html+='<img src="'+escAttr(data.pfp)+'">';
-  else if(data.pfp) html+=esc(data.pfp);
-  else html+=esc(initial(data.username));
-  html+='</div>';
-  html+='<div class="sf-profile-name"><span class="sf-profile-name-text">'+esc(data.username)+'</span>';
-  var isAdm = CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){ return a.toLowerCase()===(data.username||'').toLowerCase(); });
-  if(isAdm) html+=' <span class="gc-badge">ADMIN</span>';
-  if(isOwnerName(data.username)) html+=' <span class="gc-badge" style="background:rgba(217,70,239,.3);color:#f0abfc">OWNER</span>';
-  html+='</div>';
-  if(!canEdit){
-    html+='<div class="sf-profile-status">'+(data.status?esc(data.status):'')+'</div>';
-    if(data.bio) html+='<div class="sf-profile-bio">'+esc(data.bio)+'</div>';
-    if(data.thought) html+='<div class="sf-profile-thought-input" style="text-align:center;font-style:italic;color:#7c7c8a">"'+esc(data.thought)+'"</div>';
-    html+='<div class="sf-profile-meta">joined '+fmtDate(data.createdAt)+'</div>';
-  } else {
-    html+='<div class="sf-profile-meta">joined '+fmtDate(data.createdAt)+'</div>';
-    html+='<div class="sf-profile-bio-label">status</div><input type="text" class="sf-status-input" id="pf-status-input" maxlength="40" placeholder="set your status..." value="'+escAttr(data.status||'')+'" />';
-    html+='<div class="sf-profile-bio-label">bio</div><textarea class="sf-profile-edit-field" id="pf-bio-input" maxlength="300" placeholder="write a bio...">'+esc(data.bio||'')+'</textarea>';
-    html+='<div class="sf-profile-bio-label">thought of the day</div><input type="text" class="sf-profile-thought-input" id="pf-thought-input" maxlength="140" placeholder="a thought..." value="'+escAttr(data.thought||'')+'" />';
-    html+='<button class="sf-profile-save btn primary block" id="pf-save">Save profile</button>';
-  }
-  html+='<div class="sf-profile-stats"><span>💬 '+(stats.messages||0)+' msgs</span><span>⚡ '+(stats.reactions||0)+' reacts</span></div>';
-  html+=renderBadges(badges);
-  html+='<div class="sf-profile-actions">';
-  if(canEdit){ html+='<button class="btn" onclick="closeModal(\'profile-modal\')">Close</button>'; }
-  else { if(isFriend) html+='<button class="btn" id="pf-unfriend">Unfriend</button>'; else html+='<button class="btn primary" id="pf-addfriend">Add Friend</button>'; html+='<button class="btn" id="pf-dm">DM</button>'; }
-  html+='</div>';
-  inner.innerHTML=html;
-  inner.dataset.cosmeticUser=userKey;
-  applyCustomProfileBanner(inner,data.profileBanner||'');
-  var pNameText=inner.querySelector('.sf-profile-name-text');
-  if(pNameText){ var pStyle=parseNameStyle(data.nameStyle); if(pStyle) applyNameStyle(pNameText, pStyle); }
-  queueCosmeticHydration([data.username]);
-  if(canEdit){
-    var sb=$('pf-save');
-    if(sb) sb.onclick=async function(){ var statusV = $('pf-status-input').value.trim(); var bioV = $('pf-bio-input').value.trim(); var thoughtV = $('pf-thought-input').value.trim(); try{ await db.ref('users/'+userKey).update({ status: statusV || null, bio: bioV || null, thought: thoughtV || null }); if(userCache[userKey]){ userCache[userKey].status = statusV; userCache[userKey].bio = bioV; userCache[userKey].thought = thoughtV; } toast('profile saved','success'); }catch(e){ toast('failed: '+e.message,'warn'); } };
-  } else {
-    var ab=$('pf-addfriend'); if(ab) ab.onclick=function(){ sendFriendRequest(userKey,data.username); };
-    var ub=$('pf-unfriend'); if(ub) ub.onclick=function(){ removeFriend(userKey); };
-    var db2=$('pf-dm'); if(db2) db2.onclick=function(){ closeModal('profile-modal'); startDmTo(data.username); };
-  }
-}
 
 /* ============ FRIENDS ============ */
 async function sendFriendRequest(toKey, toUsername){ if(!db || !gcUser) return; if(key(gcUser)===toKey){ toast("can't add yourself",'warn'); return; } if(myFriends[toKey]){ toast('already friends','warn'); return; } try{ await db.ref('friendRequests/'+toKey+'/'+key(gcUser)).set({fromUsername:gcUser,ts:Date.now()}); toast('friend request sent to '+toUsername,'success'); }catch(e){ toast('failed: '+e.message,'warn'); } }
@@ -1657,96 +1793,20 @@ async function reauthenticateShop(event){
 }
 var shopFilter='all';
 var shopQuery='';
-function setShopFilter(f){ shopFilter=f; renderStarShop(); }
-function setShopSearch(v){ shopQuery=v; renderStarShop(); }
 function shopCategoryLabel(category){
   return {decoration:'Avatar decoration',effect:'Profile effect',nameplate:'Nameplate'}[category]||category;
 }
-function renderStarShop(){
-  if(!shopState) return;
-  var balanceEl=$('shop-balance'); if(balanceEl) balanceEl.textContent=shopState.stars.toLocaleString()+' Stars';
-  var earningsEl=$('shop-earnings'); if(earningsEl) earningsEl.textContent='Daily login: +'+shopState.dailyLoginReward+' Stars once per day · Public chat: +'+shopState.chatMessageReward+' Star per eligible message, up to '+shopState.chatDailyRewardCap+' Stars/day (one reward per minute).';
-  var equippedItems=Object.keys(shopState.equipped||{}).map(function(category){
-    return (shopState.catalog||[]).find(function(item){ return item.id===shopState.equipped[category]; });
-  }).filter(Boolean);
-  var eqEl=$('shop-equipped-status');
-  if(eqEl) eqEl.textContent=equippedItems.length
-    ? 'Equipped: '+equippedItems.map(function(item){ return item.name; }).join(', ')+'. One item per cosmetic type.'
-    : 'No rewards equipped. You can equip one item per cosmetic type.';
-  var grantEl=$('shop-grant'); if(grantEl) grantEl.hidden=!shopState.canGrant;
-  var owned=shopState.owned||[], equipped=shopState.equipped||{}, catalog=shopState.catalog||[];
-  var pillDefs=[['all','All'],['decoration','Avatar decorations'],['effect','Profile effects'],['nameplate','Nameplates']];
-  var counts={all:catalog.length};
-  pillDefs.forEach(function(p){ if(p[0]!=='all') counts[p[0]]=catalog.filter(function(i){ return i.category===p[0]; }).length; });
-  var pillWrap=$('shop-pills');
-  if(pillWrap){
-    pillWrap.innerHTML=pillDefs.map(function(p){
-      var n=counts[p[0]]||0;
-      if(n===0 && p[0]!=='all') return '';
-      return '<button class="shop-pill'+(shopFilter===p[0]?' active':'')+'" type="button" onclick="setShopFilter(\''+p[0]+'\')">'+esc(p[1])+' <span>'+n+'</span></button>';
-    }).join('');
-  }
-  var q=(shopQuery||'').toLowerCase().trim();
-  var items=catalog.filter(function(item){
-    if(shopFilter!=='all' && item.category!==shopFilter) return false;
-    if(q && (item.name+' '+item.description).toLowerCase().indexOf(q)===-1) return false;
-    return true;
+function refreshVisibleCosmetics() {
+  if (!gcUser) return;
+  var cosmetics = {};
+  Object.keys(shopState.equipped || {}).forEach(function (category) {
+    var item = (shopState.catalog || []).find(function (candidate) { return candidate.id === shopState.equipped[category]; });
+    if (item) cosmetics[category] = { name: item.name, color: item.color, style: item.style, asset: item.asset };
   });
-  var renderShopCard=function(item){
-    var hasItem=owned.indexOf(item.id)!==-1;
-    var isEquipped=equipped[item.category]===item.id;
-    var pending=shopPendingActions.has(item.id)||shopPendingActions.has(item.category);
-    var btn;
-    if(isEquipped){
-      btn='<button class="btn ghost shop-card-btn" type="button" '+(pending?'disabled':'')+' onclick="unequipShopItem(\''+escAttr(item.category)+'\')">'+(pending?'Working…':'Unequip')+'</button>';
-    } else if(hasItem){
-      btn='<button class="btn primary shop-card-btn" type="button" '+(pending?'disabled':'')+' onclick="equipShopItem(\''+escAttr(item.id)+'\',\''+escAttr(item.category)+'\')">'+(pending?'Working…':'Equip')+'</button>';
-    } else {
-      var canBuy=shopState.stars>=item.price&&!pending;
-      btn='<button class="btn primary shop-card-btn" type="button" '+(canBuy?'':'disabled')+' onclick="purchaseShopItem(\''+escAttr(item.id)+'\')">'+(pending?'Working…':'Buy')+'</button>';
-    }
-    var stateLabel=isEquipped?'<span class="equipped-dot"></span>Equipped':(hasItem?'Owned':'Locked');
-    var price=hasItem?'':'<span class="shop-card-price">✦ '+item.price+'</span>';
-    return '<article class="shop-card'+(isEquipped?' is-equipped':'')+'">'
-      +'<div class="shop-card-preview shop-card-preview--'+escAttr(item.category)+'" style="--shop-color:'+escAttr(item.color)+'">'+shopItemPreview(item)+'</div>'
-      +'<div class="shop-card-body">'
-      +'<div class="shop-card-name">'+esc(item.name)+'</div>'
-      +'<div class="shop-card-desc">'+esc(item.description)+'</div>'
-      +'<div class="shop-card-footer">'+price+'<span class="shop-card-state">'+stateLabel+'</span>'+btn+'</div>'
-      +'</div></article>';
-  };
-  var grid=$('shop-grid'); if(!grid) return;
-  grid.innerHTML=items.length?items.map(renderShopCard).join(''):'<div class="shop-empty">No items match your search.</div>';
-}
-function shopItemPreview(item){
-  var pfp=gcPfp||'';
-  function avatarInner(){
-    if(pfp && (pfp.indexOf('data:')===0 || pfp.indexOf('http')===0)) return '<img src="'+escAttr(pfp)+'" alt="">';
-    if(pfp) return esc(pfp);
-    return esc(initial(gcUser||'S'));
-  }
-  var who=gcUser||'you';
-  if(item.category==='decoration'){
-    return '<div class="shop-preview-avatar-wrap"><div class="shop-preview-avatar-img">'+avatarInner()+'</div><img class="shop-deco-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"></div>';
-  }
-  if(item.category==='effect'){
-    return '<div class="shop-preview-profile"><img class="shop-effect-img" src="'+escAttr(item.asset)+'" alt="" loading="lazy" decoding="async"><div class="shop-preview-profile-av">'+avatarInner()+'</div><div class="shop-preview-profile-name">'+esc(who)+'</div></div>';
-  }
-  if(item.category==='nameplate'){
-    var styleAttr=item.asset?' style="--np:url('+escAttr(item.asset)+')"':'';
-    return '<div class="shop-preview-nameplate-real"'+(item.asset?' data-has-img="1"':'')+styleAttr+'><div class="shop-np-av">'+avatarInner()+'</div><div class="shop-np-name">'+esc(who)+'</div></div>';
-  }
-  return '<div class="shop-preview-fallback">'+esc(item.name)+'</div>';
-}
-function refreshVisibleCosmetics(){
-  if(!gcUser) return;
-  var cosmetics={};
-  Object.keys(shopState.equipped||{}).forEach(function(category){
-    var item=(shopState.catalog||[]).find(function(candidate){ return candidate.id===shopState.equipped[category]; });
-    if(item) cosmetics[category]={name:item.name,color:item.color,style:item.style,asset:item.asset};
-  });
-  applyShopCosmetics({[key(gcUser)]:cosmetics});
-  queueCosmeticHydration([gcUser]);
+  var mine = {}; mine[key(gcUser)] = cosmetics;
+  shopCosmeticCache[key(gcUser)] = { at: Date.now(), data: cosmetics };   /* we just learned the truth, no refetch needed */
+  persistCosmeticCache();
+  applyShopCosmetics(mine);
 }
 async function purchaseShopItem(itemId){
   if(shopPendingActions.has(itemId)) return;
@@ -1799,305 +1859,47 @@ async function grantShopStars(){
     await loadStarShop();
   }catch(error){ $('shop-error').textContent=error.message; }
 }
-function queueCosmeticHydration(usernames){
-  if(!gcUser||shopCosmeticsUnavailable) return;
-  (usernames||[]).forEach(function(username){ var userKey=key(username); if(userKey) shopCosmeticQueue.add(userKey); });
-  if(shopCosmeticTimer) return;
-  shopCosmeticTimer=setTimeout(async function(){
-    shopCosmeticTimer=null;
-    var users=Array.from(shopCosmeticQueue).slice(0,40);
-    users.forEach(function(userKey){ shopCosmeticQueue.delete(userKey); });
-    if(!users.length) return;
-    try{
-      var query=encodeURIComponent(users.join(','));
-      var result=await shopApi('/cosmetics?users='+query);
-      applyShopCosmetics(result.cosmetics||{});
-      if(shopCosmeticQueue.size) queueCosmeticHydration([]);
-    }catch(error){
-      if(error.status!==401&&!isShopStorageUnavailable(error.message)&&error.message.indexOf('Sign in')===-1){
-        console.warn('[Starfall] profile cosmetics unavailable:',error.message);
-      }
-      if(isShopStorageUnavailable(error.message)) shopCosmeticsUnavailable=true;
-    }
-  },100);
+var shopCosmeticCache = {}, SHOP_COSMETIC_TTL = 5 * 60 * 1000, SHOP_COSMETIC_STORE = 'sf_cosmetics_v1';
+try {                                    /* survive page reloads within the TTL */
+  var _cc = JSON.parse(sessionStorage.getItem(SHOP_COSMETIC_STORE) || '{}'), _cn = Date.now();
+  for (var _ck in _cc) if (_cn - _cc[_ck].at < SHOP_COSMETIC_TTL) shopCosmeticCache[_ck] = _cc[_ck];
+} catch (e) {}
+var _cosmeticSaveTimer = 0;
+function persistCosmeticCache() {
+  clearTimeout(_cosmeticSaveTimer);
+  _cosmeticSaveTimer = setTimeout(function () { try { sessionStorage.setItem(SHOP_COSMETIC_STORE, JSON.stringify(shopCosmeticCache)); } catch (e) {} }, 800);
 }
-function applyShopCosmetics(cosmetics){
-  var NAME_COLORS=['#f472b6','#22d3ee','#fbbf24','#ef4444','#a78bfa','#34d399','#f9fafb'];
-var NAME_GRADIENTS=['linear-gradient(90deg,#34d399,#22d3ee,#818cf8)','linear-gradient(90deg,#fb7185,#fbbf24)','linear-gradient(90deg,#c4b5fd,#7c3aed,#1e1b4b)','linear-gradient(90deg,#22d3ee,#c084fc)'];
-var nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''};
-function parseNameStyle(raw){
-  if(!raw || typeof raw!=='object') return null;
-  var out={};
-  if(raw.type==='gradient' && typeof raw.gradient==='string' && /^linear-gradient\(/i.test(raw.gradient)){ out.type='gradient'; out.gradient=raw.gradient; }
-  else if(typeof raw.color==='string' && /^#[0-9a-f]{3,8}$/i.test(raw.color)){ out.type='solid'; out.color=raw.color; }
-  else return null;
-  if(raw.glow===true) out.glow=true;
-  if(raw.font==='serif'||raw.font==='mono') out.font=raw.font;
-  return out;
-}
-function normalizeNameStyle(d){
-  if(!d) return null;
-  var out={};
-  if(d.type==='gradient'){ out.type='gradient'; out.gradient=d.gradient||NAME_GRADIENTS[0]; }
-  else { out.type='solid'; out.color=d.color||'#f472b6'; }
-  if(d.glow) out.glow=true;
-  if(d.font==='serif'||d.font==='mono') out.font=d.font;
-  return out;
-}
-function applyNameStyle(el, style){
-  if(!el || !style) return;
-  el.style.removeProperty('background-image');
-  el.style.removeProperty('background-clip');
-  el.style.removeProperty('-webkit-background-clip');
-  el.style.removeProperty('-webkit-text-fill-color');
-  el.style.removeProperty('text-shadow');
-  el.style.removeProperty('font-family');
-  el.classList.remove('name-gradient');
-  if(style.type==='gradient' && style.gradient){
-    el.classList.add('name-gradient');
-    el.style.backgroundImage=style.gradient;
-    el.style.setProperty('-webkit-background-clip','text');
-    el.style.backgroundClip='text';
-    el.style.setProperty('-webkit-text-fill-color','transparent');
-    el.style.color='transparent';
-  } else if(style.color){
-    el.style.removeProperty('-webkit-text-fill-color');
-    el.style.color=style.color;
-  }
-  if(style.glow){
-    var g=style.type==='solid'?style.color:'#c4b5fd';
-    el.style.textShadow='0 0 8px '+g+', 0 0 16px '+g;
-  }
-  if(style.font==='serif') el.style.fontFamily='Georgia, "Times New Roman", serif';
-  else if(style.font==='mono') el.style.fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, monospace';
-}
-async function loadNameStyle(){
-  if(!db || !gcUser){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); return; }
-  try{
-    var snap=await db.ref('users/'+key(gcUser)+'/nameStyle').get();
-    var saved=snap.exists()?snap.val():null;
-    gcNameStyle=saved||null;
-    if(saved){
-      nameStyleDraft={type:saved.type==='gradient'?'gradient':'solid',color:saved.color||'#f472b6',gradient:saved.gradient||NAME_GRADIENTS[0],glow:saved.glow===true,font:saved.font||''};
-    } else {
-      nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''};
-    }
-  }catch(e){}
-  renderNameStyleEditor();
-}
-function renderNameStyleEditor(){
-  var preview=$('name-style-preview');
-  if(preview){
-    preview.textContent=gcUser||'you';
-    preview.style.removeProperty('background-image');
-    preview.style.removeProperty('background-clip');
-    preview.style.removeProperty('-webkit-background-clip');
-    preview.style.removeProperty('-webkit-text-fill-color');
-    preview.style.removeProperty('text-shadow');
-    preview.style.removeProperty('font-family');
-    preview.style.color='#fff';
-    var ps=normalizeNameStyle(nameStyleDraft);
-    if(ps) applyNameStyle(preview, ps);
-  }
-  var swatches=$('name-style-swatches');
-  if(swatches){
-    swatches.innerHTML=NAME_COLORS.map(function(c){
-      return '<button type="button" class="name-swatch'+(nameStyleDraft.type==='solid'&&nameStyleDraft.color===c?' active':'')+'" style="--swatch:'+c+'" onclick="pickNameColor(\''+c+'\')" aria-label="Color '+c+'"></button>';
-    }).join('');
-  }
-  var gradWrap=$('name-style-gradients');
-  if(gradWrap){
-    gradWrap.innerHTML=NAME_GRADIENTS.map(function(g,idx){
-      return '<button type="button" class="name-swatch name-swatch-grad'+(nameStyleDraft.type==='gradient'&&nameStyleDraft.gradient===g?' active':'')+'" style="background:'+g+'" onclick="pickNameGradient('+idx+')" aria-label="Gradient '+(idx+1)+'"></button>';
-    }).join('');
-  }
-  document.querySelectorAll('.name-style-toggle button').forEach(function(b){ b.classList.toggle('active', b.dataset.type===nameStyleDraft.type); });
-  var solidRow=$('name-style-solid-row'), gradRow=$('name-style-gradient-row');
-  if(solidRow) solidRow.hidden=nameStyleDraft.type!=='solid';
-  if(gradRow) gradRow.hidden=nameStyleDraft.type!=='gradient';
-  var glowEl=$('name-style-glow'); if(glowEl) glowEl.checked=!!nameStyleDraft.glow;
-  var fontEl=$('name-style-font'); if(fontEl) fontEl.value=nameStyleDraft.font||'';
-}
-function setNameStyleType(t){ nameStyleDraft.type=t; renderNameStyleEditor(); }
-function pickNameColor(c){ nameStyleDraft.color=c; nameStyleDraft.type='solid'; renderNameStyleEditor(); }
-function pickNameGradient(idx){ nameStyleDraft.gradient=NAME_GRADIENTS[idx]||NAME_GRADIENTS[0]; nameStyleDraft.type='gradient'; renderNameStyleEditor(); }
-function resetNameStyle(){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); }
-async function saveNameStyle(){
-  if(!db || !gcUser) return;
-  var glowEl=$('name-style-glow'); if(glowEl) nameStyleDraft.glow=glowEl.checked;
-  var fontEl=$('name-style-font'); if(fontEl) nameStyleDraft.font=fontEl.value||'';
-  var style=normalizeNameStyle(nameStyleDraft);
-  try{
-    await db.ref('users/'+key(gcUser)+'/nameStyle').set(style);
-    gcNameStyle=style;
-    if(userCache[key(gcUser)]) userCache[key(gcUser)].nameStyle=style;
-    try{ await db.ref('presence/'+key(gcUser)).update({nameStyle:style}); }catch(e){}
-    renderNameStyleEditor();
-    renderMemberList();
-    toast('Name style saved','success');
-  }catch(e){ toast('Could not save name style: '+e.message,'warn'); }
-}
-function renderSettingsProfileCard(){
-  var av=$('settings-profile-av'), nameEl=$('settings-profile-name'), handle=$('settings-profile-handle'), banner=$('settings-profile-banner');
-  if(av){
-    if(gcPfp && (gcPfp.indexOf('data:')===0 || gcPfp.indexOf('http')===0)) av.innerHTML='<img src="'+escAttr(gcPfp)+'" alt="">';
-    else if(gcPfp) av.innerHTML=esc(gcPfp);
-    else av.innerHTML=esc(initial(gcUser||''));
-  }
-  if(nameEl){
-    nameEl.textContent=gcUser||'not signed in';
-    nameEl.style.removeProperty('background-image');
-    nameEl.style.removeProperty('background-clip');
-    nameEl.style.removeProperty('-webkit-background-clip');
-    nameEl.style.removeProperty('-webkit-text-fill-color');
-    nameEl.style.removeProperty('text-shadow');
-    nameEl.style.removeProperty('font-family');
-    nameEl.style.color='#fff';
-    if(gcNameStyle){ var st=parseNameStyle(gcNameStyle); if(st) applyNameStyle(nameEl, st); }
-  }
-  if(handle) handle.textContent='@'+(key(gcUser||'')||'you');
-  if(banner && gcUser){
-    getUserData(key(gcUser)).then(function(data){
-      banner.innerHTML='';
-      var parsed=data&&data.profileBanner?parseBannerValue(data.profileBanner):null;
-      if(parsed){
-        var img=document.createElement('img');
-        img.src=parsed.url; img.alt=''; img.className='settings-profile-banner-img';
-        banner.appendChild(img);
-      }
-    });
-  }
-}
-  Object.keys(cosmetics).forEach(function(userKey){
-    document.querySelectorAll('[data-cosmetic-user="'+userKey+'"]').forEach(function(root){
-      var oldTag=root.querySelector('.sf-name-tag');
-      if(oldTag) oldTag.remove();
-      root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
-        avatar.classList.remove('shop-frame');
-        avatar.style.removeProperty('--shop-color');
-        avatar.style.removeProperty('--shop-style');
-      });
-      root.querySelectorAll('.sf-msg-avatar').forEach(function(avatar){
-        avatar.classList.remove('shop-frame');
-        avatar.style.removeProperty('--shop-color');
-        avatar.style.removeProperty('--shop-style');
-      });
-      root.querySelectorAll('.shop-avatar-decoration').forEach(function(decoration){ decoration.remove(); });
-      root.querySelectorAll('.shop-has-deco').forEach(function(avatar){ avatar.classList.remove('shop-has-deco'); });
-      root.querySelectorAll('.shop-profile-effect').forEach(function(effectEl){ effectEl.remove(); });
-      root.classList.remove('shop-has-effect');
-      if(root.dataset.shopNameplateClass){
-        root.classList.remove(root.dataset.shopNameplateClass);
-        root.classList.remove('shop-nameplate','shop-nameplate--image');
-        root.style.removeProperty('--shop-nameplate-image');
-        delete root.dataset.shopNameplateClass;
-      }
-      root.style.removeProperty('--shop-color');
-      root.style.removeProperty('--shop-style');
-      root.classList.remove('shop-profile-cosmetic');
-      if(root.dataset.shopProfileCosmeticClass){
-        root.classList.remove(root.dataset.shopProfileCosmeticClass);
-        delete root.dataset.shopProfileCosmeticClass;
-      }
-      root.style.removeProperty('--profile-cosmetic-color');
-      root.querySelectorAll('.gc-bubble').forEach(function(bubble){
-        bubble.classList.remove('shop-theme');
-        bubble.style.removeProperty('--shop-color');
-      });
-      var oldBanner=root.querySelector('.sf-profile-banner');
-      if(oldBanner) oldBanner.remove();
-    });
+/* cache-first: users fetched in the last 5 minutes are applied from memory, never re-requested */
+function queueCosmeticHydration(usernames) {
+  if (!gcUser || shopCosmeticsUnavailable) return;
+  var now = Date.now(), hit = null;
+  (usernames || []).forEach(function (username) {
+    var userKey = key(username); if (!userKey) return;
+    var c = shopCosmeticCache[userKey];
+    if (c && now - c.at < SHOP_COSMETIC_TTL) { if (!hit) hit = {}; hit[userKey] = c.data; }
+    else shopCosmeticQueue.add(userKey);
   });
-  Object.keys(cosmetics).forEach(function(userKey){
-    var items=cosmetics[userKey]||{};
-    document.querySelectorAll('[data-cosmetic-user="'+userKey+'"]').forEach(function(root){
-      var tag=items.tag;
-      var name=root.matches('.gc-msg')?root.querySelector('.gc-who .name'):root.querySelector('.gc-member-name,.sf-profile-name');
-      if(tag&&name&&!name.querySelector('.sf-name-tag')){
-        var badge=document.createElement('span');
-        badge.className='sf-name-tag';
-        badge.textContent=tag.name;
-        badge.style.setProperty('--shop-color',tag.color);
-        name.appendChild(badge);
+  if (hit) applyShopCosmetics(hit);
+  if (!shopCosmeticQueue.size || shopCosmeticTimer) return;
+  shopCosmeticTimer = setTimeout(async function () {
+    shopCosmeticTimer = null;
+    var users = Array.from(shopCosmeticQueue).slice(0, 40);
+    users.forEach(function (userKey) { shopCosmeticQueue.delete(userKey); });
+    if (!users.length) return;
+    try {
+      var result = await shopApi('/cosmetics?users=' + encodeURIComponent(users.join(',')));
+      var all = result.cosmetics || {}, stamp = Date.now();
+      users.forEach(function (userKey) { shopCosmeticCache[userKey] = { at: stamp, data: all[userKey] || {} }; });
+      persistCosmeticCache();
+      applyShopCosmetics(all);
+      if (shopCosmeticQueue.size) queueCosmeticHydration([]);
+    } catch (error) {
+      if (error.status !== 401 && !isShopStorageUnavailable(error.message) && error.message.indexOf('Sign in') === -1) {
+        console.warn('[Starfall] profile cosmetics unavailable:', error.message);
       }
-      var frame=items.frame;
-      if(frame){
-        root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
-          avatar.classList.add('shop-frame');
-          avatar.style.setProperty('--shop-color',frame.color);
-          avatar.style.setProperty('--shop-style',frame.style||'orbit');
-        });
-        root.querySelectorAll('.sf-msg-avatar').forEach(function(avatar){
-          avatar.classList.add('shop-frame');
-          avatar.style.setProperty('--shop-color',frame.color);
-          avatar.style.setProperty('--shop-style',frame.style||'orbit');
-        });
-      }
-         var decoration=items.decoration;
-      if(decoration&&decoration.asset){
-        root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
-          var existing=avatar.querySelector('.shop-avatar-decoration');
-          if(existing && existing.getAttribute('src')===decoration.asset){ avatar.classList.add('shop-has-deco'); return; }
-          if(existing) existing.remove();
-          var overlay=document.createElement('img');
-          overlay.className='shop-avatar-decoration';
-          overlay.src=decoration.asset;
-          overlay.alt='';
-          overlay.decoding='async';
-          overlay.draggable=false;
-          overlay.setAttribute('aria-hidden','true');
-          avatar.classList.add('shop-has-deco');
-          avatar.appendChild(overlay);
-        });
-      }
-           var effect=items.effect;
-      if(effect&&effect.asset&&root.id==='profile-modal-inner'){
-        var existingEffect=root.querySelector('.shop-profile-effect');
-        if(existingEffect && existingEffect.getAttribute('src')===effect.asset){ root.classList.add('shop-has-effect'); return; }
-        if(existingEffect) existingEffect.remove();
-        var effectEl=document.createElement('img');
-        effectEl.className='shop-profile-effect';
-        effectEl.src=effect.asset;
-        effectEl.alt='';
-        effectEl.decoding='async';
-        effectEl.draggable=false;
-        effectEl.setAttribute('aria-hidden','true');
-        root.classList.add('shop-has-effect');
-        root.appendChild(effectEl);
-      }
-      var theme=items.theme;
-      if(theme){
-        root.querySelectorAll('.gc-bubble').forEach(function(bubble){
-          bubble.classList.add('shop-theme');
-          bubble.style.setProperty('--shop-color',theme.color);
-        });
-      }
-      var banner=items.banner;
-      var nameplate=items.nameplate;
-      if(nameplate&&root.classList.contains('gc-member')){
-        var className='shop-nameplate--'+String(nameplate.style||'starlit').replace(/[^a-z0-9-]/gi,'');
-        root.classList.add('shop-nameplate',className);
-        root.dataset.shopNameplateClass=className;
-        root.style.setProperty('--shop-color',nameplate.color);
-        if(nameplate.asset&&/^https:\/\//.test(nameplate.asset)){
-          root.classList.add('shop-nameplate--image');
-          root.style.setProperty('--shop-nameplate-image','url("'+nameplate.asset+'")');
-        }
-      }
-      if(root.id==='profile-modal-inner'){
-        var profileCosmetic=items.banner||items.frame||items.nameplate||items.tag||items.theme;
-        if(profileCosmetic&&profileCosmetic.color){
-          root.classList.add('shop-profile-cosmetic');
-          root.style.setProperty('--profile-cosmetic-color',profileCosmetic.color);
-          if(items.banner){
-            var profileStyle='shop-profile-cosmetic--'+String(items.banner.style||'nebula').replace(/[^a-z0-9-]/gi,'');
-            root.classList.add(profileStyle);
-            root.dataset.shopProfileCosmeticClass=profileStyle;
-          }
-        }
-      }
-    });
-  });
+      if (isShopStorageUnavailable(error.message)) shopCosmeticsUnavailable = true;
+    }
+  }, 100);
 }
 async function initChat(){
   var boot=$('gc-boot'); if(boot) boot.style.display='none';
@@ -2172,7 +1974,7 @@ async function gcLoginUser(username,pfp,plainPw){
   if(!authUid && auth){ try{ var cred = await auth.signInAnonymously(); authUid = cred.user.uid; }catch(e){ console.warn('[Starfall] auth wait failed:', e.message); } }
   if(authUid){
     try{ await db.ref('uids/'+authUid).set({username: username, key: key(username)}); await db.ref('users/'+key(username)+'/uid').set(authUid); }catch(e){ console.warn('[Starfall] uids write failed:', e.message); }
-    if(plainPw){ try{ var hs = await db.ref('users/'+key(username)+'/passwordHash').get(); var storedHash = hs.val() || ''; if(storedHash.indexOf('v2$')!==0){ var saltHex = randomSaltHex(); var newHash = await hashPassword(plainPw, saltHex); await db.ref('users/'+key(username)+'/passwordHash').set('v2$'+saltHex+'$'+newHash); console.log('[Starfall] password hash upgraded to v2'); } }catch(e){ console.warn('[Starfall] hash upgrade failed:', e.message); } }
+    if(plainPw){ try{ var hs = await db.ref('users/'+key(username)+'/passwordHash').get(); var storedHash = hs.val() || ''; if(storedHash.indexOf('v2$')!==0){ var saltHex = randomSaltHex(); var newHash = await hashPassword(plainPw, saltHex); await db.ref('users/'+key(username)+'/passwordHash').set('v2$'+saltHex+'$'+newHash);  } }catch(e){ console.warn('[Starfall] hash upgrade failed:', e.message); } }
   }
   if(!pfp){ try{ var s=await db.ref('users/'+key(username)+'/pfp').get(); if(s.exists()) gcPfp=s.val(); }catch(e){} }
   try{ localStorage.setItem('star_session',username); }catch(e){}
@@ -2336,16 +2138,6 @@ function renderCustomProfileBannerPreview(value){
   if(layer) preview.appendChild(layer);
   if(remove) remove.hidden=!layer;
   if(adjust) adjust.hidden=!layer;
-}
-function refreshPfp(){
-  var card=$('pfp-card'); if(!card) return;
-  card.style.display='block';
-  var editor=$('pfp-editor'), lo=$('pfp-logged-out');
-  if(!gcUser){ if(lo) lo.style.display='block'; if(editor) editor.style.display='none'; return; }
-  if(lo) lo.style.display='none'; if(editor) editor.style.display='block';
-  renderPfpDisplay();
-  getUserData(key(gcUser)).then(function(data){ renderCustomProfileBannerPreview(data&&data.profileBanner||''); });
-  if(!$('pfp-grid').children.length){ PFP_EMOJIS.forEach(function(e){ var d=document.createElement('div'); d.className='pfp-opt'; d.textContent=e; d.onclick=function(){ setPfp(e); }; $('pfp-grid').appendChild(d); }); }
 }
 function renderPfpDisplay(){ var el=$('pfp-display'); if(!el) return; if(gcPfp && (gcPfp.indexOf('data:')===0 || gcPfp.indexOf('http')===0)) el.innerHTML='<img src="'+escAttr(gcPfp)+'">'; else if(gcPfp){ el.innerHTML=gcPfp; el.style.fontSize='2.5rem'; } else { el.textContent=initial(gcUser); el.style.fontSize='2rem'; } }
 async function setPfp(v){ if(!db || !gcUser) return; gcPfp=v; try{ await db.ref('users/'+key(gcUser)+'/pfp').set(v); if(userCache[key(gcUser)]) userCache[key(gcUser)].pfp=v; await db.ref('presence/'+key(gcUser)).update({pfp:v}); renderPfpDisplay(); renderMyAvatar(); renderMemberList(); var st=$('pfp-status'); if(st){ st.textContent='updated'; setTimeout(function(){ st.textContent=''; },2400); } }catch(e){ var st2=$('pfp-status'); if(st2) st2.textContent='error: '+e.message; } }
@@ -2586,6 +2378,7 @@ async function scanIncoming(msg, uniqueId){
   if(CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){ return a.toLowerCase()===sl; })) return;
   var ownerList2 = CONFIG.owners || [CONFIG.owner];
   if(ownerList2.some(function(o){ return o && o.toLowerCase()===sl; })) return;
+  var sentAt=msg.timestamp||msg.ts||0; if(sentAt && Date.now()-sentAt>300000) return;   /* older than 5 min: already scanned when it was new */
   if(_scannedMsgs[uniqueId]) return;
   _scannedMsgs[uniqueId]=true;
   var now=Date.now(); if(_recentScan[sl] && now-_recentScan[sl]<3000) return;
@@ -3083,13 +2876,11 @@ async function handleUpload(input,target){
   if(!gcUser){ toast('not logged in','warn'); return; }
   if(!f.type.startsWith('image/')){ toast('only images','warn'); return; }
   var to = await checkTimeout(gcUser); if(to){ toast('You are timed out.','warn'); return; }
-  console.log('[Starfall] upload start. size='+(f.size)+' type='+f.type);
 
   toast('preparing image...');
   var compressed;
   try{ compressed = await compressImage(f, 1600, 0.8); }
   catch(e){ compressed = f; }
-  console.log('[Starfall] compressed size='+(compressed.size||'?')+' type='+(compressed.type||'?'));
 
   var previewUrl = URL.createObjectURL(compressed);
   var pendingId = showPendingImage(target, previewUrl);
@@ -3126,7 +2917,6 @@ async function handleUpload(input,target){
     toast('upload failed: '+e.message, 'warn');
     return;
   }
-  console.log('[Starfall] uploaded:', hostedUrl);
   pendingImageMap[hostedUrl] = pendingId;
 
   var now=Date.now();
@@ -3149,7 +2939,6 @@ async function handleUpload(input,target){
       var ml=(activeGrpData && activeGrpData.memberList)||[];
       for(var i=0;i<ml.length;i++){ db.ref('userGroups/'+key(ml[i])+'/'+activeGrp).update({lastMsg:'image',lastTime:now}); }
     }
-    console.log('[Starfall] pushed to firebase');
   }catch(e){ console.error('[Starfall] firebase push failed:', e.message); toast('push failed: '+e.message,'warn'); }
 
   removePendingImage(pendingId);
@@ -3228,65 +3017,6 @@ async function executeBan(amount,label,unit){
 }
 
 /* ============ AI CHAT (with KaTeX) ============ */
-var aiMode='auto', aiHistory=[], aiBusy=false;
-var aiConversationId=0;
-function updateAiTitle(title){
-  var label=title||'New Chat';
-  var heading=$('ai-chat-title'),item=$('ai-history-item');
-  if(heading) heading.textContent=label;
-  if(item){
-    var text=item.querySelector('span');
-    if(text) text.textContent=label;
-    item.title=label;
-  }
-}
-function newAiChat(){
-  aiConversationId++;
-  aiHistory=[];
-  var messages=$('ai-msgs'),content=$('ai-content'),search=$('ai-history-search'),empty=$('ai-search-empty');
-  if(messages) messages.replaceChildren();
-  if(content) content.classList.remove('has-messages');
-  if(search) search.value='';
-  if(empty) empty.style.display='none';
-  updateAiTitle('New Chat');
-}
-function filterAiMessages(query){
-  var term=(query||'').trim().toLowerCase(),matches=0;
-  $$('#ai-msgs .msg').forEach(function(message){
-    var match=!term||message.textContent.toLowerCase().includes(term);
-    message.style.display=match?'':'none';
-    if(match) matches++;
-  });
-  var empty=$('ai-search-empty');
-  if(empty) empty.style.display=term&&matches===0?'block':'none';
-}
-function useAiSuggestion(prompt){
-  var input=$('ai-input');
-  if(!input||aiBusy) return;
-  input.value=prompt;
-  askAi();
-}
-function setAiMode(m,el){ aiMode=m; $$('.ai-mode-row .pill').forEach(function(p){ p.classList.remove('active'); }); if(el) el.classList.add('active'); newAiChat(); }
-$('ai-send').addEventListener('click',askAi);
-$('ai-input').addEventListener('keydown',function(e){ if(e.key==='Enter') askAi(); });
-async function askAi(){
-  if(aiBusy) return;
-  var inp=$('ai-input'); var q=inp.value.trim(); if(!q) return;
-  var conversationId=aiConversationId;
-  aiBusy=true; inp.value='';
-  addAiMsg(q,'user');
-  aiHistory.push({role:'user',content:q});
-  var tid='ai_'+Date.now(); addAiTyping(tid);
-  try{
-    var reply=await orChat({model:CONFIG.ai.model,system:AI_SYSTEMS[aiMode]||AI_SYSTEMS.auto,max_tokens:2000,messages:aiHistory.slice(-12)});
-    if(conversationId!==aiConversationId) return;
-    reply=(reply||'').trim()||'no response';
-    removeAiTyping(tid); addAiMsg(reply,'bot');
-    aiHistory.push({role:'assistant',content:reply});
-    if(aiHistory.length>20) aiHistory=aiHistory.slice(-20);
-  }catch(e){ removeAiTyping(tid); if(conversationId===aiConversationId) addAiMsg('Error: '+(e.message||'Unknown error'),'bot'); }
-  finally { aiBusy=false; }
-}
 function renderMath(el){
   if(typeof renderMathInElement !== 'function'){
     console.warn('[Starfall] KaTeX not loaded — check the <head> for auto-render');
@@ -3319,23 +3049,6 @@ function fmtAi(t){
   text=text.replace(/%%MATHBLOCK(\d+)%%/g, function(_,i){ return mathBlocks[+i]; });
   return text;
 }
-function addAiMsg(text,who){
-  var el=$('ai-msgs');
-  var content=$('ai-content');
-  if(content) content.classList.add('has-messages');
-  if(who==='user' && aiHistory.length===0){
-    var title=text.length>34?text.slice(0,31)+'...':text;
-    updateAiTitle(title);
-  }
-  var d=document.createElement('div');
-  d.className='msg '+who;
-  if(who==='user'){ d.textContent=text; }
-  else { d.innerHTML=fmtAi(text); renderMath(d); }
-  el.appendChild(d); el.scrollTop=el.scrollHeight;
-}
-function addAiTyping(id){ var el=$('ai-msgs'); var d=document.createElement('div'); d.className='typing-ind'; d.id=id; d.innerHTML='<span></span><span></span><span></span>'; el.appendChild(d); el.scrollTop=el.scrollHeight; }
-function removeAiTyping(id){ var e=$(id); if(e) e.remove(); }
-function clearAiHistory(){ aiHistory=[]; $('ai-msgs').innerHTML=''; }
 
 /* ============ BOOT ============ */
 (function wireInputs(){
@@ -3354,14 +3067,14 @@ window.setReply = setReply;
 window.clearReply = clearReply;
 window.openTimeoutModal = openTimeoutModal;
 
-function bootApp(){ console.log('[Starfall] booting'); initCloak(); refreshPfp(); loadGames(); }
+function bootApp(){  initCloak(); refreshPfp(); loadGames(); }
 if(document.readyState==='complete' || document.readyState==='interactive'){ setTimeout(bootApp,0); }
 else { document.addEventListener('DOMContentLoaded',bootApp); }
 /* ========================================================= */
 /* === STARFALL OVERRIDES (Do not delete) === */
 /* ========================================================= */
 
-renderStarShop = function() {
+function renderStarShop() {
   if(!shopState) return;
   var balanceEl=$('shop-balance'); if(balanceEl) balanceEl.textContent=shopState.stars.toLocaleString()+' Stars';
   var earningsEl=$('shop-earnings'); if(earningsEl) earningsEl.textContent='Daily login: +'+shopState.dailyLoginReward+' Stars once per day · Public chat: +'+shopState.chatMessageReward+' Star per eligible message, up to '+shopState.chatDailyRewardCap+' Stars/day (one reward per minute).';
@@ -3403,18 +3116,10 @@ renderStarShop = function() {
   grid.innerHTML=items.length?items.map(renderShopCard).join(''):'<div class="shop-empty">No items match your search.</div>';
 };
 
-  
+function setShopFilter(f){ shopFilter=f; renderStarShop(); };
+function setShopSearch(v){ shopQuery=v; renderStarShop(); };
 
- 
-
-
-
-setShopFilter = function(f){ shopFilter=f; renderStarShop(); };
-setShopSearch = function(v){ shopQuery=v; renderStarShop(); };
-var shopFilter='all';
-var shopQuery='';
-
-applyShopCosmetics = function(cosmetics) {
+function applyShopCosmetics(cosmetics) {
   Object.keys(cosmetics).forEach(function(userKey){
     document.querySelectorAll('[data-cosmetic-user="'+userKey+'"]').forEach(function(root){
       var oldTag=root.querySelector('.sf-name-tag'); if(oldTag) oldTag.remove();
@@ -3466,76 +3171,22 @@ applyShopCosmetics = function(cosmetics) {
 var NAME_COLORS=['#f472b6','#22d3ee','#fbbf24','#ef4444','#a78bfa','#34d399','#f9fafb'];
 var NAME_GRADIENTS=['linear-gradient(90deg,#34d399,#22d3ee,#818cf8)','linear-gradient(90deg,#fb7185,#fbbf24)','linear-gradient(90deg,#c4b5fd,#7c3aed,#1e1b4b)','linear-gradient(90deg,#22d3ee,#c084fc)'];
 var nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''};
-parseNameStyle = function(raw){ if(!raw || typeof raw!=='object') return null; var out={}; if(raw.type==='gradient' && typeof raw.gradient==='string' && /^linear-gradient\(/i.test(raw.gradient)){ out.type='gradient'; out.gradient=raw.gradient; } else if(typeof raw.color==='string' && /^#[0-9a-f]{3,8}$/i.test(raw.color)){ out.type='solid'; out.color=raw.color; } else return null; if(raw.glow===true) out.glow=true; if(raw.font==='serif'||raw.font==='mono') out.font=raw.font; return out; };
-normalizeNameStyle = function(d){ if(!d) return null; var out={}; if(d.type==='gradient'){ out.type='gradient'; out.gradient=d.gradient||NAME_GRADIENTS[0]; } else { out.type='solid'; out.color=d.color||'#f472b6'; } if(d.glow) out.glow=true; if(d.font==='serif'||d.font==='mono') out.font=d.font; return out; };
-applyNameStyle = function(el, style){ if(!el || !style) return; el.style.removeProperty('background-image'); el.style.removeProperty('background-clip'); el.style.removeProperty('-webkit-background-clip'); el.style.removeProperty('-webkit-text-fill-color'); el.style.removeProperty('text-shadow'); el.style.removeProperty('font-family'); el.classList.remove('name-gradient'); if(style.type==='gradient' && style.gradient){ el.classList.add('name-gradient'); el.style.backgroundImage=style.gradient; el.style.setProperty('-webkit-background-clip','text'); el.style.backgroundClip='text'; el.style.setProperty('-webkit-text-fill-color','transparent'); el.style.color='transparent'; } else if(style.color){ el.style.removeProperty('-webkit-text-fill-color'); el.style.color=style.color; } if(style.glow){ var g=style.type==='solid'?style.color:'#c4b5fd'; el.style.textShadow='0 0 8px '+g+', 0 0 16px '+g; } if(style.font==='serif') el.style.fontFamily='Georgia, "Times New Roman", serif'; else if(style.font==='mono') el.style.fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, monospace'; };
-loadNameStyle = async function(){ if(!db || !gcUser){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); return; } try{ var snap=await db.ref('users/'+key(gcUser)+'/nameStyle').get(); var saved=snap.exists()?snap.val():null; gcNameStyle=saved||null; if(saved){ nameStyleDraft={type:saved.type==='gradient'?'gradient':'solid',color:saved.color||'#f472b6',gradient:saved.gradient||NAME_GRADIENTS[0],glow:saved.glow===true,font:saved.font||''}; } else { nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; } }catch(e){} renderNameStyleEditor(); };
-renderNameStyleEditor = function(){
-  var preview=$('name-style-preview'); if(preview){ preview.textContent=gcUser||'you'; preview.style.removeProperty('background-image'); preview.style.removeProperty('background-clip'); preview.style.removeProperty('-webkit-background-clip'); preview.style.removeProperty('-webkit-text-fill-color'); preview.style.removeProperty('text-shadow'); preview.style.removeProperty('font-family'); preview.style.color='#fff'; var ps=normalizeNameStyle(nameStyleDraft); if(ps) applyNameStyle(preview, ps); }
-  var swatches=$('name-style-swatches'); if(swatches){ swatches.innerHTML=NAME_COLORS.map(function(c){ return '<button type="button" class="name-swatch'+(nameStyleDraft.type==='solid'&&nameStyleDraft.color===c?' active':'')+'" style="--swatch:'+c+'" onclick="pickNameColor(\''+c+'\')" aria-label="Color '+c+'"></button>'; }).join(''); }
-  var gradWrap=$('name-style-gradients'); if(gradWrap){ gradWrap.innerHTML=NAME_GRADIENTS.map(function(g,idx){ return '<button type="button" class="name-swatch name-swatch-grad'+(nameStyleDraft.type==='gradient'&&nameStyleDraft.gradient===g?' active':'')+'" style="background:'+g+'" onclick="pickNameGradient('+idx+')" aria-label="Gradient '+(idx+1)+'"></button>'; }).join(''); }
-  document.querySelectorAll('.name-style-toggle button').forEach(function(b){ b.classList.toggle('active', b.dataset.type===nameStyleDraft.type); });
-  var solidRow=$('name-style-solid-row'), gradRow=$('name-style-gradient-row'); if(solidRow) solidRow.hidden=nameStyleDraft.type!=='solid'; if(gradRow) gradRow.hidden=nameStyleDraft.type!=='gradient';
-  var glowEl=$('name-style-glow'); if(glowEl) glowEl.checked=!!nameStyleDraft.glow;
-  var fontEl=$('name-style-font'); if(fontEl) fontEl.value=nameStyleDraft.font||'';
-};
-setNameStyleType = function(t){ nameStyleDraft.type=t; renderNameStyleEditor(); };
-pickNameColor = function(c){ nameStyleDraft.color=c; nameStyleDraft.type='solid'; renderNameStyleEditor(); };
-pickNameGradient = function(idx){ nameStyleDraft.gradient=NAME_GRADIENTS[idx]||NAME_GRADIENTS[0]; nameStyleDraft.type='gradient'; renderNameStyleEditor(); };
-resetNameStyle = function(){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); };
-saveNameStyle = async function(){ if(!db || !gcUser) return; var glowEl=$('name-style-glow'); if(glowEl) nameStyleDraft.glow=glowEl.checked; var fontEl=$('name-style-font'); if(fontEl) nameStyleDraft.font=fontEl.value||''; var style=normalizeNameStyle(nameStyleDraft); try{ await db.ref('users/'+key(gcUser)+'/nameStyle').set(style); gcNameStyle=style; delete userCache[key(gcUser)]; try{ await db.ref('presence/'+key(gcUser)).update({nameStyle:style}); }catch(e){} renderNameStyleEditor(); renderSettingsProfileCard(); renderMemberList(); toast('Name style saved','success'); }catch(e){ toast('Could not save name style: '+e.message,'warn'); } };
+function parseNameStyle(raw){ if(!raw || typeof raw!=='object') return null; var out={}; if(raw.type==='gradient' && typeof raw.gradient==='string' && /^linear-gradient\(/i.test(raw.gradient)){ out.type='gradient'; out.gradient=raw.gradient; } else if(typeof raw.color==='string' && /^#[0-9a-f]{3,8}$/i.test(raw.color)){ out.type='solid'; out.color=raw.color; } else return null; if(raw.glow===true) out.glow=true; if(raw.font==='serif'||raw.font==='mono') out.font=raw.font; return out; };
+function normalizeNameStyle(d){ if(!d) return null; var out={}; if(d.type==='gradient'){ out.type='gradient'; out.gradient=d.gradient||NAME_GRADIENTS[0]; } else { out.type='solid'; out.color=d.color||'#f472b6'; } if(d.glow) out.glow=true; if(d.font==='serif'||d.font==='mono') out.font=d.font; return out; };
+function applyNameStyle(el, style){ if(!el || !style) return; el.style.removeProperty('background-image'); el.style.removeProperty('background-clip'); el.style.removeProperty('-webkit-background-clip'); el.style.removeProperty('-webkit-text-fill-color'); el.style.removeProperty('text-shadow'); el.style.removeProperty('font-family'); el.classList.remove('name-gradient'); if(style.type==='gradient' && style.gradient){ el.classList.add('name-gradient'); el.style.backgroundImage=style.gradient; el.style.setProperty('-webkit-background-clip','text'); el.style.backgroundClip='text'; el.style.setProperty('-webkit-text-fill-color','transparent'); el.style.color='transparent'; } else if(style.color){ el.style.removeProperty('-webkit-text-fill-color'); el.style.color=style.color; } if(style.glow){ var g=style.type==='solid'?style.color:'#c4b5fd'; el.style.textShadow='0 0 8px '+g+', 0 0 16px '+g; } if(style.font==='serif') el.style.fontFamily='Georgia, "Times New Roman", serif'; else if(style.font==='mono') el.style.fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, monospace'; };
+async function loadNameStyle(){ if(!db || !gcUser){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); return; } try{ var snap=await db.ref('users/'+key(gcUser)+'/nameStyle').get(); var saved=snap.exists()?snap.val():null; gcNameStyle=saved||null; if(saved){ nameStyleDraft={type:saved.type==='gradient'?'gradient':'solid',color:saved.color||'#f472b6',gradient:saved.gradient||NAME_GRADIENTS[0],glow:saved.glow===true,font:saved.font||''}; } else { nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; } settingsCachePut({nameStyle:nameStyleDraft}); }catch(e){} renderNameStyleEditor(); };
 
 window.setNameStyleType=setNameStyleType; window.pickNameColor=pickNameColor; window.pickNameGradient=pickNameGradient; window.resetNameStyle=resetNameStyle; window.saveNameStyle=saveNameStyle; window.setShopFilter=setShopFilter; window.setShopSearch=setShopSearch;
 
 // Gradient
 var profileGradientDraft={a:'#7c3aed',b:'#22d3ee',angle:135};
-normalizeProfileGradient = function(g){ if(!g||typeof g!=='object') return null; var ok=function(c){ return typeof c==='string'&&/^#[0-9a-f]{3,8}$/i.test(c); }; if(!ok(g.a)||!ok(g.b)) return null; var angle=Number(g.angle); if(!isFinite(angle)) angle=135; angle=Math.max(0,Math.min(360,angle)); return {a:g.a,b:g.b,angle:angle}; };
-profileGradientCss = function(g){ return 'linear-gradient('+g.angle+'deg,'+g.a+','+g.b+')'; };
-applyProfileGradient = function(root,value){ if(!root) return; var old=root.querySelector(':scope > .sf-profile-gradient'); if(old) old.remove(); var g=normalizeProfileGradient(value); if(!g) return; var layer=document.createElement('div'); layer.className='sf-profile-gradient'; layer.style.backgroundImage=profileGradientCss(g); root.insertBefore(layer,root.firstChild); };
-renderGradientEditor = function(){
-  var preview=$('gradient-preview'); if(preview) preview.style.backgroundImage=profileGradientCss(profileGradientDraft);
-  var a=$('grad-color-a'), b=$('grad-color-b'), ang=$('grad-angle'), lbl=$('grad-angle-label');
-  if(a) a.value=profileGradientDraft.a; if(b) b.value=profileGradientDraft.b; if(ang) ang.value=String(profileGradientDraft.angle); if(lbl) lbl.textContent=profileGradientDraft.angle+'°';
-  if(preview) preview.textContent=gcUser||'your profile';
-};
-updateGradientDraft = function(){ var a=$('grad-color-a'), b=$('grad-color-b'), ang=$('grad-angle'); if(a) profileGradientDraft.a=a.value; if(b) profileGradientDraft.b=b.value; if(ang) profileGradientDraft.angle=Number(ang.value)||0; renderGradientEditor(); };
-loadProfileGradient = async function(){ if(!db||!gcUser){ renderGradientEditor(); return; } try{ var snap=await db.ref('users/'+key(gcUser)+'/profileGradient').get(); var g=normalizeProfileGradient(snap.exists()?snap.val():null); profileGradientDraft=g||{a:'#7c3aed',b:'#22d3ee',angle:135}; }catch(e){} renderGradientEditor(); };
-saveProfileGradient = async function(){ if(!db||!gcUser) return; var g=normalizeProfileGradient(profileGradientDraft); try{ await db.ref('users/'+key(gcUser)+'/profileGradient').set(g); delete userCache[key(gcUser)]; var inner=$('profile-modal-inner'); if(inner&&inner.dataset.cosmeticUser===key(gcUser)) applyProfileGradient(inner,g); toast('Profile gradient saved','success'); }catch(e){ toast('Could not save gradient: '+e.message,'warn'); } };
-resetProfileGradient = async function(){ if(!db||!gcUser) return; profileGradientDraft={a:'#7c3aed',b:'#22d3ee',angle:135}; renderGradientEditor(); try{ await db.ref('users/'+key(gcUser)+'/profileGradient').remove(); delete userCache[key(gcUser)]; var inner=$('profile-modal-inner'); if(inner) applyProfileGradient(inner,null); }catch(e){} };
+function normalizeProfileGradient(g){ if(!g||typeof g!=='object') return null; var ok=function(c){ return typeof c==='string'&&/^#[0-9a-f]{3,8}$/i.test(c); }; if(!ok(g.a)||!ok(g.b)) return null; var angle=Number(g.angle); if(!isFinite(angle)) angle=135; angle=Math.max(0,Math.min(360,angle)); return {a:g.a,b:g.b,angle:angle}; };
+function profileGradientCss(g){ return 'linear-gradient('+g.angle+'deg,'+g.a+','+g.b+')'; };
+function applyProfileGradient(root,value){ if(!root) return; var old=root.querySelector(':scope > .sf-profile-gradient'); if(old) old.remove(); var g=normalizeProfileGradient(value); if(!g) return; var layer=document.createElement('div'); layer.className='sf-profile-gradient'; layer.style.backgroundImage=profileGradientCss(g); root.insertBefore(layer,root.firstChild); };
+async function loadProfileGradient(){ if(!db||!gcUser){ renderGradientEditor(); return; } try{ var snap=await db.ref('users/'+key(gcUser)+'/profileGradient').get(); var g=normalizeProfileGradient(snap.exists()?snap.val():null); profileGradientDraft=g||{a:'#7c3aed',b:'#22d3ee',angle:135}; settingsCachePut({gradient:profileGradientDraft}); }catch(e){} renderGradientEditor(); };
 window.updateGradientDraft=updateGradientDraft; window.saveProfileGradient=saveProfileGradient; window.resetProfileGradient=resetProfileGradient;
 
-renderSettingsProfileCard = function(){
-  var av=$('settings-profile-av'), nameEl=$('settings-profile-name'), handle=$('settings-profile-handle'), banner=$('settings-profile-banner');
-  if(av){ if(gcPfp && (gcPfp.indexOf('data:')===0 || gcPfp.indexOf('http')===0)) av.innerHTML='<img src="'+escAttr(gcPfp)+'" alt="">'; else if(gcPfp) av.innerHTML=esc(gcPfp); else av.innerHTML=esc(initial(gcUser||'')); }
-  if(nameEl){ nameEl.textContent=gcUser||'not signed in'; nameEl.style.removeProperty('background-image'); nameEl.style.removeProperty('background-clip'); nameEl.style.removeProperty('-webkit-background-clip'); nameEl.style.removeProperty('-webkit-text-fill-color'); nameEl.style.removeProperty('text-shadow'); nameEl.style.removeProperty('font-family'); nameEl.style.color='#fff'; if(gcNameStyle){ var st=parseNameStyle(gcNameStyle); if(st) applyNameStyle(nameEl, st); } }
-  if(handle) handle.textContent='@'+(key(gcUser||'')||'you');
-  if(banner && gcUser){ getUserData(key(gcUser)).then(function(data){ banner.innerHTML=''; var parsed=data&&data.profileBanner?parseBannerValue(data.profileBanner):null; if(parsed){ var img=document.createElement('img'); img.src=parsed.url; img.alt=''; img.className='settings-profile-banner-img'; banner.appendChild(img); } }); }
-};
-
-openProfile = async function(userKey, editable){
-  if(!db || !userKey) return;
-  var modal=ensureProfileModal(); var inner=$('profile-modal-inner');
-  modal.style.display='flex'; inner.innerHTML='<div style="text-align:center;padding:20px;color:#6b6b75">loading…</div>';
-  delete userCache[userKey];
-  var data=await getUserData(userKey);
-  if(!data){ inner.innerHTML='<div style="text-align:center;padding:20px;color:#f87171">user not found</div>'; return; }
-  var isMe = key(gcUser||'')===userKey; var canEdit = editable !== false && isMe; var isFriend = !!myFriends[userKey]; var badges = data.badges || {}; var stats = data.stats || {};
-  var html='<div class="sf-profile-av">'; if(data.pfp && (data.pfp.indexOf('data:')===0 || data.pfp.indexOf('http')===0)) html+='<img src="'+escAttr(data.pfp)+'">'; else if(data.pfp) html+=esc(data.pfp); else html+=esc(initial(data.username)); html+='</div>';
-  html+='<div class="sf-profile-name"><span class="sf-profile-name-text">'+esc(data.username)+'</span>';
-  var isAdm = CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){ return a.toLowerCase()===(data.username||'').toLowerCase(); }); if(isAdm) html+=' <span class="gc-badge">ADMIN</span>'; if(isOwnerName(data.username)) html+=' <span class="gc-badge" style="background:rgba(217,70,239,.3);color:#f0abfc">OWNER</span>'; html+='</div>';
-  if(!canEdit){ html+='<div class="sf-profile-status">'+(data.status?esc(data.status):'')+'</div>'; if(data.bio) html+='<div class="sf-profile-bio">'+esc(data.bio)+'</div>'; if(data.thought) html+='<div class="sf-profile-thought-input" style="text-align:center;font-style:italic;color:#7c7c8a">"'+esc(data.thought)+'"</div>'; html+='<div class="sf-profile-meta">joined '+fmtDate(data.createdAt)+'</div>'; } 
-  else { html+='<div class="sf-profile-meta">joined '+fmtDate(data.createdAt)+'</div>'; html+='<div class="sf-profile-bio-label">status</div><input type="text" class="sf-status-input" id="pf-status-input" maxlength="40" placeholder="set your status..." value="'+escAttr(data.status||'')+'" />'; html+='<div class="sf-profile-bio-label">bio</div><textarea class="sf-profile-edit-field" id="pf-bio-input" maxlength="300" placeholder="write a bio...">'+esc(data.bio||'')+'</textarea>'; html+='<div class="sf-profile-bio-label">thought of the day</div><input type="text" class="sf-profile-thought-input" id="pf-thought-input" maxlength="140" placeholder="a thought..." value="'+escAttr(data.thought||'')+'" />'; html+='<button class="sf-profile-save btn primary block" id="pf-save">Save profile</button>'; }
-  html+='<div class="sf-profile-stats"><span>💬 '+(stats.messages||0)+' msgs</span><span>⚡ '+(stats.reactions||0)+' reacts</span></div>'; html+=renderBadges(badges); html+='<div class="sf-profile-actions">'; if(canEdit){ html+='<button class="btn" onclick="closeModal(\'profile-modal\')">Close</button>'; } else { if(isFriend) html+='<button class="btn" id="pf-unfriend">Unfriend</button>'; else html+='<button class="btn primary" id="pf-addfriend">Add Friend</button>'; html+='<button class="btn" id="pf-dm">DM</button>'; } html+='</div>';
-  inner.innerHTML=html; inner.dataset.cosmeticUser=userKey;
-  applyCustomProfileBanner(inner,data.profileBanner||'');
-  applyProfileGradient(inner,data.profileGradient||null);
-  var pNameText=inner.querySelector('.sf-profile-name-text'); if(pNameText){ var pStyle=parseNameStyle(data.nameStyle); if(pStyle) applyNameStyle(pNameText, pStyle); }
-  queueCosmeticHydration([data.username]);
-  if(canEdit){ var sb=$('pf-save'); if(sb) sb.onclick=async function(){ var statusV = $('pf-status-input').value.trim(); var bioV = $('pf-bio-input').value.trim(); var thoughtV = $('pf-thought-input').value.trim(); try{ await db.ref('users/'+userKey).update({ status: statusV || null, bio: bioV || null, thought: thoughtV || null }); delete userCache[userKey]; toast('profile saved','success'); }catch(e){ toast('failed: '+e.message,'warn'); } }; } 
-  else { var ab=$('pf-addfriend'); if(ab) ab.onclick=function(){ sendFriendRequest(userKey,data.username); }; var ub=$('pf-unfriend'); if(ub) ub.onclick=function(){ removeFriend(userKey); }; var db2=$('pf-dm'); if(db2) db2.onclick=function(){ closeModal('profile-modal'); startDmTo(data.username); }; }
-};
-
-resolveProxyAddress = function(raw){
+function resolveProxyAddress(raw){
   var value=String(raw||'').trim();
   if(!value) throw new Error('Enter a search or web address.');
   if(/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^https?:\/\//i.test(value)){
@@ -3567,7 +3218,7 @@ resolveProxyAddress = function(raw){
 };
 window.resolveProxyAddress = resolveProxyAddress;
 
-renderSettingsProfileCard = function(){
+function renderSettingsProfileCard(){
   var av=document.getElementById('settings-profile-av');
   var nameEl=document.getElementById('settings-profile-name');
   var handle=document.getElementById('settings-profile-handle');
@@ -3620,7 +3271,7 @@ window.renderSettingsProfileCard = renderSettingsProfileCard;
 
 // Refresh settings card after any profile save
 var _origOpenProfile = openProfile;
-openProfile = async function(userKey, editable){
+async function openProfile(userKey, editable){
   await _origOpenProfile(userKey, editable);
   // When saving bio / status / thought inside the modal, refresh the card
   var sb=document.getElementById('pf-save');
@@ -3636,7 +3287,6 @@ openProfile = async function(userKey, editable){
 };
 window.openProfile = openProfile;
 
-
 /* ========================================================= */
 /* === LIVE UPDATES + BETTER PREVIEWS (v3) === */
 /* ========================================================= */
@@ -3648,7 +3298,7 @@ function scheduleNameStyleSave(){
   _nsSaveTimer=setTimeout(function(){ _nsSaveTimer=null; saveNameStyle(true); }, 700);
 }
 
-renderNameStyleEditor = function(){
+function renderNameStyleEditor(){
   var preview=$('name-style-preview');
   if(preview){
     preview.textContent=gcUser||'you';
@@ -3696,11 +3346,11 @@ renderNameStyleEditor = function(){
   }
 };
 
-setNameStyleType = function(t){ nameStyleDraft.type=t; renderNameStyleEditor(); scheduleNameStyleSave(); };
-pickNameColor = function(c){ nameStyleDraft.color=c; nameStyleDraft.type='solid'; renderNameStyleEditor(); scheduleNameStyleSave(); };
-pickNameGradient = function(idx){ nameStyleDraft.gradient=NAME_GRADIENTS[idx]||NAME_GRADIENTS[0]; nameStyleDraft.type='gradient'; renderNameStyleEditor(); scheduleNameStyleSave(); };
-resetNameStyle = function(){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); scheduleNameStyleSave(); };
-updateNameStyleDraft = function(){
+function setNameStyleType(t){ nameStyleDraft.type=t; renderNameStyleEditor(); scheduleNameStyleSave(); };
+function pickNameColor(c){ nameStyleDraft.color=c; nameStyleDraft.type='solid'; renderNameStyleEditor(); scheduleNameStyleSave(); };
+function pickNameGradient(idx){ nameStyleDraft.gradient=NAME_GRADIENTS[idx]||NAME_GRADIENTS[0]; nameStyleDraft.type='gradient'; renderNameStyleEditor(); scheduleNameStyleSave(); };
+function resetNameStyle(){ nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''}; renderNameStyleEditor(); scheduleNameStyleSave(); };
+function updateNameStyleDraft(){
   var glowEl=$('name-style-glow'); if(glowEl) nameStyleDraft.glow=glowEl.checked;
   var fontEl=$('name-style-font'); if(fontEl) nameStyleDraft.font=fontEl.value||'';
   renderNameStyleEditor();
@@ -3712,7 +3362,7 @@ window.pickNameGradient=pickNameGradient;
 window.resetNameStyle=resetNameStyle;
 window.updateNameStyleDraft=updateNameStyleDraft;
 
-saveNameStyle = async function(silent){
+async function saveNameStyle(silent){
   if(!db || !gcUser) return;
   var glowEl=$('name-style-glow'); if(glowEl) nameStyleDraft.glow=glowEl.checked;
   var fontEl=$('name-style-font'); if(fontEl) nameStyleDraft.font=fontEl.value||'';
@@ -3736,7 +3386,7 @@ function scheduleGradientSave(){
   _gradSaveTimer=setTimeout(function(){ _gradSaveTimer=null; saveProfileGradient(true); }, 700);
 }
 
-renderGradientEditor = function(){
+function renderGradientEditor(){
   var preview=$('gradient-preview');
   if(preview) preview.style.backgroundImage=profileGradientCss(profileGradientDraft);
   var a=$('grad-color-a'), b=$('grad-color-b'), ang=$('grad-angle'), lbl=$('grad-angle-label');
@@ -3763,7 +3413,7 @@ renderGradientEditor = function(){
   }
 };
 
-updateGradientDraft = function(){
+function updateGradientDraft(){
   var a=$('grad-color-a'), b=$('grad-color-b'), ang=$('grad-angle');
   if(a) profileGradientDraft.a=a.value;
   if(b) profileGradientDraft.b=b.value;
@@ -3773,7 +3423,7 @@ updateGradientDraft = function(){
 };
 window.updateGradientDraft=updateGradientDraft;
 
-saveProfileGradient = async function(silent){
+async function saveProfileGradient(silent){
   if(!db||!gcUser) return;
   var g=normalizeProfileGradient(profileGradientDraft);
   try{
@@ -3786,7 +3436,7 @@ saveProfileGradient = async function(silent){
 };
 window.saveProfileGradient=saveProfileGradient;
 
-resetProfileGradient = async function(){
+async function resetProfileGradient(){
   if(!db||!gcUser) return;
   profileGradientDraft={a:'#7c3aed',b:'#22d3ee',angle:135};
   renderGradientEditor();
@@ -3799,34 +3449,32 @@ resetProfileGradient = async function(){
 };
 window.resetProfileGradient=resetProfileGradient;
 
-refreshPfp = function(){
-  var card=$('pfp-card'); if(!card) return; card.style.display='block';
-  var editor=$('pfp-editor'), lo=$('pfp-logged-out');
-  if(!gcUser){ if(lo) lo.style.display='block'; if(editor) editor.style.display='none'; return; }
-  if(lo) lo.style.display='none'; if(editor) editor.style.display='block';
+function paintPfp() {
+  var card = $('pfp-card'); if (!card) return false; card.style.display = 'block';
+  var editor = $('pfp-editor'), lo = $('pfp-logged-out');
+  if (!gcUser) { if (lo) lo.style.display = 'block'; if (editor) editor.style.display = 'none'; return false; }
+  if (lo) lo.style.display = 'none'; if (editor) editor.style.display = 'block';
   renderPfpDisplay(); renderSettingsProfileCard();
-  getUserData(key(gcUser)).then(function(data){ renderCustomProfileBannerPreview(data&&data.profileBanner||''); });
+  var grid = $('pfp-grid');
+  if (grid && !grid.children.length) {
+    var frag = document.createDocumentFragment();
+    PFP_EMOJIS.forEach(function (e) { var d = document.createElement('div'); d.className = 'pfp-opt'; d.textContent = e; d.onclick = function () { setPfp(e); }; frag.appendChild(d); });
+    grid.appendChild(frag);
+  }
+  return true;
+}
+function refreshPfp() {
+  if (!paintPfp()) return;
+  getUserData(key(gcUser)).then(function (data) {
+    var banner = (data && data.profileBanner) || '';
+    renderCustomProfileBannerPreview(banner);
+    settingsCachePut({ banner: banner, pfp: gcPfp || '' });
+  });
   loadNameStyle(); loadProfileGradient();
-  if(!$('pfp-grid').children.length){ PFP_EMOJIS.forEach(function(e){ var d=document.createElement('div'); d.className='pfp-opt'; d.textContent=e; d.onclick=function(){ setPfp(e); }; $('pfp-grid').appendChild(d); }); }
-};
-
-window.goTab = function(id,el){
-  currentTab=id;
-  if(id !== 'chat'){ clearReply('global'); clearReply('dm'); clearReply('group'); }
-  $$('.tab').forEach(function(t){ t.classList.remove('active'); });
-  $$('.nav-link').forEach(function(n){ n.classList.remove('active'); });
-  var tab=$(id); if(tab) tab.classList.add('active'); if(el) el.classList.add('active');
-  if(id!=='proxy') proxyExitFs();
-  var main=$('main-area'); main.classList.toggle('route-visible',id!=='proxy');
-  main.style.cssText='padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column;';
-  setAppRoute(id==='chat'&&!gcUser?'login':(STARFALL_APP_ROUTES[id]||id));
-  if(id==='settings'){ refreshPfp(); try{ renderNameStyleEditor(); renderGradientEditor(); }catch(e){} }
-  if(id==='shop') loadStarShop();
-  if(id==='proxy') loadProxyTab();
 };
 
 /* --- Bulletproof Overrides --- */
-shopItemPreview = function(item) {
+function shopItemPreview(item) {
   var pfp = gcPfp || '';
   var who = gcUser || 'you';
   
@@ -3852,633 +3500,280 @@ shopItemPreview = function(item) {
   return `<div class="shop-preview-fallback">${esc(item.name)}</div>`;
 };
 
-window.goTab = function(id, el) {
+/* ============ SETTINGS POPUP (cache-first) ============ */
+var SETTINGS_TITLES = { profile: 'Profile', appearance: 'Appearance', privacy: 'Privacy', ai: 'AI' };
+var SETTINGS_CACHE_KEY = 'sf_settings_cache_v1';
+var _settingsFetchedAt = 0, _settingsPrevFocus = null;
+
+function settingsCacheRead() {
+  if (!gcUser) return null;
+  try { var all = JSON.parse(localStorage.getItem(SETTINGS_CACHE_KEY) || '{}'); return all[key(gcUser)] || null; } catch (e) { return null; }
+}
+function settingsCachePut(patch) {
+  if (!gcUser) return;
+  try {
+    var all = JSON.parse(localStorage.getItem(SETTINGS_CACHE_KEY) || '{}'), k = key(gcUser), cur = all[k] || {};
+    for (var p in patch) cur[p] = patch[p];
+    cur.at = Date.now(); all[k] = cur;
+    localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
+/* instant paint: everything here is synchronous (memory + localStorage), no network */
+function settingsPaintFromCache() {
+  if (!paintPfp()) return;
+  var c = settingsCacheRead();
+  if (!c) return;
+  if (c.nameStyle) nameStyleDraft = c.nameStyle;
+  if (c.gradient) profileGradientDraft = c.gradient;
+  try { renderCustomProfileBannerPreview(c.banner || ''); renderNameStyleEditor(); renderGradientEditor(); } catch (e) {}
+}
+function settingsSection(sec) {
+  var box = $('settings-content'); if (!box) return;
+  box.setAttribute('data-active', sec);
+  var t = $('settings-sec-title'); if (t) t.textContent = SETTINGS_TITLES[sec] || 'Settings';
+  $$('.settings-nav-btn').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-sec') === sec); });
+  var sc = box.querySelector('.settings-scroll'); if (sc) sc.scrollTop = 0;
+}
+function openSettings(sec) {
+  var ov = $('settings'); if (!ov) return;
+  if (typeof sec === 'string') settingsSection(sec);
+  _settingsPrevFocus = document.activeElement;
+  settingsPaintFromCache();
+  ov.classList.add('open');
+  var nl = document.querySelector('.nav-link[data-tab="settings"]'); if (nl) nl.classList.add('open');
+  sfSyncFxSwitches();
+  if (Date.now() - _settingsFetchedAt > 30000) {          /* background refresh, at most every 30s */
+    _settingsFetchedAt = Date.now();
+    setTimeout(function () { try { refreshPfp(); } catch (e) {} }, 0);
+  }
+}
+function closeSettings() {
+  var ov = $('settings'); if (!ov) return;
+  ov.classList.remove('open');
+  var nl = document.querySelector('.nav-link[data-tab="settings"]'); if (nl) nl.classList.remove('open');
+  if (_settingsPrevFocus && _settingsPrevFocus.focus) { try { _settingsPrevFocus.focus({ preventScroll: true }); } catch (e) {} }
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  var ov = $('settings'); if (ov && ov.classList.contains('open')) closeSettings();
+});
+
+function goTab(id, el) {
+  if (id === 'settings') { openSettings(); return; }
   currentTab = id;
-  if (id !== 'chat') { 
-    clearReply('global'); 
-    clearReply('dm'); 
-    clearReply('group'); 
-  }
-  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
-  document.querySelectorAll('.nav-link').forEach(function(n){ n.classList.remove('active'); });
-  
-  var tab = document.getElementById(id); 
-  if (tab) tab.classList.add('active'); 
-  if (el) el.classList.add('active');
-  
+  if (id !== 'chat') { clearReply('global'); clearReply('dm'); clearReply('group'); }
+  var prev = document.querySelector('.tab.active');
+  var tab = $(id);
+  if (prev && prev !== tab) prev.classList.remove('active');
+  var prevNav = document.querySelector('.nav-link.active');
+  if (prevNav) prevNav.classList.remove('active');
+  if (tab && !tab.classList.contains('active')) tab.classList.add('active');
+  var nav = el || document.querySelector('.nav-link[data-tab="' + id + '"]');
+  if (nav) nav.classList.add('active');
   if (id !== 'proxy') proxyExitFs();
-  
-  var main = document.getElementById('main-area'); 
-  if (main) {
-    main.classList.toggle('route-visible', id !== 'proxy');
-    main.style.cssText = 'padding:0;overflow:hidden;height:100%;display:flex;flex-direction:column;';
-  }
-  
+  var main = $('main-area');
+  if (main) main.classList.toggle('route-visible', id !== 'proxy');
   setAppRoute(id === 'chat' && !gcUser ? 'login' : (STARFALL_APP_ROUTES[id] || id));
-  
-  if (id === 'settings') { 
-    refreshPfp(); 
-    try { 
-      renderNameStyleEditor(); 
-      renderGradientEditor(); 
-    } catch(e) {} 
-  }
+  if (SF_FX) SF_FX.setActive(id === 'proxy');
+  if (id === 'ai') aiEnsureRendered();
   if (id === 'shop') loadStarShop();
   if (id === 'proxy') loadProxyTab();
 };
 
-/* ── Game Vault: categories, popular, warnings ── */
-var GAME_WARNINGS = [
-  { match: ['buckshot'], title: 'Buckshot Roulette', slow: true, lowfps: true, message: 'This game takes a while to load on first play and may run at low FPS.' },
-  { match: ['doom-3','doom 3'], title: 'Doom 3', slow: true, lowfps: true, message: 'Heavy 3D game — slow first load, low FPS on slower devices.' }
-];
-function getGameWarning(g) {
-  if (!g) return null;
-  var n = (g.name || '').toLowerCase();
-  var u = (g.url || '').toLowerCase();
-  for (var i = 0; i < GAME_WARNINGS.length; i++) {
-    var w = GAME_WARNINGS[i];
-    for (var j = 0; j < w.match.length; j++) {
-      var m = w.match[j];
-      if (n.indexOf(m) !== -1 || u.indexOf(m) !== -1) return w;
-    }
+/* ============ AI CHAT (one coherent module: chats, history, typing, scrolling) ============ */
+var aiMode = 'auto', aiHistory = [], aiBusyMap = {}, aiToken = 0;
+var AI_CHATS_KEY = 'starfall_ai_chats_v1', AI_CURRENT_KEY = 'starfall_ai_current_v1', AI_MAX_CHATS = 30, AI_MAX_MSGS = 40;
+var aiChats = [], aiCurrentId = null, aiSaveTimer = 0, aiReveal = null, aiRenderedId = null;
+
+function aiNewId() { return 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8); }
+function aiCurrent() { for (var i = 0; i < aiChats.length; i++) if (aiChats[i].id === aiCurrentId) return aiChats[i]; return null; }
+function aiNormalize(chat) {
+  chat.messages = (chat.messages || []).map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', content: m.content != null ? m.content : (m.text || '') }; }).filter(function (m) { return m.content; });
+  return chat;
+}
+function aiSaveNow() {
+  try {
+    if (aiChats.length > AI_MAX_CHATS) aiChats = aiChats.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); }).slice(0, AI_MAX_CHATS);
+    localStorage.setItem(AI_CHATS_KEY, JSON.stringify(aiChats));
+    localStorage.setItem(AI_CURRENT_KEY, aiCurrentId || '');
+  } catch (e) {}
+}
+function aiSaveSoon() { clearTimeout(aiSaveTimer); aiSaveTimer = setTimeout(aiSaveNow, 300); }
+function aiCreateChat() {
+  var c = { id: aiNewId(), title: 'New Chat', messages: [], createdAt: Date.now(), updatedAt: Date.now() };
+  aiChats.push(c); aiCurrentId = c.id; aiHistory = c.messages;
+  return c;
+}
+function aiInit() {
+  try { var a = JSON.parse(localStorage.getItem(AI_CHATS_KEY) || '[]'); aiChats = Array.isArray(a) ? a.map(aiNormalize) : []; } catch (e) { aiChats = []; }
+  aiCurrentId = localStorage.getItem(AI_CURRENT_KEY) || null;
+  var cur = aiCurrent();
+  if (!cur) {
+    cur = aiChats.filter(function (c) { return !c.messages.length; })[0];
+    if (cur) aiCurrentId = cur.id; else cur = aiCreateChat();
   }
-  return null;
+  aiHistory = cur.messages;
+  aiRenderHistoryList();
 }
 
-var _pendingWarnUrl = null;
-launchGame = function(url) {
-  var g = null;
-  for (var i = 0; i < games.length; i++) if (games[i].url === url) { g = games[i]; break; }
-  var w = g ? getGameWarning(g) : null;
-  if (w) {
-    _pendingWarnUrl = url;
-    var titleEl  = document.getElementById('game-warn-title');
-    var bodyEl   = document.getElementById('game-warn-body');
-    var badgesEl = document.getElementById('game-warn-badges');
-    if (titleEl) titleEl.textContent = w.title || 'Heads up';
-    if (bodyEl)  bodyEl.textContent  = w.message || '';
-    var badges = '';
-    if (w.slow)   badges += '<span><i data-lucide="clock"></i>Slow load</span>';
-    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
-    if (badgesEl) badgesEl.innerHTML = badges;
-    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
-    var modal = document.getElementById('game-warning-modal');
-    if (modal) modal.style.display = 'flex';
-    return;
-  }
-  _doLaunchGame(url);
-};
-window.launchGame = launchGame;
-
-function _doLaunchGame(url) {
-  if (!url) return;
-  currentGameUrl = url;
-  var frame = document.getElementById('game-frame');
-  if (frame) frame.src = url;
-  var view = document.getElementById('game-view');
-  if (view) view.classList.add('open');
-  if (typeof recordGamePlay === 'function') { try { recordGamePlay(); } catch(e) {} }
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  var contBtn = document.getElementById('game-warn-continue');
-  if (contBtn) contBtn.onclick = function() {
-    var url = _pendingWarnUrl;
-    _pendingWarnUrl = null;
-    if (typeof closeModal === 'function') closeModal('game-warning-modal');
-    if (url) _doLaunchGame(url);
-  };
-});
-
-/* ── AI: proper chat history ── */
-var AI_CHATS_KEY = 'starfall_ai_chats_v1';
-var AI_CURRENT_KEY = 'starfall_ai_current_v1';
-
-function aiLoadChats() { try { return JSON.parse(localStorage.getItem(AI_CHATS_KEY) || '[]'); } catch(e) { return []; } }
-function aiSaveChats(c) { try { localStorage.setItem(AI_CHATS_KEY, JSON.stringify(c)); } catch(e) {} }
-function aiGetCurrentId() { try { return localStorage.getItem(AI_CURRENT_KEY) || null; } catch(e) { return null; } }
-function aiSetCurrentId(id) { try { localStorage.setItem(AI_CURRENT_KEY, id); } catch(e) {} }
-
+/* ---- sidebar list ---- */
+var AI_X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 function aiRenderHistoryList() {
-  var wrap = document.getElementById('ai-history-list');
-  if (!wrap) return;
-  var chats = aiLoadChats();
-  var currentId = aiGetCurrentId();
-  if (!chats.length) { wrap.innerHTML = '<div class="ai-history-empty">No chats yet</div>'; return; }
-  var html = '';
-  var sorted = chats.slice().sort(function(a,b){ return (b.updatedAt||0) - (a.updatedAt||0); });
-  sorted.forEach(function(c){
-    var active = c.id === currentId ? ' active' : '';
-    var title = c.title || 'Untitled';
-    html += '<button type="button" class="ai-history-item' + active + '" onclick="aiSwitchChat(\'' + c.id + '\')"><i data-lucide="message-circle"></i><span>' + esc(title) + '</span></button>';
-  });
-  wrap.innerHTML = html;
-  if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
+  var wrap = $('ai-history-list'); if (!wrap) return;
+  var list = aiChats.filter(function (c) { return c.messages.length; }).sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+  if (!list.length) { wrap.innerHTML = '<div class="ai-history-empty">No recent chats</div>'; return; }
+  wrap.innerHTML = list.map(function (c) {
+    return '<div class="ai-history-item' + (c.id === aiCurrentId ? ' active' : '') + '" data-id="' + escAttr(c.id) + '"><button type="button" class="ai-history-open" title="' + escAttr(c.title) + '">' + esc(c.title) + '</button><button type="button" class="ai-history-del" aria-label="Delete chat">' + AI_X_SVG + '</button></div>';
+  }).join('');
 }
 
-function aiSaveCurrentMessages(msgs) {
-  var chats = aiLoadChats();
-  var id = aiGetCurrentId();
-  for (var i = 0; i < chats.length; i++) {
-    if (chats[i].id === id) {
-      chats[i].messages = msgs || [];
-      chats[i].updatedAt = Date.now();
-      if (chats[i].title === 'New Chat' || !chats[i].title) {
-        var firstUser = (msgs || []).filter(function(m){ return m.role === 'user'; })[0];
-        if (firstUser && firstUser.text) chats[i].title = firstUser.text.slice(0, 40);
-      }
-      aiSaveChats(chats);
-      aiRenderHistoryList();
-      return;
-    }
+/* ---- messages ---- */
+function aiMsgEl(who, text, instant) {
+  var d = document.createElement('div');
+  d.className = 'ai-msg ' + who + (instant ? ' instant' : '');
+  if (who === 'user') d.textContent = text; else { d.innerHTML = fmtAi(text); renderMath(d); }
+  return d;
+}
+function aiNearBottom(slack) { var b = $('ai-msgs'); return !b || b.scrollHeight - b.scrollTop - b.clientHeight < (slack || 120); }
+function aiScrollBottom(instant) {
+  var b = $('ai-msgs'); if (!b) return;
+  if (instant || !b.scrollTo) b.scrollTop = b.scrollHeight; else b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' });
+}
+function aiShowTyping() {
+  if ($('ai-typing')) return;
+  var b = $('ai-msgs'); if (!b) return;
+  var d = document.createElement('div'); d.className = 'ai-typing'; d.id = 'ai-typing'; d.innerHTML = '<span></span><span></span><span></span>';
+  b.appendChild(d);
+}
+function aiHideTyping() { var t = $('ai-typing'); if (t) t.remove(); }
+function aiCancelReveal() { if (aiReveal) aiReveal.finish(); }
+function aiRenderMessages(chat) {
+  var box = $('ai-msgs'), content = $('ai-content'); if (!box || !content) return;
+  aiCancelReveal();
+  var frag = document.createDocumentFragment();
+  chat.messages.forEach(function (m) { frag.appendChild(aiMsgEl(m.role === 'user' ? 'user' : 'bot', m.content, true)); });
+  box.textContent = ''; box.appendChild(frag);
+  content.classList.toggle('has-messages', chat.messages.length > 0);
+  aiRenderedId = chat.id;
+  if (aiBusyMap[chat.id]) aiShowTyping();
+  aiScrollBottom(true);
+}
+function aiEnsureRendered() { var c = aiCurrent(); if (c && aiRenderedId !== c.id) aiRenderMessages(c); }
+
+/* typing animation: word-by-word on a rAF clock, then swap to formatted markdown/KaTeX */
+function aiAppendBot(text, instant) {
+  var box = $('ai-msgs'); if (!box) return;
+  var el = document.createElement('div'); el.className = 'ai-msg bot';
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var follow = aiNearBottom(160);
+  box.appendChild(el);
+  if (instant || reduce || text.length < 24) { el.innerHTML = fmtAi(text); renderMath(el); if (follow) aiScrollBottom(false); return; }
+  el.classList.add('streaming');
+  var node = document.createTextNode(''), caret = document.createElement('span');
+  caret.className = 'ai-caret'; el.appendChild(node); el.appendChild(caret);
+  var len = text.length, dur = Math.max(500, Math.min(3200, len * 6)), start = performance.now();
+  var state = { done: false, raf: 0, finish: function () {
+    if (state.done) return; state.done = true; cancelAnimationFrame(state.raf);
+    var near = aiNearBottom(160);
+    el.classList.remove('streaming'); el.classList.add('final'); el.innerHTML = fmtAi(text); renderMath(el);
+    if (near && el.isConnected) { var b = $('ai-msgs'); if (b) b.scrollTop = b.scrollHeight; }
+    if (aiReveal === state) aiReveal = null;
+  } };
+  aiReveal = state;
+  if (follow) aiScrollBottom(false);
+  function frame(now) {
+    if (state.done) return;
+    var p = Math.min(1, (now - start) / dur), n = Math.floor(p * len);
+    if (p < 1) { var sp = text.indexOf(' ', n); n = sp === -1 ? len : sp; }
+    var near = aiNearBottom(90);
+    node.nodeValue = text.slice(0, n);
+    if (near) box.scrollTop = box.scrollHeight;
+    if (p >= 1) { state.finish(); return; }
+    state.raf = requestAnimationFrame(frame);
   }
+  state.raf = requestAnimationFrame(frame);
 }
 
+/* ---- sending ---- */
+function aiUpdateSend() {
+  var inp = $('ai-input'), btn = $('ai-send'); if (!inp || !btn) return;
+  btn.classList.toggle('ready', !!inp.value.trim());
+}
+function useAiSuggestion(prompt) {
+  var input = $('ai-input'); if (!input) return;
+  input.value = prompt; askAi();
+}
+async function askAi() {
+  var inp = $('ai-input'); if (!inp) return;
+  var q = inp.value.trim(); if (!q) return;
+  var chat = aiCurrent(); if (!chat || aiBusyMap[chat.id]) return;
+  aiBusyMap[chat.id] = true; inp.value = ''; aiUpdateSend();
+  var first = chat.messages.length === 0;
+  chat.messages.push({ role: 'user', content: q }); chat.updatedAt = Date.now(); aiHistory = chat.messages;
+  if (first || chat.title === 'New Chat') chat.title = q.length > 40 ? q.slice(0, 37) + '...' : q;
+  var box = $('ai-msgs'); $('ai-content').classList.add('has-messages');
+  box.appendChild(aiMsgEl('user', q, false)); aiShowTyping(); aiScrollBottom(false);
+  aiRenderHistoryList(); aiSaveSoon();
+  try {
+    var reply = await orChat({ model: CONFIG.ai.model, system: AI_SYSTEMS[aiMode] || AI_SYSTEMS.auto, max_tokens: 2000, messages: chat.messages.slice(-12) });
+    reply = (reply || '').trim() || 'no response';
+    chat.messages.push({ role: 'assistant', content: reply });
+    if (chat.messages.length > AI_MAX_MSGS) chat.messages.splice(0, chat.messages.length - AI_MAX_MSGS);
+    chat.updatedAt = Date.now(); aiSaveSoon();
+    if (aiCurrentId === chat.id) { aiHideTyping(); aiAppendBot(reply, false); }
+  } catch (e) {
+    if (aiCurrentId === chat.id) { aiHideTyping(); aiAppendBot('Error: ' + ((e && e.message) || 'Unknown error'), true); }
+  } finally { delete aiBusyMap[chat.id]; }
+}
+
+/* ---- chats: switch / new / delete (short cross-fade instead of a hard swap) ---- */
+function aiShowChat(chat) {
+  var content = $('ai-content');
+  aiCancelReveal();
+  if (content) content.classList.add('swap');
+  setTimeout(function () {
+    aiCurrentId = chat.id; aiHistory = chat.messages;
+    aiRenderMessages(chat); aiRenderHistoryList(); aiSaveSoon(); aiCloseSidebar();
+    if (content) content.classList.remove('swap');
+    var inp = $('ai-input'); if (inp && !('ontouchstart' in window)) inp.focus({ preventScroll: true });
+  }, 110);
+}
 function aiSwitchChat(id) {
-  if (typeof aiMsgs !== 'undefined' && aiMsgs.length) aiSaveCurrentMessages(aiMsgs);
-  aiSetCurrentId(id);
-  var chats = aiLoadChats();
-  var current = chats.filter(function(c){ return c.id === id; })[0];
-  var msgs = (current && current.messages) || [];
-  if (typeof aiMsgs !== 'undefined') { aiMsgs.length = 0; msgs.forEach(function(m){ aiMsgs.push(m); }); }
-  var el = document.getElementById('ai-msgs');
-  if (el) {
-    el.innerHTML = '';
-    msgs.forEach(function(m){
-      var div = document.createElement('div');
-      div.className = 'msg ' + (m.role === 'user' ? 'user' : 'bot');
-      div.textContent = m.text;
-      el.appendChild(div);
-    });
-  }
-  var content = document.getElementById('ai-content');
-  if (content) content.classList.toggle('has-messages', msgs.length > 0);
-  var titleEl = document.getElementById('ai-chat-title');
-  if (titleEl) titleEl.textContent = (current && current.title) || 'New Chat';
-  aiRenderHistoryList();
+  if (id === aiCurrentId) { aiCloseSidebar(); return; }
+  for (var i = 0; i < aiChats.length; i++) if (aiChats[i].id === id) { aiShowChat(aiChats[i]); return; }
 }
-window.aiSwitchChat = aiSwitchChat;
-
-newAiChat = function() {
-  if (typeof aiMsgs !== 'undefined' && aiMsgs.length) aiSaveCurrentMessages(aiMsgs);
-  var newId = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
-  var chats = aiLoadChats();
-  chats.push({ id: newId, title: 'New Chat', messages: [], createdAt: Date.now(), updatedAt: Date.now() });
-  aiSaveChats(chats);
-  aiSetCurrentId(newId);
-  if (typeof aiMsgs !== 'undefined') aiMsgs.length = 0;
-  var el = document.getElementById('ai-msgs');
-  if (el) el.innerHTML = '';
-  var content = document.getElementById('ai-content');
-  if (content) content.classList.remove('has-messages');
-  var titleEl = document.getElementById('ai-chat-title');
-  if (titleEl) titleEl.textContent = 'New Chat';
-  aiRenderHistoryList();
-};
-window.newAiChat = newAiChat;
-
-document.addEventListener('DOMContentLoaded', function(){
-  var chats = aiLoadChats();
-  if (!chats.length) {
-    var id = 'chat_' + Date.now();
-    chats.push({ id: id, title: 'New Chat', messages: [], createdAt: Date.now(), updatedAt: Date.now() });
-    aiSaveChats(chats);
-    aiSetCurrentId(id);
-  } else if (!aiGetCurrentId()) {
-    aiSetCurrentId(chats[chats.length - 1].id);
-  }
-  aiRenderHistoryList();
-});
-
-/* ── BULLETPROOF RANDOM (Replaces the old version) ── */
-function _sfLaunchRandomGame() {
-  var pool = (typeof games !== 'undefined' && Array.isArray(games)) ? games : [];
-  
-  // Skip Nite games (they block iframes and show black screens)
-  var safe = [];
-  for (var i = 0; i < pool.length; i++) {
-    var g = pool[i];
-    if (!g || !g.url) continue;
-    if (g.url.toLowerCase().indexOf('nite.games') !== -1) continue;
-    safe.push(g);
-  }
-  if (!safe.length) safe = pool;
-  if (!safe.length) return;
-
-  var pick = safe[Math.floor(Math.random() * safe.length)];
-  var name = (pick && pick.name) ? pick.name : 'Game';
-
-  if (typeof toast === 'function') {
-    try { toast('Launching ' + name, 'success'); } catch(e) {}
-  }
-
-  // Launch directly — no warning modal for Random
-  currentGameUrl = pick.url;
-  var frame = document.getElementById('game-frame');
-  if (frame) frame.src = pick.url;
-  var view = document.getElementById('game-view');
-  if (view) view.classList.add('open');
-  try { recordGamePlay(); } catch(e) {}
-
-  console.log('[Starfall] Random →', name, '→', pick.url);
+function newAiChat() {
+  var cur = aiCurrent();
+  if (cur && !cur.messages.length) { aiCloseSidebar(); var inp = $('ai-input'); if (inp) inp.focus({ preventScroll: true }); return; }
+  aiShowChat(aiCreateChat());
 }
-window.launchRandomGame = _sfLaunchRandomGame;
-
-/* Clone the button to strip ALL previous listeners, then add one clean click */
-function _sfRebindRandom() {
-  var btn = document.getElementById('vault-random-btn');
-  if (!btn) {
-    // Fallback: find by text if ID is missing
-    var cands = document.querySelectorAll('.vault-actions .btn, .vault-hero .btn, #vault button');
-    for (var i = 0; i < cands.length; i++) {
-      if ((cands[i].textContent || '').toLowerCase().indexOf('random') !== -1) {
-        btn = cands[i]; break;
-      }
-    }
-  }
-  if (!btn) { console.warn('[Starfall] Random button not found'); return; }
-  if (btn._sfClean) return;  // already rebound
-  
-  var clone = btn.cloneNode(true);
-  clone.id = 'vault-random-btn';
-  clone._sfClean = true;
-  clone.setAttribute('onclick', '');  // strip inline onclick
-  clone.onclick = function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    _sfLaunchRandomGame();
-  };
-  btn.parentNode.replaceChild(clone, btn);
-  console.log('[Starfall] Random button rebound ✔');
+function aiDeleteChat(id) {
+  aiChats = aiChats.filter(function (c) { return c.id !== id; }); delete aiBusyMap[id];
+  if (id === aiCurrentId) {
+    var next = aiChats.slice().sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0] || aiCreateChat();
+    aiShowChat(next);
+  } else { aiRenderHistoryList(); aiSaveSoon(); }
 }
+function clearAiHistory() {
+  aiChats = []; aiBusyMap = {}; aiCreateChat(); aiRenderedId = null;
+  aiRenderHistoryList(); aiSaveNow();
+  if ($('ai').classList.contains('active')) aiEnsureRendered();
+  toast('AI history cleared', 'success');
+}
+function aiToggleSidebar() { var w = $('ai-workspace'); if (w) w.classList.toggle('side-open'); }
+function aiCloseSidebar() { var w = $('ai-workspace'); if (w) w.classList.remove('side-open'); }
 
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _sfRebindRandom);
-else _sfRebindRandom();
-setTimeout(_sfRebindRandom, 500);
-setTimeout(_sfRebindRandom, 1500);
-/* ── Force-bind Random button (bypass onclick) ── */
-(function(){
-  function bindRandom() {
-    // Try id first, fall back to finding by text
-    var btn = document.getElementById('vault-random-btn');
-    if (!btn) {
-      var all = document.querySelectorAll('.vault-actions .btn, .vault-hero .btn');
-      for (var i = 0; i < all.length; i++) {
-        if ((all[i].textContent || '').toLowerCase().indexOf('random') !== -1) {
-          btn = all[i];
-          break;
-        }
-      }
-    }
-    if (!btn) {
-      console.warn('[Starfall] Random button not found in DOM yet');
-      return;
-    }
-    if (btn._randomBound) return;
-    btn._randomBound = true;
-    btn.onclick = null;  // kill any stale onclick
-    btn.addEventListener('click', function(e){
-      e.preventDefault();
-      e.stopPropagation();
-      console.log('[Starfall] Random clicked');
-      if (typeof launchRandomGame === 'function') {
-        launchRandomGame();
-      } else {
-        console.error('[Starfall] launchRandomGame is not defined');
-      }
-    });
-    console.log('[Starfall] Random button bound ✔');
+(function bindAi() {
+  var send = $('ai-send'), inp = $('ai-input'), list = $('ai-history-list');
+  if (send) send.addEventListener('click', askAi);
+  if (inp) {
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); askAi(); } });
+    inp.addEventListener('input', aiUpdateSend);
   }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindRandom);
-  } else {
-    bindRandom();
-  }
-  // Retry in case the vault section renders late
-  setTimeout(bindRandom, 500);
-  setTimeout(bindRandom, 1500);
-  setTimeout(bindRandom, 3000);
+  if (list) list.addEventListener('click', function (e) {
+    var item = e.target.closest('.ai-history-item'); if (!item) return;
+    var id = item.getAttribute('data-id');
+    if (e.target.closest('.ai-history-del')) aiDeleteChat(id); else aiSwitchChat(id);
+  });
+  aiInit();
 })();
-
-/* ── BULLETPROOF RANDOM ── */
-function _sfLaunchRandomGame() {
-  var pool = (typeof games !== 'undefined' && Array.isArray(games)) ? games : [];
-  
-  // Skip Nite games (they block iframes and show black screens)
-  var safe = [];
-  for (var i = 0; i < pool.length; i++) {
-    var g = pool[i];
-    if (!g || !g.url) continue;
-    if (g.url.toLowerCase().indexOf('nite.games') !== -1) continue;
-    safe.push(g);
-  }
-  if (!safe.length) safe = pool;
-  if (!safe.length) return;
-
-  var pick = safe[Math.floor(Math.random() * safe.length)];
-  var name = (pick && pick.name) ? pick.name : 'Game';
-
-  if (typeof toast === 'function') {
-    try { toast('Launching ' + name, 'success'); } catch(e) {}
-  }
-
-  // Launch directly — no name/index lookup, no warning modal for Random
-  currentGameUrl = pick.url;
-  var frame = document.getElementById('game-frame');
-  if (frame) frame.src = pick.url;
-  var view = document.getElementById('game-view');
-  if (view) view.classList.add('open');
-  try { recordGamePlay(); } catch(e) {}
-
-  console.log('[Starfall] Random →', name, '→', pick.url);
-}
-window.launchRandomGame = _sfLaunchRandomGame;
-
-/* Clone the button to strip ALL previous listeners, then add one clean click */
-function _sfRebindRandom() {
-  var btn = document.getElementById('vault-random-btn');
-  if (!btn) {
-    // Fallback: find by text
-    var cands = document.querySelectorAll('.vault-actions .btn, .vault-hero .btn, #vault button');
-    for (var i = 0; i < cands.length; i++) {
-      if ((cands[i].textContent || '').toLowerCase().indexOf('random') !== -1) {
-        btn = cands[i]; break;
-      }
-    }
-  }
-  if (!btn) { console.warn('[Starfall] Random button not found'); return; }
-  if (btn._sfClean) return;  // already rebound
-  
-  var clone = btn.cloneNode(true);
-  clone.id = 'vault-random-btn';
-  clone._sfClean = true;
-  clone.setAttribute('onclick', '');  // strip inline onclick
-  clone.onclick = function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    _sfLaunchRandomGame();
-  };
-  btn.parentNode.replaceChild(clone, btn);
-  console.log('[Starfall] Random button rebound ✔');
-}
-
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _sfRebindRandom);
-else _sfRebindRandom();
-setTimeout(_sfRebindRandom, 500);
-setTimeout(_sfRebindRandom, 1500);
-
-/* ── Warning modal: bulletproof continue ── */
-window.sfWarnContinue = function() {
-  var url = window._sfPendingWarnUrl;
-  window._sfPendingWarnUrl = null;
-  if (typeof closeModal === 'function') {
-    try { closeModal('game-warning-modal'); } catch(e) {}
-  }
-  // Fallback close if closeModal fails
-  var modal = document.getElementById('game-warning-modal');
-  if (modal) modal.style.display = 'none';
-  
-  if (!url) { console.warn('[Starfall] no pending warn url'); return; }
-  
-  currentGameUrl = url;
-  var frame = document.getElementById('game-frame');
-  if (frame) frame.src = url;
-  var view = document.getElementById('game-view');
-  if (view) view.classList.add('open');
-  try { recordGamePlay(); } catch(e) {}
-  console.log('[Starfall] Warned game launched:', url);
-};
-
-
-window.launchGame = function(url) {
-  var g = null;
-  for (var i = 0; i < games.length; i++) if (games[i].url === url) { g = games[i]; break; }
-  var w = g ? getGameWarning(g) : null;
-  if (w) {
-    window._sfPendingWarnUrl = url;
-    var t = document.getElementById('game-warn-title');
-    var b = document.getElementById('game-warn-body');
-    var badgesEl = document.getElementById('game-warn-badges');
-    if (t) t.textContent = w.title || 'Heads up';
-    if (b) b.textContent = w.message || '';
-    var badges = '';
-    if (w.slow)   badges += '<span><i data-lucide="clock"></i>Slow load</span>';
-    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
-    if (badgesEl) badgesEl.innerHTML = badges;
-    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
-    var modal = document.getElementById('game-warning-modal');
-    if (modal) modal.style.display = 'flex';
-    return;
-  }
-  // No warning — launch directly
-  currentGameUrl = url;
-  var frame = document.getElementById('game-frame');
-  if (frame) frame.src = url;
-  var view = document.getElementById('game-view');
-  if (view) view.classList.add('open');
-  try { recordGamePlay(); } catch(e) {}
-};
-
-/* ── Bulletproof game launcher (overwrites old ones) ── */
-window._doLaunchGame = function(url) {
-  if (!url) return;
-  currentGameUrl = url;
-
-  // Kill any existing overlay
-  var old = document.getElementById('game-view');
-  if (old) old.remove();
-
-  // Build fresh — inline styles, attached straight to body
-  var view = document.createElement('div');
-  view.id = 'game-view';
-  view.style.cssText =
-    'position:fixed;top:0;left:0;right:0;bottom:0;' +
-    'width:100vw;height:100vh;background:#000;' +
-    'z-index:2147483647;display:block;';
-
-  var bar = document.createElement('div');
-  bar.style.cssText =
-    'position:absolute;top:14px;left:14px;' +
-    'z-index:2147483647;display:flex;gap:6px;';
-  bar.innerHTML =
-    '<button class="btn" onclick="closeGame()"><i data-lucide="x"></i>Close</button>' +
-    '<button class="btn ghost" onclick="reloadGame()"><i data-lucide="rotate-cw"></i>Reload</button>' +
-    '<button class="btn primary" onclick="openExternal()"><i data-lucide="external-link"></i>Open in New Tab</button>';
-
-  var frame = document.createElement('iframe');
-  frame.id = 'game-frame';
-  frame.src = url;
-  frame.allow = 'autoplay; fullscreen; camera; microphone; clipboard-read; clipboard-write; encrypted-media; picture-in-picture';
-  frame.style.cssText =
-    'position:absolute;top:0;left:0;width:100%;height:100%;' +
-    'border:0;background:#000;';
-
-  view.appendChild(bar);
-  view.appendChild(frame);
-  document.body.appendChild(view);
-
-  if (window.lucide && lucide.createIcons) {
-    try { lucide.createIcons(); } catch(e) {}
-  }
-  try { recordGamePlay(); } catch(e) {}
-};
-
-window.closeGame = function() {
-  var v = document.getElementById('game-view');
-  if (v) v.remove();
-  currentGameUrl = '';
-};
-
-window.reloadGame = function() {
-  var f = document.getElementById('game-frame');
-  if (f) f.src = f.src;
-};
-
-window.openExternal = function() {
-  if (currentGameUrl) window.open(currentGameUrl, '_blank', 'noopener,noreferrer');
-};
-
-/* Make sure launchGame uses this new launcher instead of the broken CSS one */
-window.launchGame = function(url) {
-  var g = null;
-  for (var i = 0; i < games.length; i++) if (games[i].url === url) { g = games[i]; break; }
-  var w = g ? getGameWarning(g) : null;
-  
-  if (w) {
-    window._sfPendingWarnUrl = url;
-    var t = document.getElementById('game-warn-title');
-    var b = document.getElementById('game-warn-body');
-    var badgesEl = document.getElementById('game-warn-badges');
-    if (t) t.textContent = w.title || 'Heads up';
-    if (b) b.textContent = w.message || '';
-    var badges = '';
-    if (w.slow)   badges += '<span><i data-lucide="clock"></i>Slow load</span>';
-    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
-    if (badgesEl) badgesEl.innerHTML = badges;
-    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
-    var modal = document.getElementById('game-warning-modal');
-    if (modal) modal.style.display = 'flex';
-    return;
-  }
-  
-  // No warning — call the new builder!
-  _doLaunchGame(url);
-};
-
-/* ══════════════════════════════════════════════════════════════
-   ABSOLUTE FINAL launchGame — self-contained, no dependencies
-   ══════════════════════════════════════════════════════════════ */
-window.launchGame = function(url) {
-  if (!url) { console.warn('[SF] launchGame called with no url'); return; }
-  console.log('[SF] launchGame →', url);
-
-  // 1. Warning check (Buckshot + Doom 3 only)
-  var g = null;
-  for (var i = 0; i < games.length; i++) {
-    if (games[i].url === url) { g = games[i]; break; }
-  }
-  var w = (g && typeof getGameWarning === 'function') ? getGameWarning(g) : null;
-  if (w) {
-    window._sfPendingWarnUrl = url;
-    var t = document.getElementById('game-warn-title');
-    var b = document.getElementById('game-warn-body');
-    var badgesEl = document.getElementById('game-warn-badges');
-    if (t) t.textContent = w.title || 'Heads up';
-    if (b) b.textContent = w.message || '';
-    var badges = '';
-    if (w.slow)   badges += '<span><i data-lucide="clock"></i>Slow load</span>';
-    if (w.lowfps) badges += '<span><i data-lucide="activity"></i>Low FPS</span>';
-    if (badgesEl) badgesEl.innerHTML = badges;
-    if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
-    var modal = document.getElementById('game-warning-modal');
-    if (modal) modal.style.display = 'flex';
-    console.log('[SF] warning shown, waiting for Continue');
-    return;
-  }
-
-  // 2. No warning — open the game overlay
-  currentGameUrl = url;
-
-  // Remove any existing overlay (avoids stacking / stale styles)
-  var old = document.getElementById('game-view');
-  if (old) old.remove();
-
-  // Create fresh overlay — inline style, max z-index, explicit size
-  var overlay = document.createElement('div');
-  overlay.id = 'game-view';
-  overlay.setAttribute('style',
-    'position:fixed !important;' +
-    'top:0 !important;left:0 !important;' +
-    'width:100vw !important;height:100vh !important;' +
-    'background:#000 !important;' +
-    'z-index:2147483647 !important;' +
-    'display:block !important;' +
-    'margin:0 !important;padding:0 !important;' +
-    'visibility:visible !important;opacity:1 !important;'
-  );
-
-  var bar = document.createElement('div');
-  bar.setAttribute('style',
-    'position:absolute !important;top:14px !important;left:14px !important;' +
-    'z-index:2147483647 !important;display:flex !important;gap:6px !important;'
-  );
-  bar.innerHTML =
-    '<button class="btn" onclick="closeGame()">Close</button>' +
-    '<button class="btn ghost" onclick="reloadGame()">Reload</button>' +
-    '<button class="btn primary" onclick="openExternal()">Open in New Tab</button>';
-
-  var frame = document.createElement('iframe');
-  frame.id = 'game-frame';
-  frame.src = url;
-  frame.setAttribute('allow', 'autoplay; fullscreen; camera; microphone; clipboard-read; clipboard-write; encrypted-media; picture-in-picture');
-  frame.setAttribute('style',
-    'position:absolute !important;' +
-    'top:0 !important;left:0 !important;' +
-    'width:100% !important;height:100% !important;' +
-    'border:0 !important;background:#000 !important;' +
-    'display:block !important;'
-  );
-
-  overlay.appendChild(bar);
-  overlay.appendChild(frame);
-  document.body.appendChild(overlay);
-
-  // Force layout refresh
-  void overlay.offsetHeight;
-
-  // Verify it landed
-  var rect = overlay.getBoundingClientRect();
-  console.log('[SF] overlay created:', rect.width + 'x' + rect.height);
-
-  if (window.lucide && lucide.createIcons) { try { lucide.createIcons(); } catch(e) {} }
-  try { recordGamePlay(); } catch(e) {}
-};
-
-window.closeGame = function() {
-  var v = document.getElementById('game-view');
-  if (v) v.remove();
-  currentGameUrl = '';
-  console.log('[SF] game closed');
-};
-
-window.reloadGame = function() {
-  var f = document.getElementById('game-frame');
-  if (f) f.src = f.src;
-};
-
-window.openExternal = function() {
-  if (currentGameUrl) window.open(currentGameUrl, '_blank', 'noopener,noreferrer');
-};
-
-/* Continue button on warning modal */
-window.sfWarnContinue = function() {
-  var url = window._sfPendingWarnUrl;
-  window._sfPendingWarnUrl = null;
-  var m = document.getElementById('game-warning-modal');
-  if (m) m.style.display = 'none';
-  if (url) window.launchGame(url);
-};
-
-console.log('[Starfall] ready');
