@@ -674,27 +674,356 @@ document.addEventListener('keydown',function(e){
 });
 
 /* ============ GAME VAULT ============ */
-var games=[], GAMES_KEY='starfall_games_v10';
+var games=[], GAMES_KEY='starfall_games_v12';
 var GTA_GAME_URL='https://v.clearfieldswimming.com/';
 var GTA_GAME_IMAGE='/gta-v-cover.svg';
 var SUBWAY_SURFERS_IMAGE='https://p7.hiclipart.com/preview/416/401/159/subway-surfers-smash-champs-android-kiloo-subway-surfer.jpg';
 var SUBWAY_SURFERS_FALLBACK='/subway-surfers.jpg';
 var DEFAULT_GAMES = [
   {name:'GTA V',url:GTA_GAME_URL,img:GTA_GAME_IMAGE,cat:'Action',openNewTab:true},
-  {name:'Subway Surfers',url:'https://www.madkidgames.com/full/subway-surfers',img:SUBWAY_SURFERS_IMAGE,cat:'Runner'},
-  {name:'Stick War Legacy',url:'https://www.madkidgames.com/full/stick-war-legacy',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcThjHvEnMhxkXiq3CjUU1sA46Vv7isvUxeFcUGfahS2cA&s=10',cat:'Strategy'},
-  {name:'Angry Birds 2',url:'https://www.madkidgames.com/full/angry-birds-2',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcStwMNfJ6hqb3ubBmy-hr9YAYRSlBTytdh4sPA2XDBBNw&s=10',cat:'Puzzle'},
-  {name:'Offroad Outlaws',url:'https://www.madkidgames.com/full/offroad-outlaws',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTretEU03VgdNwuAPCiPdA8IQTYSawswU1-cEeMv0ZEmw&s=10',cat:'Racing'},
-  {name:'Bus Simulator Ultimate',url:'https://www.madkidgames.com/full/bus-simulator-ultimate',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSMRBVOfYqtKm7246tgDtvhKSyggwOnz0bbGw_Z7-2TIg&s=10',cat:'Simulation'},
-  {name:'Bowmasters Archery Shooting',url:'https://www.madkidgames.com/full/bowmasters-archery-shooting',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSlx6W01apEqwmds0ns6-ZxRQUjdj-cba5AVDsnxP9fuA&s=10',cat:'Action'},
-  {name:'Bad Piggies',url:'https://www.madkidgames.com/full/bad-piggies',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRljY3B7gtg3L2ugQyVUru6owqeIFlnK1nrbxhQt-DtRA&s=10',cat:'Puzzle'},
-  {name:'Free Kick Football 3D Soccer',url:'https://www.madkidgames.com/full/free-kick-football-3d-soccer',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ78BP1mumdov9EREGib23ytxMKdZ1pnmD5UsFOuC7IEg&s=10',cat:'Sports'},
-  {name:'Airplane Flight Simulator Evo',url:'https://www.madkidgames.com/full/airplane-flight-simulator-evo',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTtuzJ4ovu-PhNVyCAlqTqhZLF-lV9u7ovSxTB1O67K_w&s=10',cat:'Simulation'},
-  {name:'Toca Boca Life After School',url:'https://www.madkidgames.com/full/toca-boca-life-after-school',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3VchSEsiRKJs0Sb7U3nBRXss-QkG5JiWvwYL12DCX6g&s=10',cat:'Simulation'},
-  {name:'Geometry Dash',url:'https://challengerush.com/',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRX0KEyviDLN8dTBL2HMNSXnVni6_eCE_jkMuhMcKok6Q&s=10',cat:'Action'},
-  {name:'now.gg',url:'https://nowgg.fun',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfummUDkvio1q7E5u8DiMMfQ9TqdhyGYsc4PswET7h6w&s=10',cat:'Multi-Game'},
-  {name:'Polytrack',url:'https://poly-track.io/polytrack-unblocked',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRJAFeX6v_5KPE_kxvcaby7soaFuBD0zfaDZrdRsoECw&s=10',cat:'Racing'},
-  {name:'Clash Royale',url:'https://clash-royale.io/',img:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWtACUA9a2kjsLPUKu8ay4WPxRiror2E_4OH6V8IQUrQ&s=10',cat:'Strategy'}
+  {name:"Minecraft",url:"https://nite.games/embed/minecraft",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Minecraft.webp"},
+  {name:"Cuphead",url:"https://nite.games/embed/cuphead",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Cuphead.webp"},
+  {name:"Hollow Knight",url:"https://nite.games/embed/hollow-knight",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Hollow%20Knight.webp"},
+  {name:"Five Nights at Freddy's",url:"https://nite.games/embed/fnaf",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Five%20Nights%20at%20Freddy's.webp"},
+  {name:"COD Zombies",url:"https://nite.games/embed/cod-zombies",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/COD%20Zombies.webp"},
+  {name:"Granny",url:"https://nite.games/embed/granny",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Granny.webp"},
+  {name:"ULTRAKILL",url:"https://nite.games/embed/ultrakill",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/ULTRAKILL.webp"},
+  {name:"Plants vs. Zombies",url:"https://nite.games/embed/plants-vs-zombies",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Plants%20vs.%20Zombies.webp"},
+  {name:"Deltarune",url:"https://nite.games/embed/deltarune",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Deltarune.webp"},
+  {name:"Hole.io",url:"https://nite.games/embed/hole-io",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Hole.io.webp"},
+  {name:"Raft",url:"https://nite.games/embed/raft",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Raft.webp"},
+  {name:"Squid Game",url:"https://nite.games/embed/squid-game",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Squid%20Game.webp"},
+  {name:"Hotline Miami",url:"https://nite.games/embed/hotline-miami",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Hotline%20Miami%20Logo.webp"},
+  {name:"Soccer Skills World Cup",url:"https://nite.games/embed/soccer-skills-world-cup",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Soccer%20Skills%20World%20Cup.webp"},
+  {name:"Deadshot",url:"https://nite.games/embed/deadshot",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/DeadShot.webp"},
+  {name:"Stickman Hook",url:"https://nite.games/embed/stickman-hook",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Stickman%20Hook.webp"},
+  {name:"Backrooms",url:"https://nite.games/embed/backrooms",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Backrooms.webp"},
+  {name:"Tony Hawk's Pro Skater 4",url:"https://nite.games/embed/tony-hawks-pro-skater-4",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Tony%20Hawk's%20Pro%20Skater%204.webp"},
+  {name:"Tanuki Sunset",url:"https://nite.games/embed/tanuki-sunset",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Tanuki%20Sunset.webp"},
+  {name:"Sling Drift",url:"https://nite.games/embed/sling-drift",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Sling%20Drift.webp"},
+  {name:"Street Fighter II",url:"https://nite.games/embed/street-fighter-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Street%20Fighter%202.webp"},
+  {name:"Madalin Stunt Cars 3",url:"https://nite.games/embed/madalin-stunt-cars-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Madalin%20Stunt%20Cars%203.webp"},
+  {name:"Super Hot",url:"https://nite.games/embed/super-hot",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Super%20Hot.webp"},
+  {name:"Ev.io",url:"https://nite.games/embed/ev-io",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Ev.io.webp"},
+  {name:"Doom 3",url:"https://nite.games/embed/doom-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Doom%203.webp"},
+  {name:"Candy Crush",url:"https://nite.games/embed/candy-crush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Candy%20Crush.webp"},
+  {name:"Rerun",url:"https://nite.games/embed/rerun",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Rerun.webp"},
+  {name:"Worlds Hardest Game",url:"https://nite.games/embed/worlds-hardest-game",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Worlds%20Hard%20Game.webp"},
+  {name:"Dinosaur Game",url:"https://nite.games/embed/dinosaur-game",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Dinosaur%20Game.webp"},
+  {name:"Earn to Die",url:"https://nite.games/embed/earn-to-die",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Earn%20to%20Die.webp"},
+  {name:"Kick the Buddy 2",url:"https://nite.games/embed/kick-the-buddy-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Kick%20the%20Buddy.webp"},
+  {name:"Raft Life",url:"https://nite.games/embed/raft-life",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Raft%20Life.webp"},
+  {name:"Red Ball 4",url:"https://nite.games/embed/red-ball-4",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Red%20Ball%204.webp"},
+  {name:"My Friend Pedro",url:"https://nite.games/embed/my-friend-pedro",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/My%20Friend%20Pedro.webp"},
+  {name:"Kour",url:"https://nite.games/embed/kour",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Kour.webp"},
+  {name:"Brain Test Tricky Puzzles",url:"https://nite.games/embed/brain-test-tricky-puzzles",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Brain%20Test%20Tricky%20Puzzles.webp"},
+  {name:"Adventure Capitalist",url:"https://nite.games/embed/adventure-capitalist",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Adventure%20Capitalist.webp"},
+  {name:"Super Mario Bros",url:"https://nite.games/embed/super-mario",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Super%20Mario.webp"},
+  {name:"Tomb of the Mask",url:"https://nite.games/embed/tomb-of-the-mask",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Tomb%20of%20the%20Mask.webp"},
+  {name:"Rocket Soccer Derby",url:"https://nite.games/embed/rocket-soccer-derby",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Rocket%20Soccer%20Derby.webp"},
+  {name:"Undertale",url:"https://nite.games/embed/undertale",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Undertale.webp"},
+  {name:"Hills of Steel",url:"https://nite.games/embed/hills-of-steel",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Hills%20of%20Steel.webp"},
+  {name:"Wolfenstein 3D",url:"https://nite.games/embed/wolfenstein-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Wolfenstein%203D.webp"},
+  {name:"Resident Evil 3",url:"https://nite.games/embed/resident-evil-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Resident%20Evil%203.webp"},
+  {name:"8 Ball Pool",url:"https://nite.games/embed/8-ball-pool",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/8%20Ball%20Pool.webp"},
+  {name:"Burnout Drift",url:"https://nite.games/embed/burnout-drift",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Burnout%20Drive.webp"},
+  {name:"Snowball.io",url:"https://nite.games/embed/snowball-io",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Snowball.io.webp"},
+  {name:"Champion Island",url:"https://nite.games/embed/champion-island",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Champion%20Island.webp"},
+  {name:"Escape Road",url:"https://nite.games/embed/escape-road",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Escape%20Road.webp"},
+  {name:"Sharkosaurus Rampage",url:"https://nite.games/embed/sharkosaurus-rampage",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Sharoksaurus%20Rampage.webp"},
+  {name:"Spyro Adventure",url:"https://nite.games/embed/spyro-adventure",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Spyro%20Adventure.webp"},
+  {name:"Master Chess",url:"https://nite.games/embed/master-chess",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Master%20Chess.webp"},
+  {name:"Spaceship Color",url:"https://nite.games/embed/spaceship-color",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Spaceship%20Color.webp"},
+  {name:"007 Everything or Nothing",url:"https://nite.games/embed/007-everything-or-nothing",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/007%20Everything%20or%20Nothing.webp"},
+  {name:"Water Sort",url:"https://nite.games/embed/water-sort",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Water%20Sort.webp"},
+  {name:"Fears to Fathom",url:"https://nite.games/embed/fears-to-fathom",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Fears%20to%20Fathom.webp"},
+  {name:"Funny Shooter 2",url:"https://nite.games/embed/funny-shooter-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Funny%20Shooter.webp"},
+  {name:"Getaway Shootout",url:"https://nite.games/embed/getaway-shootout",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Getaway%20Shootout.webp"},
+  {name:"DreadHead Parkour",url:"https://nite.games/embed/dreadhead-parkour",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/DreadHead%20Parkour.webp"},
+  {name:"Stunt Bike Extreme",url:"https://nite.games/embed/stunt-bike-extreme",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Stunt%20Bike%20Extreme.webp"},
+  {name:"Battle Golf",url:"https://nite.games/embed/battle-golf",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Battle%20Golf.webp"},
+  {name:"Elastic Man",url:"https://nite.games/embed/elastic-man",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Elastic%20Man.webp"},
+  {name:"Mr Bullet",url:"https://nite.games/embed/mr-bullet",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Mr%20Bullet.webp"},
+  {name:"Bloxorz",url:"https://nite.games/embed/bloxorz",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Bloxorz.webp"},
+  {name:"Recoil",url:"https://nite.games/embed/recoil",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Recoil.webp"},
+  {name:"Hotline Vice City",url:"https://nite.games/embed/hotline-vice-city",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Hotline%20Vice%20City.webp"},
+  {name:"Golfinity",url:"https://nite.games/embed/golfinity",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Golfinity.webp"},
+  {name:"Rumble Rush",url:"https://nite.games/embed/rumble-rush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Rumble%20Rush.webp"},
+  {name:"Zombie Rush",url:"https://nite.games/embed/zombie-rush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Zombie%20Rush.webp"},
+  {name:"Bigshot Boxing",url:"https://nite.games/embed/bigshot-boxing",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Big%20Shot%20Boxing.webp"},
+  {name:"Rainbow Obby",url:"https://nite.games/embed/rainbow-obby",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Rainbow%20Obby.webp"},
+  {name:"Paint Strike",url:"https://nite.games/embed/paint-strike",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Paint%20Strike.webp"},
+  {name:"Slow Roads",url:"https://nite.games/embed/slow-roads",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Slow%20Roads.webp"},
+  {name:"Block Blast",url:"https://nite.games/embed/block-blast",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Block%20Blast.webp"},
+  {name:"Bowling Stars",url:"https://nite.games/embed/bowling-stars",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Bowling%20Stars.webp"},
+  {name:"Hangman",url:"https://nite.games/embed/hangman",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Hangman.webp"},
+  {name:"Crazy Cars",url:"https://nite.games/embed/crazy-cars",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Crazy%20Cars.webp"},
+  {name:"Bejeweled",url:"https://nite.games/embed/bejeweled",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Bejewled.webp"},
+  {name:"A Small World Cup",url:"https://nite.games/embed/small-world-cup",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/A%20Small%20World%20Cup.webp"},
+  {name:"Amaze",url:"https://nite.games/embed/amaze",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Amaze.webp"},
+  {name:"Swingo",url:"https://nite.games/embed/swingo",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Swingo.webp"},
+  {name:"Perfect Slices",url:"https://nite.games/embed/perfect-slices",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Perfect%20Slice.webp"},
+  {name:"Fast and Wild in the Sky",url:"https://nite.games/embed/fast-and-wild-in-the-sky",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Fast%20and%20Wild%20in%20the%20Sky.webp"},
+  {name:"Survival Race",url:"https://nite.games/embed/survival-race",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Survival%20Race.webp"},
+  {name:"Learn to Fly 2",url:"https://nite.games/embed/learn-to-fly-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Learn%202%20Fly%202.webp"},
+  {name:"Pong",url:"https://nite.games/embed/pong",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Pong.webp"},
+  {name:"Cluster Rush",url:"https://nite.games/embed/cluster-rush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Cluster%20Rush.webp"},
+  {name:"Match 3D",url:"https://nite.games/embed/match-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Match%203D.webp"},
+  {name:"Ping Pong Go",url:"https://nite.games/embed/ping-pong-go",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Ping%20Pong%20Go.webp"},
+  {name:"99 Balls",url:"https://nite.games/embed/99-balls",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Ball%20Blast.webp"},
+  {name:"Unicycle Hero",url:"https://nite.games/embed/unicycle-hero",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Unicycle%20Hero.webp"},
+  {name:"Marble Run",url:"https://nite.games/embed/marble-run",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Marble%20Run.webp"},
+  {name:"FIFA 2007",url:"https://nite.games/embed/fifa-2007",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/fifa-2007.webp"},
+  {name:"Tap Climb",url:"https://nite.games/embed/tap-climb",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Tap%20Climb.webp"},
+  {name:"Dunk Brush",url:"https://nite.games/embed/dunk-brush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Dunk%20Brush.webp"},
+  {name:"Super Mario 64",url:"https://nite.games/embed/super-mario-64",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Super%20Mario%2064.webp"},
+  {name:"Jetpack Joyride",url:"https://nite.games/embed/jetpack-joyride",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Jet%20Pack%20Joyride.webp"},
+  {name:"Temple Run 2",url:"https://nite.games/embed/temple-run-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Temple%20Run%202.webp"},
+  {name:"Draw Climber",url:"https://nite.games/embed/draw-climber",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Draw%20Climber.webp"},
+  {name:"Emulator",url:"https://nite.games/embed/emulator",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Emulator.webp"},
+  {name:"Drivey",url:"https://nite.games/embed/drivey",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Drivey.webp"},
+  {name:"Striker Dummies",url:"https://nite.games/embed/striker-dummies",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Striker%20Dummies.webp"},
+  {name:"Ultimate Mortal Kombat 3",url:"https://nite.games/embed/ultimate-mortal-kombat-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Ultimate%20Mortal%20Kombat%203.webp"},
+  {name:"Flip Runner",url:"https://nite.games/embed/flip-runner",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Flip%20Runner.webp"},
+  {name:"Simon Says",url:"https://nite.games/embed/simon-says",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Simon%20Says.webp"},
+  {name:"Cuphead: Brothers in Arms",url:"https://nite.games/embed/cuphead-brothers-in-arms",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Cuphead%20Brothers%20in%20Arms.webp"},
+  {name:"Google Baseball",url:"https://nite.games/embed/google-baseball",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Google%20Baseball.webp"},
+  {name:"Stack",url:"https://nite.games/embed/stack",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Stack.webp"},
+  {name:"Retro Highway",url:"https://nite.games/embed/retro-highway",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Retro%20Highway.webp"},
+  {name:"Buckshot Roulette",url:"https://nite.games/embed/buckshot-roulette",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Buckshot%20Roulette.webp"},
+  {name:"Core Ball",url:"https://nite.games/embed/core-ball",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/CoreBall.webp"},
+  {name:"Bendy and the Ink Machine",url:"https://nite.games/embed/bendy-and-the-ink-machine",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Bendy%20and%20the%20Ink%20Machine.webp"},
+  {name:"Five Night's at Freddy's Sister Location",url:"https://nite.games/embed/five-nights-at-freddys-sister-location",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Five%20Night's%20at%20Freddy's%20Sister%20Location.webp"},
+  {name:"Street Fighter Alpha 3",url:"https://nite.games/embed/street-fighter-alpha-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Street%20Fighter%20Alpha%203.webp"},
+  {name:"Stick Golf",url:"https://nite.games/embed/stick-golf",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Stick%20Golf.webp"},
+  {name:"Candy Jump",url:"https://nite.games/embed/candy-jump",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Candy%20Jump.webp"},
+  {name:"Get on Top",url:"https://nite.games/embed/get-on-top",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Get%20on%20Top.webp"},
+  {name:"Huggy Wuggy Shooter",url:"https://nite.games/embed/huggy-wuggy-shooter",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Huggy%20Wuggy%20Shooter.webp"},
+  {name:"Hazmob FPS",url:"https://nite.games/embed/hazmob-fps",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Hazmob%20FPS.webp"},
+  {name:"2v2.io",url:"https://nite.games/embed/2v2-io",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/2v2.io.webp"},
+  {name:"Hover Racer Drive",url:"https://nite.games/embed/hover-racer-drive",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Hover%20Racer%20Drive.webp"},
+  {name:"Drive Beyond Horizons",url:"https://nite.games/embed/drive-beyond-horizons",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Drive%20Beyond%20Horizons.webp"},
+  {name:"Penalty Shooters 2",url:"https://nite.games/embed/penalty-shooters-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Penalty%20Shooters%202.webp"},
+  {name:"A Dark Room",url:"https://nite.games/embed/a-dark-room",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/A%20Dark%20Room.webp"},
+  {name:"Wild Hunting",url:"https://nite.games/embed/wild-hunting",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Wild%20Hunting.webp"},
+  {name:"Warstrike",url:"https://nite.games/embed/warstrike",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Warstrike.webp"},
+  {name:"Drift Arena",url:"https://nite.games/embed/drift-arena",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Drift%20Arena.webp"},
+  {name:"Spider Dude Parkour",url:"https://nite.games/embed/spider-dude-parkour",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Spider%20Dude%20Parkour.webp"},
+  {name:"Space Waves",url:"https://nite.games/embed/space-waves",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Space%20Waves.webp"},
+  {name:"Lego Star Wars",url:"https://nite.games/embed/lego-star-wars",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/lego-star-wars.webp"},
+  {name:"Combat Online",url:"https://nite.games/embed/combat-online",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Combat%20Online.webp"},
+  {name:"Half Life",url:"https://nite.games/embed/half-life",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Half%20Life.webp"},
+  {name:"Superbike Hero",url:"https://nite.games/embed/superbike-hero",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Superbike%20Hero.webp"},
+  {name:"Murder",url:"https://nite.games/embed/murder",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Murder.webp"},
+  {name:"Super MX - The Champion",url:"https://nite.games/embed/super-mx-the-champion",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Super%20MX%20-%20The%20Champion.webp"},
+  {name:"Blockpost",url:"https://nite.games/embed/blockpost",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Blockpost.webp"},
+  {name:"Football Legends",url:"https://nite.games/embed/football-legends",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Football%20Legends.webp"},
+  {name:"Infinite Craft",url:"https://nite.games/embed/infinite-craft",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Infinite%20Craft.webp"},
+  {name:"Geometry Dash Subzero",url:"https://nite.games/embed/geometry-dash-subzero",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Geometry%20Dash%20Subzero.webp"},
+  {name:"Super Star Car",url:"https://nite.games/embed/super-star-car",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Super%20Star%20Car.webp"},
+  {name:"Extreme Flip",url:"https://nite.games/embed/extreme-flip",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Extreme%20Flip.webp"},
+  {name:"Magic Tiles",url:"https://nite.games/embed/magic-tiles",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Magic%20Tiles.webp"},
+  {name:"Karate Fighter",url:"https://nite.games/embed/karate-fighter",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Karate%20Fighter.webp"},
+  {name:"Rooftop Run",url:"https://nite.games/embed/rooftop-run",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Rooftop%20Run.webp"},
+  {name:"Growden",url:"https://nite.games/embed/growden",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Growden.webp"},
+  {name:"Demolition Derby Crash Racing",url:"https://nite.games/embed/demolition-derby-crash-racing",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Demolition%20Derby%20Crash%20Racing.webp"},
+  {name:"Vampire Survivors",url:"https://nite.games/embed/vampire-survivors",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Vampire%20Survivors.webp"},
+  {name:"The Sims 2 Original",url:"https://nite.games/embed/the-sims-2-original",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/the-sims-2-original.webp"},
+  {name:"Escaping the Prison",url:"https://nite.games/embed/escaping-the-prison",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/escaping-the-prison.webp"},
+  {name:"Winter Clash 3D",url:"https://nite.games/embed/winter-clash-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Winter%20Clash%203D.webp"},
+  {name:"The Racing Crew",url:"https://nite.games/embed/the-racing-crew",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/The%20Racing%20Crew.webp"},
+  {name:"Station Meltdown",url:"https://nite.games/embed/station-meltdown",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Station%20Meltdown.webp"},
+  {name:"Real Cars in City",url:"https://nite.games/embed/real-cars-in-city",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Real%20Cars%20in%20City.webp"},
+  {name:"Overtide",url:"https://nite.games/embed/overtide",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Overtide.webp"},
+  {name:"Slenderman: The 8 Pages",url:"https://nite.games/embed/slenderman-8-pages",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Slenderman%208%20Pages.webp"},
+  {name:"Ragdoll Hit",url:"https://nite.games/embed/ragdoll-hit",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Ragdoll%20Hit.webp"},
+  {name:"Station Saturn",url:"https://nite.games/embed/station-saturn",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Station%20Saturn.webp"},
+  {name:"UNO",url:"https://nite.games/embed/uno",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/UNO.webp"},
+  {name:"Stick Fighter",url:"https://nite.games/embed/stick-fighter",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Stick%20Fighter.webp"},
+  {name:"Stickman Bike",url:"https://nite.games/embed/stickman-bike",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Stickman%20Bike.webp"},
+  {name:"Capybara Clicker",url:"https://nite.games/embed/capybara-clicker",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Capybara%20Clicker.webp"},
+  {name:"Burnout Extreme Drift 2",url:"https://nite.games/embed/burnout-extreme-drift-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Burnout%20Extreme%20Drift%202.webp"},
+  {name:"Solar Smash",url:"https://nite.games/embed/solar-smash",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/solar-smash.webp"},
+  {name:"Iron Snout",url:"https://nite.games/embed/iron-snout",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Iron%20Snout.webp"},
+  {name:"Veck",url:"https://nite.games/embed/veck",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/veck.webp"},
+  {name:"Idle Mining Empire",url:"https://nite.games/embed/idle-mining-empire",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Idle%20Mining%20Empire.webp"},
+  {name:"Fleeing the Complex",url:"https://nite.games/embed/fleeing-the-complex",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/fleeing-the-complex.webp"},
+  {name:"Going Balls",url:"https://nite.games/embed/going-balls",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/going-balls.webp"},
+  {name:"Hill Climb Racing",url:"https://nite.games/embed/hill-climb-racing",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/hill-climb-racing.webp"},
+  {name:"Parkour Race 3D",url:"https://nite.games/embed/parkour-race-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Parkour%20Race%203D.webp"},
+  {name:"Grand Prix Hero",url:"https://nite.games/embed/grand-prix-hero",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Grand%20Prix%20Hero.webp"},
+  {name:"Red Rush",url:"https://nite.games/embed/red-rush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Red%20Rush.webp"},
+  {name:"Gunspin",url:"https://nite.games/embed/gunspin",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/gunspin.webp"},
+  {name:"Batman Begins",url:"https://nite.games/embed/batman-begins",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Batman%20Begins.webp"},
+  {name:"Super Liquid Soccer",url:"https://nite.games/embed/super-liquid-soccer",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Super%20Liquid%20Soccer.webp"},
+  {name:"GeoGuessr",url:"https://nite.games/embed/geoguessr",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/GeoGuessr.webp"},
+  {name:"Thumb Fighter",url:"https://nite.games/embed/thumb-fighter",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Thumb%20Fighter.webp"},
+  {name:"Pako Highway",url:"https://nite.games/embed/pako-highway",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Pako%20Highway.webp"},
+  {name:"Fire Boy and Water Girl",url:"https://nite.games/embed/fire-boy-and-water-girl",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/fire-boy-and-water-girl.webp"},
+  {name:"Cut the Rope",url:"https://nite.games/embed/cut-the-rope",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Cut%20the%20Rope.webp"},
+  {name:"Quake",url:"https://nite.games/embed/quake",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Quake.webp"},
+  {name:"Speed Boat Extreme Race",url:"https://nite.games/embed/speed-boat-extreme-race",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Speed%20Boat%20Extreme%20Race.webp"},
+  {name:"OG COD Zombies",url:"https://nite.games/embed/og-cod-zombies",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/COD%20Zombies.webp"},
+  {name:"Sketchbook",url:"https://nite.games/embed/sketchbook",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Sketchbook.webp"},
+  {name:"Stackball",url:"https://nite.games/embed/stackball",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Stackball.webp"},
+  {name:"Choir",url:"https://nite.games/embed/choir",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/choir.webp"},
+  {name:"Cat Gunner: Super Zombie Shoot",url:"https://nite.games/embed/cat-gunner-super-zombie-shoot",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Cat%20Gunner%20Super%20Zombie%20Shoot.webp"},
+  {name:"Under the Red Sky",url:"https://nite.games/embed/under-the-red-sky",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/under-the-red-sky.webp"},
+  {name:"Archery World Tour",url:"https://nite.games/embed/archery-world-tour",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Archery%20World%20Tour.webp"},
+  {name:"Slice Master",url:"https://nite.games/embed/slice-master",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Slice%20Master.webp"},
+  {name:"Speed Shooter",url:"https://nite.games/embed/speed-shooter",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Speed%20Shooter.webp"},
+  {name:"Bullet Bros",url:"https://nite.games/embed/bullet-bros",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Bullet%20Bros.webp"},
+  {name:"10 Minutes till Dawn",url:"https://nite.games/embed/10-minutes-till-dawn",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/10-minutes-till-dawn.webp"},
+  {name:"Breaking the Bank",url:"https://nite.games/embed/breaking-the-bank",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/breaking-the-bank.webp"},
+  {name:"Quake 3",url:"https://nite.games/embed/quake-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Quake%203.webp"},
+  {name:"Helix Jump",url:"https://nite.games/embed/helix-jump",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Helix%20Jump.webp"},
+  {name:"Monster Tracks",url:"https://nite.games/embed/monster-tracks",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/monster-tracks.webp"},
+  {name:"Dungeon Warrior",url:"https://nite.games/embed/dungeon-warrior",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Dungeon%20Warrior.webp"},
+  {name:"Karlson",url:"https://nite.games/embed/karlson",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Karlson.webp"},
+  {name:"Flip Bros",url:"https://nite.games/embed/flip-bros",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Flip%20Bros.webp"},
+  {name:"Narrow One",url:"https://nite.games/embed/narrow-one",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Narrow%20One.webp"},
+  {name:"Maze Path of Light",url:"https://nite.games/embed/maze-path-of-light",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Maze%20Path%20of%20Light.webp"},
+  {name:"Zombie Outbreak Arena",url:"https://nite.games/embed/zombie-outbreak-arena",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Zombie%20Outbreak%20Arena.webp"},
+  {name:"Shortcut Race",url:"https://nite.games/embed/shortcut-race",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Shortcut%20Race.webp"},
+  {name:"Blumgi Ball",url:"https://nite.games/embed/blumgi-ball",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Blumgi%20Ball.webp"},
+  {name:"Aimlab: Shooting Range",url:"https://nite.games/embed/aimlab-shooting-range",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Aimlab%20Shooting%20Range.webp"},
+  {name:"Horse Riding Simulator",url:"https://nite.games/embed/horse-riding-simulator",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Horse%20Riding%20Simulator.webp"},
+  {name:"Plane Chase",url:"https://nite.games/embed/plane-chase",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/plane-chase.webp"},
+  {name:"Idle Ants",url:"https://nite.games/embed/idle-ants",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Idle%20Ants.webp"},
+  {name:"Parkour Block 5",url:"https://nite.games/embed/parkour-block-5",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Parkour%20Block%205.webp"},
+  {name:"Air Hockey Championship Deluxe",url:"https://nite.games/embed/air-hockey-championship-deluxe",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Air%20Hockey%20Championship%20Deluxe.webp"},
+  {name:"Gold Digger FRVR",url:"https://nite.games/embed/gold-digger-frvr",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Gold%20Digger%20FRVR.webp"},
+  {name:"Idle Hotel Empire",url:"https://nite.games/embed/idle-hotel-empire",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Idle%20Hotel%20Empire.webp"},
+  {name:"Diablo",url:"https://nite.games/embed/diablo",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Diablo.webp"},
+  {name:"Curve Ball 3D",url:"https://nite.games/embed/curve-ball-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Curve%20Ball%203D.webp"},
+  {name:"Paperly: Paper Plane Adventure",url:"https://nite.games/embed/paperly-paper-plane-adventure",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Paperly%20Paper%20Plane%20Adventure.webp"},
+  {name:"Build and Crush",url:"https://nite.games/embed/build-and-crush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Build%20and%20Crush.webp"},
+  {name:"Ramp Ship Jumping",url:"https://nite.games/embed/ramp-ship-jumping",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/ramp-ship-jumping.webp"},
+  {name:"Stair Race 3D",url:"https://nite.games/embed/stair-race-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Stair%20Race%203D.webp"},
+  {name:"Blacktop: Police Chase",url:"https://nite.games/embed/blacktop-police-chase",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/blacktop-police-chase.webp"},
+  {name:"Bob the Robber",url:"https://nite.games/embed/bob-the-robber",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/bob-the-robber.webp"},
+  {name:"Golf Adventures",url:"https://nite.games/embed/golf-adventures",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Golf%20Adventures.webp"},
+  {name:"Snow Road",url:"https://nite.games/embed/snow-road",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Snow%20Road.webp"},
+  {name:"Archery with 3D Physics",url:"https://nite.games/embed/archery-with-3d-physics",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Archery%20with%203D%20Physics.webp"},
+  {name:"Basket Bros",url:"https://nite.games/embed/basket-bros",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/basket-bros.webp"},
+  {name:"Cartoon Moto Stunt",url:"https://nite.games/embed/cartoon-moto-stunt",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/cartoon-moto-stunt.webp"},
+  {name:"Big Bad Ape",url:"https://nite.games/embed/big-bad-ape",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Big%20Bad%20Ape.webp"},
+  {name:"Happy Room",url:"https://nite.games/embed/happy-room",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Happy%20Room.webp"},
+  {name:"Super Tunnel Rush",url:"https://nite.games/embed/super-tunnel-rush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Super%20Tunnel%20Rush.webp"},
+  {name:"Glitch",url:"https://nite.games/embed/glitch",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Glitch.webp"},
+  {name:"Halloween Pacman",url:"https://nite.games/embed/halloween-pacman",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Halloween%20Pacman.webp"},
+  {name:"Dark Forces",url:"https://nite.games/embed/dark-forces",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/dark-forces.webp"},
+  {name:"Handless Millionaire",url:"https://nite.games/embed/handless-millionaire",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Handless%20Millionaire.webp"},
+  {name:"Weave Silk",url:"https://nite.games/embed/weave-silk",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Weave%20Silk.webp"},
+  {name:"Drifter: Free Drive",url:"https://nite.games/embed/drifter-free-drive",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/drifter-free-drive.webp"},
+  {name:"Jelly Drift",url:"https://nite.games/embed/jelly-drift",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/jelly-drift.webp"},
+  {name:"Bearsus",url:"https://nite.games/embed/bearsus",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/bearsus.webp"},
+  {name:"Blumgi Rocket",url:"https://nite.games/embed/blumgi-rocket",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Blumgi%20Rocket.webp"},
+  {name:"Dune Surfer",url:"https://nite.games/embed/dune-surfer",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Dune%20Surfer.webp"},
+  {name:"Deadset",url:"https://nite.games/embed/deadset",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Deadset.webp"},
+  {name:"Neon Hill Rider",url:"https://nite.games/embed/neon-hill-rider",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/neon-hill-rider.webp"},
+  {name:"Sky Parkour 3D",url:"https://nite.games/embed/sky-parkour-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/sky-parkour-3d.webp"},
+  {name:"Car Rush",url:"https://nite.games/embed/car-rush",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Car%20Rush.webp"},
+  {name:"Death Run 3D",url:"https://nite.games/embed/death-run-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Death%20Run%203D.webp"},
+  {name:"Sprinter",url:"https://nite.games/embed/sprinter",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/sprinter.webp"},
+  {name:"Tag",url:"https://nite.games/embed/tag",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/tag.webp"},
+  {name:"Ball Blast",url:"https://nite.games/embed/ball-blast",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/ball-blast.webp"},
+  {name:"Stunt Car Challenge 3",url:"https://nite.games/embed/stunt-car-challenge-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/stunt-car-challenge-3.webp"},
+  {name:"Obby Rainbow Tower",url:"https://nite.games/embed/obby-rainbow-tower",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/obby-rainbow-tower.webp"},
+  {name:"Bad Ice Cream 2",url:"https://nite.games/embed/bad-ice-cream-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Bad%20Ice%20Cream.webp"},
+  {name:"Glitch Dash",url:"https://nite.games/embed/glitch-dash",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Glitch%20Dash.webp"},
+  {name:"Protektor",url:"https://nite.games/embed/protektor",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Protektor.webp"},
+  {name:"Townscaper",url:"https://nite.games/embed/townscaper",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Townscaper.webp"},
+  {name:"Hyper Cars Ramp Crash",url:"https://nite.games/embed/hyper-cars-ramp-crash",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/hyper-cars-ramp-crash.webp"},
+  {name:"Bacon May Die",url:"https://nite.games/embed/bacon-may-die",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/bacon-may-die.webp"},
+  {name:"Club Penguin Cart Surfer",url:"https://nite.games/embed/club-penguin-cart-surfer",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Club%20Penguin%20Cart%20Surfer.webp"},
+  {name:"Burger Bounty",url:"https://nite.games/embed/burger-bounty",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/burger-bounty.webp"},
+  {name:"Bloons Tower Defense 4",url:"https://nite.games/embed/bloons-tower-defense-4",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/bloons-tower-defense-4.webp"},
+  {name:"Duke Nukem 3D",url:"https://nite.games/embed/duke-nukem-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/duke-nukem-3d.webp"},
+  {name:"Brainrot Mega Parkour",url:"https://nite.games/embed/brainrot-mega-parkour",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/brainrot-mega-parkour.webp"},
+  {name:"Rooftop Snipers 2",url:"https://nite.games/embed/rooftop-snipers-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Rooftop%20Snipers%202.webp"},
+  {name:"Bumper Cars Soccer",url:"https://nite.games/embed/bumper-cars-soccer",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/bumper-cars-soccer.webp"},
+  {name:"Sarvente’s Mid-Fight Masses Mod",url:"https://nite.games/embed/sarventes-mid-fight-masses-mod",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/sarventes-mid-fight-masses-mod.webp"},
+  {name:"Rubik's Cube",url:"https://nite.games/embed/rubiks-cube",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Rubik%27s%20Cube.webp"},
+  {name:"The Sims 2",url:"https://nite.games/embed/the-sims-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/The%20Sims%202.webp"},
+  {name:"Minesweeper",url:"https://nite.games/embed/minesweeper",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Minesweeper.webp"},
+  {name:"Boxing Physics 2",url:"https://nite.games/embed/boxing-physics-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/boxing-physics-2.webp"},
+  {name:"Cubes 2048",url:"https://nite.games/embed/cubes-2048",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Cubes%202048.webp"},
+  {name:"Montblanc Explorer Platinum",url:"https://nite.games/embed/montblanc-explorer-platinum",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/montblanc-explorer-platinum.webp"},
+  {name:"Merge Cyber Racers",url:"https://nite.games/embed/merge-cyber-racers",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/merge-cyber-racers.webp"},
+  {name:"Wrassling",url:"https://nite.games/embed/wrassling",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/wrassling.webp"},
+  {name:"Idle Lumber Inc",url:"https://nite.games/embed/idle-lumber-inc",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Idle%20Lumber%20Inc.webp"},
+  {name:"Hydro Storm 2",url:"https://nite.games/embed/hydro-storm-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/hydro-storm-2.webp"},
+  {name:"Paku Paku",url:"https://nite.games/embed/paku-paku",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Paku%20Paku.webp"},
+  {name:"Magikom",url:"https://nite.games/embed/magikom",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/magikom.webp"},
+  {name:"Basketball FRVR",url:"https://nite.games/embed/basketball-frvr",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Basketball%20FRVR.webp"},
+  {name:"Gobble",url:"https://nite.games/embed/gobble",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/gobble.webp"},
+  {name:"Snake.is MLG Edition",url:"https://nite.games/embed/snake-is-mlg-edition",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Snake%20is%20MLG%20Edition.webp"},
+  {name:"Raft Wars",url:"https://nite.games/embed/raft-wars",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/raft-wars.webp"},
+  {name:"Towntopia",url:"https://nite.games/embed/towntopia",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Towntopia.webp"},
+  {name:"Sushi Party",url:"https://nite.games/embed/sushi-party",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Sushi%20Party.webp"},
+  {name:"Merge Arena",url:"https://nite.games/embed/merge-arena",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/merge-arena.webp"},
+  {name:"Crappy Crane Operator",url:"https://nite.games/embed/crappy-crane-operator",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Crappy%20Crane%20Operator.webp"},
+  {name:"Stacktris",url:"https://nite.games/embed/stacktris",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/stacktris.webp"},
+  {name:"Idle Success",url:"https://nite.games/embed/idle-success",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/idle-success.webp"},
+  {name:"Idle Breakout",url:"https://nite.games/embed/idle-breakout",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Idle%20Breakout.webp"},
+  {name:"Raft Wars 2",url:"https://nite.games/embed/raft-wars-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/raft-wars-2.webp"},
+  {name:"Ping Pong Chaos",url:"https://nite.games/embed/ping-pong-chaos",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/ping-pong-chaos.webp"},
+  {name:"Temple of Boom",url:"https://nite.games/embed/temple-of-boom",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/temple-of-boom.webp"},
+  {name:"Roller",url:"https://nite.games/embed/roller",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/roller.webp"},
+  {name:"Tag 2",url:"https://nite.games/embed/tag-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/tag-2.webp"},
+  {name:"Cosmo Void",url:"https://nite.games/embed/cosmo-void",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/cosmo-void.webp"},
+  {name:"Age of War",url:"https://nite.games/embed/age-of-war",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/age-of-war.webp"},
+  {name:"Warcraft: Orcs and Humans",url:"https://nite.games/embed/warcraft-orcs-and-humans",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/warcraft-orcs-and-humans.webp"},
+  {name:"Darts Pro",url:"https://nite.games/embed/darts-pro",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Darts%20Pro.webp"},
+  {name:"Fidget Spinner",url:"https://nite.games/embed/fidget-spinner",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/fidget-spinner.webp"},
+  {name:"Field Goal FRVR",url:"https://nite.games/embed/field-goal-frvr",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Football%20FRVR.webp"},
+  {name:"Go Kart Racing 3D",url:"https://nite.games/embed/go-kart-racing-3d",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/go-kart-racing-3d.webp"},
+  {name:"Greybox",url:"https://nite.games/embed/greybox",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Greybox.webp"},
+  {name:"Arcane Archer",url:"https://nite.games/embed/arcane-archer",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/arcane-archer.webp"},
+  {name:"Line",url:"https://nite.games/embed/line",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Line.webp"},
+  {name:"Vex Challenges",url:"https://nite.games/embed/vex-challenges",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/vex-challenges.webp"},
+  {name:"Moto X3M Pool Party",url:"https://nite.games/embed/moto-x3m-pool-party",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/moto-x3m-pool-party.webp"},
+  {name:"Echolocation Shooter",url:"https://nite.games/embed/echolocation-shooter",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/echolocation-shooter.webp"},
+  {name:"Bio Menace",url:"https://nite.games/embed/bio-menace",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/bio-menace.webp"},
+  {name:"Flying Car Simulator",url:"https://nite.games/embed/flying-car-simulator",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/flying-car-simulator.webp"},
+  {name:"Montblanc Legend Red",url:"https://nite.games/embed/montblanc-legend-red",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/montblanc-legend-red.webp"},
+  {name:"Bad Ice Cream",url:"https://nite.games/embed/bad-ice-cream",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/bad-ice-cream.webp"},
+  {name:"Moto X3M Spooky Land",url:"https://nite.games/embed/moto-x3m-spooky-land",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/moto-x3m-spooky-land.webp"},
+  {name:"Fire Boy and Water Girl 2",url:"https://nite.games/embed/fire-boy-and-water-girl-2",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/fire-boy-and-water-girl-2.webp"},
+  {name:"Elder Scrolls Arena",url:"https://nite.games/embed/elder-scrolls-arena",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/elder-scrolls-arena.webp"},
+  {name:"Mini-Putt",url:"https://nite.games/embed/mini-putt",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Mini-Putt.webp"},
+  {name:"Fire Boy and Water Girl 5",url:"https://nite.games/embed/fire-boy-and-water-girl-5",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/fire-boy-and-water-girl-5.webp"},
+  {name:"Moto X3M Winter",url:"https://nite.games/embed/moto-x3m-winter",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/moto-x3m-winter.webp"},
+  {name:"Temple Run 2: Holi Festival",url:"https://nite.games/embed/temple-run-2-holi-festival",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/temple-run-2-holi-festival.webp"},
+  {name:"Vex 4",url:"https://nite.games/embed/vex-4",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/vex-4.webp"},
+  {name:"Bad Ice Cream 3",url:"https://nite.games/embed/bad-ice-cream-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/bad-ice-cream-3.webp"},
+  {name:"Missile Game",url:"https://nite.games/embed/missile-game",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/Missile%20Game.webp"},
+  {name:"Temple Run 2: Spooky Summit",url:"https://nite.games/embed/temple-run-2-spooky-summit",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/temple-run-2-spooky-summit.webp"},
+  {name:"Montblanc Legend Blue",url:"https://nite.games/embed/montblanc-legend-blue",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/montblanc-legend-blue.webp"},
+  {name:"Vex 7",url:"https://nite.games/embed/vex-7",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/vex-7.webp"},
+  {name:"Fire Boy and Water Girl 4",url:"https://nite.games/embed/fire-boy-and-water-girl-4",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/fire-boy-and-water-girl-4.webp"},
+  {name:"Google Cricket",url:"https://nite.games/embed/google-cricket",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/google-cricket.webp"},
+  {name:"Puffy Cat",url:"https://nite.games/embed/puffy-cat",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/puffy-cat.webp"},
+  {name:"Rush Race MX",url:"https://nite.games/embed/rush-race-mx",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/rush-race-mx.webp"},
+  {name:"Vex 6",url:"https://nite.games/embed/vex-6",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/vex-6.webp"},
+  {name:"Gobdun",url:"https://nite.games/embed/gobdun",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/gobdun.webp"},
+  {name:"Google Packman",url:"https://nite.games/embed/google-packman",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/google-packman.webp"},
+  {name:"Google Halloween 2016",url:"https://nite.games/embed/google-halloween-2016",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/google-halloween-2016.webp"},
+  {name:"Vex 8",url:"https://nite.games/embed/vex-8",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/vex-8.webp"},
+  {name:"Vex 3",url:"https://nite.games/embed/vex-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/vex-3.webp"},
+  {name:"Space Thing",url:"https://nite.games/embed/space-thing",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/space-thing.webp"},
+  {name:"World Conquest",url:"https://nite.games/embed/world-conquest",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/world-conquest.webp"},
+  {name:"Fire Boy and Water Girl 3",url:"https://nite.games/embed/fire-boy-and-water-girl-3",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/fire-boy-and-water-girl-3.webp"},
+  {name:"Snake Lover",url:"https://nite.games/embed/snake-lover",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/snake-lover.webp"},
+  {name:"Rodeo Stampede",url:"https://nite.games/embed/rodeo-stampede",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/rodeo-stampede.webp"},
+  {name:"Zoolop",url:"https://nite.games/embed/zoolop",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/zoolop.webp"},
+  {name:"Play Sudoku: Classic Puzzle",url:"https://nite.games/embed/play-sudoku-classic-puzzle",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/play-sudoku-classic-puzzle.webp"},
+  {name:"Vex 5",url:"https://nite.games/embed/vex-5",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/vex-5.webp"},
+  {name:"Jamming Car Escape",url:"https://nite.games/embed/jamming-car-escape",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/jamming-car-escape.webp"},
+  {name:"Ooze Oddyssey",url:"https://nite.games/embed/ooze-oddyssey",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/ooze-oddyssey.webp"},
+  {name:"Toaster Dash",url:"https://nite.games/embed/toaster-dash",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/toaster-dash.webp"},
+  {name:"Google Minesweeper",url:"https://nite.games/embed/google-minesweeper",img:"https://pub-c77eb84ebd5c408aa81bb7f3302cac57.r2.dev/attached_assets/game_icons/google-minesweeper.webp"}
 ];
 function loadGames(){ try{ games=JSON.parse(localStorage.getItem(GAMES_KEY)||'null'); }catch(e){ games=null; } if(!games || !games.length){ games = DEFAULT_GAMES.slice(); saveGames(); } else { var migrated=false; games.forEach(function(game){ if(game.name==='Subway Surfers' && game.url==='https://www.madkidgames.com/full/subway-surfers' && game.img!==SUBWAY_SURFERS_IMAGE){ game.img=SUBWAY_SURFERS_IMAGE; migrated=true; } }); var gtaIndex=games.findIndex(function(game){ return game.url===GTA_GAME_URL || game.name==='GTA V'; }); if(gtaIndex===-1){ games.unshift(DEFAULT_GAMES[0]); migrated=true; } else { var gtaGame=games[gtaIndex]; if(gtaGame.name!=='GTA V' || gtaGame.url!==GTA_GAME_URL || gtaGame.img!==GTA_GAME_IMAGE || gtaGame.cat!=='Action' || gtaGame.openNewTab!==true){ gtaGame.name='GTA V'; gtaGame.url=GTA_GAME_URL; gtaGame.img=GTA_GAME_IMAGE; gtaGame.cat='Action'; gtaGame.openNewTab=true; migrated=true; } if(gtaIndex!==0){ games.splice(gtaIndex,1); games.unshift(gtaGame); migrated=true; } } if(migrated) saveGames(); } renderGames(); }
 function saveGames(){ localStorage.setItem(GAMES_KEY,JSON.stringify(games)); }
@@ -711,7 +1040,7 @@ var POPULAR_KEY = 'starfall_popular_v1';
 var popularGames = [];
 try { popularGames = JSON.parse(localStorage.getItem(POPULAR_KEY) || '[]'); } catch(e) { popularGames = []; }
 if (!popularGames.length) {
-  popularGames = ['slope','retro-bowl','1v1-lol','moto-x3m','shell-shockers','krunker','drift-hunters','basketball-stars','fnaf','granny','among-us','subway-surfers','geometry-dash','bitlife','bloxd-io','smash-karts','cookie-clicker','tetris','2048','happy-wheels','paper-io-2','agar-io','slither-io','diep-io','run-3','vex-4','vex-5','cuphead','minecraft','deltarune','undertale','garten-of-banban','poppy-playtime','snow-rider-3d','tiny-fishing','monkey-mart','crossy-road','flappy-bird','wordle','fruit-ninja'];
+  popularGames = ['minecraft','cuphead','hollow-knight','fnaf','granny','ultrakill','plants-vs-zombies','deltarune','hole-io','raft','squid-game','hotline-miami','doom-3','backrooms','tony-hawks-pro-skater-4','tanuki-sunset','street-fighter-2','madalin-stunt-cars-3','super-hot','ev-io','candy-crush','worlds-hardest-game','dinosaur-game','earn-to-die','red-ball-4','super-mario','tomb-of-the-mask','undertale','resident-evil-3','8-ball-pool','escape-road','master-chess','buckshot-roulette','geometry-dash-subzero','vex-4','vex-5','vex-7','moto-x3m-pool-party','moto-x3m-spooky-land','moto-x3m-winter','temple-run-2','vampire-survivors','bloons-tower-defense-4','age-of-war'];
   try { localStorage.setItem(POPULAR_KEY, JSON.stringify(popularGames)); } catch(e) {}
 }
 function isPopularGame(g) {
@@ -744,17 +1073,17 @@ function getGameCategory(g) {
   if (!g) return 'Other';
   var n = (g.name || '').toLowerCase();
   function has() { for (var i = 0; i < arguments.length; i++) if (n.indexOf(arguments[i]) !== -1) return true; return false; }
-  if (has('fnaf','granny','bendy','backrooms','poppy','banban','resident evil','amnesia')) return 'Horror';
-  if (has('doom','quake','krunker','shell shock','cod zombies','aimlab','ultrakill','cuphead','csgo','shooter','sniper','buckshot')) return 'Shooter';
-  if (has('drift','racing','kart','moto x3m','stunt car','burnout','polytrack','madalin','superbike','highway')) return 'Racing';
-  if (has('basket','soccer','football','tennis','golf','bowling','pool','chess','boxing','penalty','archery','darts','skate','tony hawk','hockey')) return 'Sports';
-  if (has('parkour','obby','vex','geometry dash','temple run','subway surf','doodle jump','crossy road','flappy','slope','run 3')) return 'Parkour';
-  if (has('2048','tetris','wordle','sudoku','hangman','minesweeper','puzzle','snake','pac-man','pong','uno')) return 'Puzzle';
-  if (has('war','empire','tower defense','clash','strategy','kingdom','age of')) return 'Strategy';
-  if (has('fighter','karate','mortal kombat','street fighter','batman','action')) return 'Action';
-  if (has('idle','clicker','cookie','bitlife','monkey mart','tiny fishing','capitalist','tycoon','sim')) return 'Idle';
+  if (has('fnaf','five nights','freddy','granny','bendy','backrooms','poppy','banban','resident evil','amnesia','slenderman','fears to fathom','huggy wuggy','evil','dark room','under the red sky','murder','biting')) return 'Horror';
+  if (has('doom','quake','wolfenstein','half life','diablo','duke nukem','dark forces','bio menace','krunker','shell shock','cod zombies','og cod','aimlab','ultrakill','cuphead','csgo','shooter','sniper','buckshot','deadshot','bullet','gun','warstrike','hazmob','blockpost','combat online','cat gunner','recoil','gunspin','paint strike','zombie','vampire survivors')) return 'Shooter';
+  if (has('drift','racing','kart','moto x3m','stunt car','stunt bike','burnout','polytrack','madalin','superbike','highway','race','racer','derby','grand prix','drive','driving','car','cars','truck','bike','motor','traffic','road','rider','rush','wheels','bus','plane chase','speed boat','boat','rocket league','hover racer','escape road','pako','neon hill','snow road','retro highway','jelly drift','slow roads','hill climb','going balls','marble run','temple of boom')) return 'Racing';
+  if (has('basket','soccer','football','tennis','golf','golf','bowling','pool','chess','boxing','boxer','penalty','archery','darts','skate','skater','tony hawk','hockey','fifa','cricket','baseball','ski','sprint','world cup','a small world cup','battle golf','stick golf','golfinity','mini-putt','basketbros','smash karts','rodeo','wrestl','wrassling','karate','fighter','fighting','mortal kombat','street fighter','thumb fighter','stick fighter','bigshot boxing')) return 'Sports';
+  if (has('parkour','obby','vex','geometry dash','temple run','subway surf','doodle jump','crossy road','flappy','slope','run 3','dreadhead','spider dude','rooftop','space waves','death run','flip runner','rooftop snipers','champion island','kour','tower','jump','helix','stack','stackball','climb','tap climb','draw climber','going up','cluster rush','red rush','red ball','escape road')) return 'Parkour';
+  if (has('2048','tetris','stacktris','wordle','sudoku','hangman','minesweeper','puzzle','snake','snake.is','pacman','pac-man','pong','ping pong','uno','rubik','water sort','candy crush','match 3','merge','bejeweled','bloxorz','brain test','worlds hardest','hardest game','impossible quiz','tricky','logic','chess','solitaire','ball blast','99 balls','marble','doodle','sketchbook','weave silk','line','core ball','helix jump','magic tiles','block blast','blockpost','bloxorz','meme')) return 'Puzzle';
+  if (has('war','warcraft','empire','tower defense','td','clash','strategy','kingdom','age of','world conquest','diablo','elden','conquest','duke','command','defense','defend','protect','protektor','towntopia','townscaper','merge cyber racers','merge arena','simulator','the sims','sims')) return 'Strategy';
+  if (has('fighter','karate','mortal kombat','street fighter','batman','action','deltarune','undertale','squad game','squid game','raft life','raft wars','tomb of the mask','dinosaur game','dino','jetpack joyride','learn to fly','unicycle hero','elastic man','striker dummies','get on top','perfect slices','amaze','swingo','rerun','kick the buddy','sharkosaurus','hills of steel','spaceship color','temple run','alien','zombie rush','rpg','role play','emulator','fleeing the complex','escaping the prison','breaking the bank','stealing the diamond','choice','story','visual novel','bandicoot','crash','croc','gex','spyro','abe','oddball')) return 'Action';
+  if (has('idle','clicker','cookie','bitlife','monkey mart','tiny fishing','capitalist','tycoon','sim','ants','lumber','mining','hotel','breakout','success','burger bounty','adventure capitalist','dig','gold digger','frvr','capybara','fidget')) return 'Idle';
   if (has('.io','multiplayer','zombs','agar','paper.io','slither','diep','bloxd')) return 'Multiplayer';
-  if (has('minecraft','sandbox','craft')) return 'Sandbox';
+  if (has('minecraft','sandbox','craft','terraria','roblox','bloxd','infinite craft','build','build and crush','townscaper','blocks','lego','garry')) return 'Sandbox';
   return 'Other';
 }
 
@@ -768,7 +1097,92 @@ var GAME_GENRES = [
 var GENRE_ALIAS = { Shooter: 'FPS', Runner: 'Parkour', Simulation: 'Idle', Sim: 'Idle', 'Multi-Game': 'Other' };
 var GAME_PAGE = 36, gameFilter = 'All', gameShown = [], gameDrawn = 0, gameSearchTimer = 0, gameIO = null, gamePillSig = '';
 
+var GAME_GENRE_OVERRIDE = {
+  "Hollow Knight": 'Action',
+  "Raft": 'Action',
+  "Stickman Hook": 'Parkour',
+  "Tanuki Sunset": 'Racing',
+  "Super Hot": 'FPS',
+  "Earn to Die": 'Racing',
+  "My Friend Pedro": 'Action',
+  "Super Mario Bros": 'Action',
+  "007 Everything or Nothing": 'Shooter',
+  "Getaway Shootout": 'Action',
+  "Fast and Wild in the Sky": 'Racing',
+  "Super Mario 64": 'Action',
+  "Wild Hunting": 'Shooter',
+  "Super MX - The Champion": 'Racing',
+  "Extreme Flip": 'Parkour',
+  "Growden": 'Action',
+  "Overtide": 'Strategy',
+  "Ragdoll Hit": 'Action',
+  "Station Saturn": 'Strategy',
+  "Solar Smash": 'Strategy',
+  "Iron Snout": 'Action',
+  "Veck": 'Racing',
+  "GeoGuessr": 'Puzzle',
+  "Fire Boy and Water Girl": 'Puzzle',
+  "Cut the Rope": 'Puzzle',
+  "Choir": 'Puzzle',
+  "Slice Master": 'Action',
+  "10 Minutes till Dawn": 'Shooter',
+  "Monster Tracks": 'Racing',
+  "Karlson": 'Action',
+  "Flip Bros": 'Parkour',
+  "Narrow One": 'Shooter',
+  "Maze Path of Light": 'Puzzle',
+  "Blumgi Ball": 'Sports',
+  "Curve Ball 3D": 'Sports',
+  "Paperly: Paper Plane Adventure": 'Racing',
+  "Blacktop: Police Chase": 'Racing',
+  "Bob the Robber": 'Puzzle',
+  "Big Bad Ape": 'Action',
+  "Happy Room": 'Action',
+  "Glitch": 'Parkour',
+  "Handless Millionaire": 'Action',
+  "Bearsus": 'Sports',
+  "Blumgi Rocket": 'Parkour',
+  "Dune Surfer": 'Parkour',
+  "Deadset": 'Shooter',
+  "Tag": 'Action',
+  "Bad Ice Cream 2": 'Puzzle',
+  "Glitch Dash": 'Parkour',
+  "Bacon May Die": 'Shooter',
+  "Sarvente\u2019s Mid-Fight Masses Mod": 'Puzzle',
+  "Montblanc Explorer Platinum": 'Puzzle',
+  "Hydro Storm 2": 'Racing',
+  "Paku Paku": 'Puzzle',
+  "Magikom": 'Strategy',
+  "Gobble": 'Puzzle',
+  "Sushi Party": 'Puzzle',
+  "Crappy Crane Operator": 'Puzzle',
+  "Roller": 'Parkour',
+  "Tag 2": 'Action',
+  "Cosmo Void": 'Shooter',
+  "Greybox": 'Shooter',
+  "Arcane Archer": 'Shooter',
+  "Montblanc Legend Red": 'Puzzle',
+  "Bad Ice Cream": 'Puzzle',
+  "Fire Boy and Water Girl 2": 'Puzzle',
+  "Elder Scrolls Arena": 'Action',
+  "Fire Boy and Water Girl 5": 'Puzzle',
+  "Bad Ice Cream 3": 'Puzzle',
+  "Missile Game": 'Shooter',
+  "Montblanc Legend Blue": 'Puzzle',
+  "Fire Boy and Water Girl 4": 'Puzzle',
+  "Puffy Cat": 'Puzzle',
+  "Gobdun": 'Puzzle',
+  "Google Packman": 'Puzzle',
+  "Google Halloween 2016": 'Puzzle',
+  "Space Thing": 'Shooter',
+  "Fire Boy and Water Girl 3": 'Puzzle',
+  "Zoolop": 'Puzzle',
+  "Ooze Oddyssey": 'Puzzle',
+  "Toaster Dash": 'Parkour'
+};
+
 function gameGenre(g) {
+  if (GAME_GENRE_OVERRIDE[g.name]) return GAME_GENRE_OVERRIDE[g.name];
   var c = GENRE_ALIAS[g.cat] || g.cat || '';
   if (!c || c === 'Other') { c = getGameCategory(g); c = GENRE_ALIAS[c] || c; }
   for (var i = 0; i < GAME_GENRES.length; i++) if (GAME_GENRES[i].id === c) return c;
@@ -884,7 +1298,7 @@ window.togglePopularGame = togglePopularGame;
 
 /* Random picks from whatever genre/search is currently showing; skips nite.games (blocks iframes) */
 function launchRandomGame() {
-  var pool = (gameShown.length ? gameShown.map(function (i) { return games[i]; }) : games).filter(function (g) { return g && g.url && g.url.toLowerCase().indexOf('nite.games') === -1; });
+  var pool = (gameShown.length ? gameShown.map(function (i) { return games[i]; }) : games).filter(function (g) { return g && g.url; });
   if (!pool.length) { toast('No games yet', 'warn'); return; }
   var pick = pool[Math.floor(Math.random() * pool.length)];
   toast('Launching ' + pick.name, 'success');
@@ -1001,7 +1415,7 @@ function recordGamePlay() {
   } catch(e) {}
 }
 
-/* Random: skip nite.games (blocks iframes -> black screen) and go straight in, no warning modal */
+/* Random: pick from the current genre/search pool, no warning modal */
 (function bindRandomButton() {
   var btn = $('vault-random-btn');
   if (btn) btn.addEventListener('click', launchRandomGame);
@@ -1408,6 +1822,8 @@ async function renderMemberList(){
   }).join('');
     container.querySelectorAll('.gc-member[data-profile]').forEach(function(member){
     member.onclick=function(){ openProfile(key(member.dataset.profile),false); };
+    var prk=key(member.dataset.profile), prs=presence[prk];
+    if(prs) member.setAttribute('data-online', prs.online?'1':'0');
     var memberKey=key(member.dataset.profile);
     var p=presence[memberKey];
     if(p && p.nameStyle){
@@ -1868,6 +2284,7 @@ function switchAuth(m){
 function showPasswordResetHelp(){
   toast('Password reset is not available yet. Contact a Starfall Chat admin for help.','warn');
 }
+window.submitAuth = submitAuth; window.switchAuth = switchAuth; window.showPasswordResetHelp = showPasswordResetHelp; window.acceptTos = acceptTos;
 (function wireAuth(){
   $('gct-login').addEventListener('click',function(){ switchAuth('login'); });
   $('gct-signup').addEventListener('click',function(){ switchAuth('signup'); });
@@ -2456,7 +2873,7 @@ function msgEl(msg, msgKey, path, opts) {
   if (!self && chatMentionsMe(text)) d.classList.add('mentioned');
 
   var pfp = msg.pfp || '';
-  var avHtml = '<span class="sf-msg-avatar">' + (pfp.indexOf('data:') === 0 ? '<img src="' + escAttr(pfp) + '" alt="">' : esc(pfp || initial(sender))) + '</span>';
+  var avHtml = '<span class="sf-msg-avatar">' + ((pfp.indexOf('data:') === 0 || /^https?:\/\//i.test(pfp)) ? '<img src="' + escAttr(pfp) + '" alt="" onerror="this.remove()">' : esc(pfp || initial(sender))) + '</span>';
   var content;
   var mediaUrl = msg.imgUrl || msg.gifUrl;
   if (mediaUrl) content = '<div class="sf-img-wrap"><div class="sf-img-shimmer"></div><img src="' + escAttr(mediaUrl) + '" loading="lazy" decoding="async" onload="this.parentNode.classList.add(\'loaded\')" onerror="this.parentNode.classList.add(\'errored\')" onclick="event.stopPropagation();viewImg(\'' + escAttr(mediaUrl) + '\')"></div>';
@@ -3287,6 +3704,7 @@ function fmtAi(t){
 window.__sfStartChat = initFirebase;
 window.openProfile = openProfile;
 window.openDm = openDm;
+(function(){ var _profTick=setInterval(function(){ var el=document.querySelector('.sf-profile-online[data-online-user]'); if(!el) return; var k=key(el.getAttribute('data-online-user')); var on=!!(presence[k]&&presence[k].online); el.setAttribute('data-online',on?'1':'0'); el.textContent=on?'online':'offline'; },1000); })();
 window.setReply = setReply;
 window.clearReply = clearReply;
 window.openTimeoutModal = openTimeoutModal;
@@ -3382,7 +3800,7 @@ function applyShopCosmetics(cosmetics) {
       var theme=items.theme;
       if(theme){ root.querySelectorAll('.gc-bubble').forEach(function(bubble){ bubble.classList.add('shop-theme'); bubble.style.setProperty('--shop-color',theme.color); }); }
       var nameplate=items.nameplate;
-      if(nameplate&&root.classList.contains('gc-member')){
+      if(nameplate&&(root.classList.contains('gc-member')||root.classList.contains('gc-msg')||root.id==='profile-modal-inner')){
         var className='shop-nameplate--'+String(nameplate.style||'starlit').replace(/[^a-z0-9-]/gi,'');
         root.classList.add('shop-nameplate',className); root.dataset.shopNameplateClass=className; root.style.setProperty('--shop-color',nameplate.color);
         if(nameplate.asset&&/^https:\/\//.test(nameplate.asset)){ root.classList.add('shop-nameplate--image'); root.style.setProperty('--shop-nameplate-image','url("'+nameplate.asset+'")'); }
@@ -3493,8 +3911,86 @@ function renderSettingsProfileCard(){
 };
 window.renderSettingsProfileCard = renderSettingsProfileCard;
 
+
+/* ── base profile modal (rebuilt: the old base was missing, making openProfile recurse into itself) ── */
+function __sfBaseOpenProfile(userKey, editable){
+  return (async function(){
+    if(!db){ toast('Chat is still connecting.','warn'); return; }
+    delete userCache[userKey];   /* always read fresh: pfp/banner/nameplate changes show right away */
+    var modal=ensureProfileModal();
+    var inner=$('profile-modal-inner');
+    var data=await getUserData(userKey);
+    var username=(data&&data.username)||userKey;
+    var pfp=(data&&data.pfp)||'';
+    var bio=(data&&data.bio)||'';
+    var status=(data&&data.status)||'';
+    var thought=(data&&data.thought)||'';
+    var joined=(data&&data.createdAt)?fmtDate(data.createdAt):'';
+    var badges=renderBadges(data&&data.badges);
+    var isMe=gcUser&&key(gcUser)===userKey;
+    var role=isOwnerName(username)?'OWNER':(CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){return a.toLowerCase()===username.toLowerCase();})?'ADMIN':'MEMBER');
+    inner.dataset.cosmeticUser=userKey;
+    applyCustomProfileBanner(inner,data&&data.profileBanner);
+    applyProfileGradient(inner,data&&data.profileGradient);
+    var avHtml=(pfp&&(pfp.indexOf('data:')===0||/^https?:\/\//i.test(pfp)))?'<img src="'+escAttr(pfp)+'" alt="" onerror="this.remove()">':esc(pfp||initial(username));
+    var html='<div class="sf-profile-head">'
+      +'<span class="sf-profile-av">'+avHtml+'</span>'
+      +'<div class="sf-profile-info">'
+      +'<div class="sf-profile-username">'+esc(username)+'</div>'
+      +'<div class="sf-profile-meta"><span class="sf-profile-role role-'+role.toLowerCase()+'">'+role+'</span>'+(joined?'<span>joined '+esc(joined)+'</span>':'')+'<span class="sf-profile-online" data-online-user="'+escAttr(username)+'"></span></div>'
+      +'</div></div>'
+      +badges
+      +'<div class="sf-profile-fields">';
+    if(thought) html+='<div class="sf-profile-field"><label>thought</label><p>'+esc(thought)+'</p></div>';
+    if(status) html+='<div class="sf-profile-field"><label>status</label><p>'+esc(status)+'</p></div>';
+    if(bio) html+='<div class="sf-profile-field"><label>bio</label><p>'+esc(bio)+'</p></div>';
+    if(isMe&&editable){
+      html+='<div class="sf-profile-edit">'
+        +'<input id="pf-thought" class="inp" maxlength="60" placeholder="thought (60 max)" value="'+escAttr(thought)+'">'
+        +'<input id="pf-status" class="inp" maxlength="60" placeholder="status (60 max)" value="'+escAttr(status)+'">'
+        +'<textarea id="pf-bio" class="inp" rows="3" maxlength="240" placeholder="bio (240 max)">'+esc(bio)+'</textarea>'
+        +'<div style="display:flex;gap:8px;align-items:center"><button class="btn primary small" id="pf-save" type="button">Save</button><span class="sf-profile-msg" id="pf-msg"></span></div>'
+        +'</div>';
+    }
+    html+='</div>';
+    if(gcUser&&!isMe){
+      html+='<div class="sf-profile-actions">'
+        +'<button class="btn small ghost" data-pf-act="dm" type="button">Message</button>'
+        +'<button class="btn small ghost" data-pf-act="friend" type="button">'+(myFriends[userKey]?'Unfriend':'Add friend')+'</button>'
+        +'</div>';
+    }
+    inner.innerHTML=html;
+    modal.style.display='flex';
+    var saveBtn=$('pf-save');
+    if(saveBtn) saveBtn.onclick=async function(){
+      var t=$('pf-thought').value.trim(), s=$('pf-status').value.trim(), b=$('pf-bio').value.trim();
+      saveBtn.disabled=true; saveBtn.textContent='...';
+      try{
+        await db.ref('users/'+userKey).update({thought:t,status:s,bio:b});
+        delete userCache[userKey];
+        $('pf-msg').textContent='saved';
+        setTimeout(function(){ var m=$('pf-msg'); if(m) m.textContent=''; },1800);
+        if(userKey===key(gcUser)) renderSettingsProfileCard();
+      }catch(e){ $('pf-msg').textContent='failed: '+e.message; }
+      saveBtn.disabled=false; saveBtn.textContent='Save';
+    };
+    inner.querySelectorAll('[data-pf-act]').forEach(function(btn){
+      btn.onclick=function(){
+        var act=btn.getAttribute('data-pf-act');
+        if(act==='dm'){ closeModal('profile-modal'); openDm(username); }
+        else if(act==='friend'){
+          if(myFriends[userKey]) removeFriend(userKey);
+          else sendFriendRequest(userKey,username);
+        }
+      };
+    });
+    queueCosmeticHydration([username]);
+    return modal;
+  })();
+}
+
 // Refresh settings card after any profile save
-var _origOpenProfile = openProfile;
+var _origOpenProfile = __sfBaseOpenProfile;
 async function openProfile(userKey, editable){
   await _origOpenProfile(userKey, editable);
   // When saving bio / status / thought inside the modal, refresh the card
@@ -3837,6 +4333,7 @@ function goTab(id, el) {
   if (id !== 'proxy') proxyExitFs();
   var main = $('main-area');
   if (main) main.classList.toggle('route-visible', id !== 'proxy');
+  if (main) main.classList.toggle('chat-active', id === 'chat');
   setAppRoute(id === 'chat' && !gcUser ? 'login' : (STARFALL_APP_ROUTES[id] || id));
   if (SF_FX) SF_FX.setActive(id === 'proxy');
   if (id === 'ai') aiEnsureRendered();
@@ -4002,7 +4499,7 @@ function aiUpdateSend() {
   var inp = $('ai-input'), btn = $('ai-send'); if (!inp || !btn) return;
   btn.classList.toggle('ready', !!inp.value.trim());
 }
-function useAiSuggestion(prompt) {
+window.useAiSuggestion = useAiSuggestion = function(prompt) {
   var input = $('ai-input'); if (!input) return;
   input.value = prompt; askAi();
 }
