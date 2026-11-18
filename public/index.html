@@ -439,7 +439,7 @@ body.pfs-active #pfs-exit{display:flex}
 .sf-name-tag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 5px;border:1px solid color-mix(in srgb,var(--shop-color) 60%,transparent);border-radius:5px;color:var(--shop-color);font-size:.55rem;font-weight:800;letter-spacing:.03em;vertical-align:middle}
 
 /* profile card layers: banner (0) < profile effect (1) < avatar + decoration (3) */
-#profile-modal-inner{isolation:isolate}
+#profile-modal-inner{isolation:isolate;position:relative}
 #profile-modal-inner .sf-profile-av{z-index:3}
 .sf-custom-banner{position:relative;z-index:0;overflow:hidden;aspect-ratio:5/2;margin:-22px -22px 0;border-radius:11px 11px 0 0;background:linear-gradient(135deg,#07070a,#07070a)}
 .sf-custom-banner:after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(14,14,16,.55));pointer-events:none}
@@ -456,14 +456,14 @@ body.pfs-active #pfs-exit{display:flex}
 .custom-profile-banner-actions{display:flex;gap:8px}
 .custom-profile-banner-actions .btn{flex:1}
 
-/* shop nameplates (equipped cosmetics) */
+/* shop nameplates (equipped cosmetics) — member list only */
 .shop-nameplate{position:relative}
-.shop-nameplate .gc-member-name,.shop-nameplate .name,.shop-nameplate .sf-profile-username{padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--shop-color) 22%,transparent);border:1px solid color-mix(in srgb,var(--shop-color) 55%,transparent);color:var(--shop-color);font-weight:700}
-.shop-nameplate--image .gc-member-name,.shop-nameplate--image .name,.shop-nameplate--image .sf-profile-username{background-image:linear-gradient(90deg,rgba(8,7,12,.12),rgba(8,7,12,.5)),var(--shop-nameplate-image);background-size:cover;background-position:center;color:#fff;-webkit-background-clip:initial;background-clip:initial;border-color:rgba(255,255,255,.14)}
-.shop-nameplate--starlit .gc-member-name,.shop-nameplate--starlit .name,.shop-nameplate--starlit .sf-profile-username{text-shadow:0 0 6px color-mix(in srgb,var(--shop-color) 70%,transparent)}
-.shop-nameplate--neon .gc-member-name,.shop-nameplate--neon .name,.shop-nameplate--neon .sf-profile-username{text-shadow:0 0 4px var(--shop-color),0 0 10px var(--shop-color)}
-.shop-nameplate--gold .gc-member-name,.shop-nameplate--gold .name,.shop-nameplate--gold .sf-profile-username{background:linear-gradient(90deg,rgba(251,191,36,.22),rgba(251,191,36,.08));border-color:rgba(251,191,36,.55);color:#fcd34d}
-.shop-nameplate--ice .gc-member-name,.shop-nameplate--ice .name,.shop-nameplate--ice .sf-profile-username{background:linear-gradient(90deg,rgba(34,211,238,.2),rgba(34,211,238,.06));border-color:rgba(34,211,238,.5);color:#7dd3fc}
+.shop-nameplate .gc-member-name{padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--shop-color) 22%,transparent);border:1px solid color-mix(in srgb,var(--shop-color) 55%,transparent);color:var(--shop-color);font-weight:700}
+.shop-nameplate--image .gc-member-name{background-image:linear-gradient(90deg,rgba(8,7,12,.12),rgba(8,7,12,.5)),var(--shop-nameplate-image);background-size:cover;background-position:center;color:#fff;-webkit-background-clip:initial;background-clip:initial;border-color:rgba(255,255,255,.14)}
+.shop-nameplate--starlit .gc-member-name{text-shadow:0 0 6px color-mix(in srgb,var(--shop-color) 70%,transparent)}
+.shop-nameplate--neon .gc-member-name{text-shadow:0 0 4px var(--shop-color),0 0 10px var(--shop-color)}
+.shop-nameplate--gold .gc-member-name{background:linear-gradient(90deg,rgba(251,191,36,.22),rgba(251,191,36,.08));border-color:rgba(251,191,36,.55);color:#fcd34d}
+.shop-nameplate--ice .gc-member-name{background:linear-gradient(90deg,rgba(34,211,238,.2),rgba(34,211,238,.06));border-color:rgba(34,211,238,.5);color:#7dd3fc}
 .shop-preview-nameplate--image{background-color:#0e0e10;background-image:linear-gradient(90deg,rgba(8,7,12,.12),rgba(8,7,12,.5)),var(--np);background-size:cover;background-position:center;border-color:rgba(255,255,255,.14)}
 .shop-has-deco{overflow:visible!important}
 .shop-has-deco>img:not(.shop-avatar-decoration){border-radius:50%}
@@ -537,6 +537,8 @@ body.pfs-active #pfs-exit{display:flex}
 /* ---- Live gradient layer on the settings profile card ---- */
 .settings-profile-card{position:relative;isolation:isolate}
 .settings-profile-card>.sf-profile-gradient{position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit}
+.settings-profile-card.has-saved-gradient>.settings-profile-banner{background-image:none!important;background:var(--settings-gradient)!important}
+.settings-profile-card.has-saved-gradient>.sf-profile-gradient{display:none}
 .settings-profile-card>.settings-profile-banner,.settings-profile-card>.settings-profile-body{position:relative;z-index:1}
 /* --- Decoration Preview --- */
 .shop-card-preview--decoration{
@@ -805,6 +807,10 @@ body.site-open .dock-handle.show{opacity:1;pointer-events:auto}
 .app-routebar{height:50px;flex:0 0 50px;display:none;align-items:center;gap:10px;padding:0 16px;background:rgba(4,4,6,.7);border-bottom:1px solid var(--border)}
 .main.route-visible .app-routebar{display:flex}
 .main.route-visible.chat-active .app-routebar{display:none}
+.main.route-visible.chat-active .sidebar{bottom:8px;z-index:420}
+.main.route-visible.chat-active #gc-shell{padding-bottom:76px}
+.main.route-visible.chat-active #gc-shell .gc-room-main{min-height:0}
+@media(max-width:720px){.main.route-visible.chat-active #gc-shell{padding-bottom:56px}}
 .app-route-btn{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--text-3);cursor:pointer;transition:background .15s,color .15s}
 .app-route-btn:hover{background:rgba(255,255,255,.08);color:#fff}
 .app-route-btn svg{width:16px;height:16px;stroke-width:1.9}
