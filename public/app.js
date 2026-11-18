@@ -2342,7 +2342,7 @@ async function gcLoginUser(username,pfp,plainPw){
   if(!pfp){ try{ var s=await db.ref('users/'+key(username)+'/pfp').get(); if(s.exists()) gcPfp=s.val(); }catch(e){} }
   try{ localStorage.setItem('star_session',username); }catch(e){}
   $('gc-auth').style.display='none';
-  $('gc-shell').style.display='flex';
+  $('gc-shell').style.display='grid';
   $('gc-my-name').textContent=username;
   renderMyAvatar();
   $('gc-my-role').textContent=isOwner(username)?'Owner':isAdmin()?'Admin':'Member';
@@ -2354,7 +2354,7 @@ async function gcLoginUser(username,pfp,plainPw){
     var pRef=db.ref('presence/'+key(username));
     pRef.set({online:true,lastSeen:Date.now(),username:username,pfp:gcPfp||''});
     pRef.onDisconnect().set({online:false,lastSeen:Date.now(),username:username,pfp:gcPfp||''});
-    var presRef=db.ref('presence'); var presH=function(snap){ presence=snap.val()||{}; renderFriendList(); renderMemberList(); };
+    var presRef=db.ref('presence'); var presH=function(snap){ presence=snap.val()||{}; renderFriendList(); renderMemberList(); try{ restyleChatNames(); }catch(e){} };
     presRef.on('value',presH); addUnsub(function(){ presRef.off('value',presH); });
   }catch(e){}
   injectFriendsSidebar();
@@ -2913,6 +2913,7 @@ function msgEl(msg, msgKey, path, opts) {
   if (nameLink) nameLink.onclick = function (ev) { ev.stopPropagation(); openProfile(key(sender), false); };
   reactNode.addEventListener('click', function (ev) { ev.stopPropagation(); });
   try { scanIncoming(msg, path + '/' + msgKey); } catch (e) {}
+  try { var _nsP = presence[key(sender)]; if (_nsP && _nsP.nameStyle) { var _nsEl = d.querySelector('.gc-who .name'); if (_nsEl) { var _ns = parseNameStyle(_nsP.nameStyle); if (_ns) applyNameStyle(_nsEl, _ns); } } } catch (e) {}
   queueCosmeticHydration([sender]);
   return d;
 }
@@ -3800,7 +3801,7 @@ function applyShopCosmetics(cosmetics) {
       var theme=items.theme;
       if(theme){ root.querySelectorAll('.gc-bubble').forEach(function(bubble){ bubble.classList.add('shop-theme'); bubble.style.setProperty('--shop-color',theme.color); }); }
       var nameplate=items.nameplate;
-      if(nameplate&&(root.classList.contains('gc-member')||root.classList.contains('gc-msg')||root.id==='profile-modal-inner')){
+      if(nameplate&&root.classList.contains('gc-member')){
         var className='shop-nameplate--'+String(nameplate.style||'starlit').replace(/[^a-z0-9-]/gi,'');
         root.classList.add('shop-nameplate',className); root.dataset.shopNameplateClass=className; root.style.setProperty('--shop-color',nameplate.color);
         if(nameplate.asset&&/^https:\/\//.test(nameplate.asset)){ root.classList.add('shop-nameplate--image'); root.style.setProperty('--shop-nameplate-image','url("'+nameplate.asset+'")'); }
@@ -3813,6 +3814,16 @@ function applyShopCosmetics(cosmetics) {
 var NAME_COLORS=['#f472b6','#22d3ee','#fbbf24','#ef4444','#a78bfa','#34d399','#f9fafb'];
 var NAME_GRADIENTS=['linear-gradient(90deg,#34d399,#22d3ee,#818cf8)','linear-gradient(90deg,#fb7185,#fbbf24)','linear-gradient(90deg,#c4b5fd,#7c3aed,#1e1b4b)','linear-gradient(90deg,#22d3ee,#c084fc)'];
 var nameStyleDraft={type:'solid',color:'#f472b6',gradient:NAME_GRADIENTS[0],glow:false,font:''};
+function restyleChatNames(){
+  var els=document.querySelectorAll('.gc-msg[data-cosmetic-user] .gc-who .name');
+  for(var i=0;i<els.length;i++){
+    var el=els[i], msg=el.closest('.gc-msg'), uk=msg?msg.getAttribute('data-cosmetic-user'):null;
+    if(!uk) continue;
+    var p=presence[uk];
+    if(p && p.nameStyle){ var st=parseNameStyle(p.nameStyle); if(st) applyNameStyle(el, st); }
+    else { el.style.removeProperty('background-image'); el.style.removeProperty('-webkit-background-clip'); el.style.removeProperty('background-clip'); el.style.removeProperty('-webkit-text-fill-color'); el.style.removeProperty('text-shadow'); el.style.removeProperty('font-family'); el.style.removeProperty('color'); el.classList.remove('name-gradient'); }
+  }
+}
 function parseNameStyle(raw){ if(!raw || typeof raw!=='object') return null; var out={}; if(raw.type==='gradient' && typeof raw.gradient==='string' && /^linear-gradient\(/i.test(raw.gradient)){ out.type='gradient'; out.gradient=raw.gradient; } else if(typeof raw.color==='string' && /^#[0-9a-f]{3,8}$/i.test(raw.color)){ out.type='solid'; out.color=raw.color; } else return null; if(raw.glow===true) out.glow=true; if(raw.font==='serif'||raw.font==='mono') out.font=raw.font; return out; };
 function normalizeNameStyle(d){ if(!d) return null; var out={}; if(d.type==='gradient'){ out.type='gradient'; out.gradient=d.gradient||NAME_GRADIENTS[0]; } else { out.type='solid'; out.color=d.color||'#f472b6'; } if(d.glow) out.glow=true; if(d.font==='serif'||d.font==='mono') out.font=d.font; return out; };
 function applyNameStyle(el, style){ if(!el || !style) return; el.style.removeProperty('background-image'); el.style.removeProperty('background-clip'); el.style.removeProperty('-webkit-background-clip'); el.style.removeProperty('-webkit-text-fill-color'); el.style.removeProperty('text-shadow'); el.style.removeProperty('font-family'); el.classList.remove('name-gradient'); if(style.type==='gradient' && style.gradient){ el.classList.add('name-gradient'); el.style.backgroundImage=style.gradient; el.style.setProperty('-webkit-background-clip','text'); el.style.backgroundClip='text'; el.style.setProperty('-webkit-text-fill-color','transparent'); el.style.color='transparent'; } else if(style.color){ el.style.removeProperty('-webkit-text-fill-color'); el.style.color=style.color; } if(style.glow){ var g=style.type==='solid'?style.color:'#c4b5fd'; el.style.textShadow='0 0 8px '+g+', 0 0 16px '+g; } if(style.font==='serif') el.style.fontFamily='Georgia, "Times New Roman", serif'; else if(style.font==='mono') el.style.fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, monospace'; };
@@ -3931,7 +3942,6 @@ function __sfBaseOpenProfile(userKey, editable){
     var role=isOwnerName(username)?'OWNER':(CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){return a.toLowerCase()===username.toLowerCase();})?'ADMIN':'MEMBER');
     inner.dataset.cosmeticUser=userKey;
     applyCustomProfileBanner(inner,data&&data.profileBanner);
-    applyProfileGradient(inner,data&&data.profileGradient);
     var avHtml=(pfp&&(pfp.indexOf('data:')===0||/^https?:\/\//i.test(pfp)))?'<img src="'+escAttr(pfp)+'" alt="" onerror="this.remove()">':esc(pfp||initial(username));
     var html='<div class="sf-profile-head">'
       +'<span class="sf-profile-av">'+avHtml+'</span>'
@@ -3960,6 +3970,12 @@ function __sfBaseOpenProfile(userKey, editable){
         +'</div>';
     }
     inner.innerHTML=html;
+    /* name gradient: user's saved name style colors the profile username too */
+    var profName=inner.querySelector('.sf-profile-username');
+    if(profName && data && data.nameStyle){ var pst=parseNameStyle(data.nameStyle); if(pst) applyNameStyle(profName, pst); }
+    /* profile gradient decoration: paint it BEHIND content (modal bg is nearly
+       opaque, so a full-bleed layer reads better than a small chip) */
+    applyProfileGradient(inner, data && data.profileGradient);
     modal.style.display='flex';
     var saveBtn=$('pf-save');
     if(saveBtn) saveBtn.onclick=async function(){
@@ -4124,12 +4140,14 @@ function renderGradientEditor(){
       if(ch.classList && ch.classList.contains('sf-profile-gradient')) ch.remove();
     });
     var g=normalizeProfileGradient(profileGradientDraft);
+    card.classList.toggle('has-saved-gradient', !!g);
     if(g){
       var layer=document.createElement('div');
       layer.className='sf-profile-gradient';
       layer.style.backgroundImage=profileGradientCss(g);
       card.insertBefore(layer, card.firstChild);
-    }
+      card.style.setProperty('--settings-gradient', profileGradientCss(g));
+    } else { card.style.removeProperty('--settings-gradient'); }
   }
 };
 
