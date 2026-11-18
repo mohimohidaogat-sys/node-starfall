@@ -2615,6 +2615,7 @@ async function saveBannerEdit(){
     status.textContent='Saving...';
     await db.ref('users/'+key(gcUser)+'/profileBanner').set(value);
     if(userCache[key(gcUser)]) userCache[key(gcUser)].profileBanner=value;
+    try { settingsCachePut({ banner: value }); } catch (e) {}   /* FIX15c: saved banner lands in the settings cache too */
     renderCustomProfileBannerPreview(value);
     var profile=$('profile-modal-inner');
     if(profile&&profile.dataset.cosmeticUser===key(gcUser)) applyCustomProfileBanner(profile,value);
@@ -3895,6 +3896,13 @@ function renderSettingsProfileCard(){
   if(handle) handle.textContent='@'+(key(gcUser||'')||'you');
   // Force fresh read so banner / pfp changes show up immediately
   if(gcUser){
+    try {   /* FIX15a: paint banner from the localStorage settings cache FIRST (instant) */
+      var _c = (typeof settingsCacheRead==='function') ? settingsCacheRead() : null;
+      if (_c && _c.banner && banner) {
+        var _p = parseBannerValue(_c.banner);
+        if (_p) { var _img=document.createElement('img'); _img.src=_p.url; _img.alt=''; _img.className='settings-profile-banner-img'; applyBannerImagePos(_img,_p.pos); banner.innerHTML=''; banner.appendChild(_img); }
+      }
+    } catch (e) {}
     delete userCache[key(gcUser)];
     db.ref('users/'+key(gcUser)).get().then(function(snap){
       var data = snap.exists() ? snap.val() : null;
@@ -3914,6 +3922,7 @@ function renderSettingsProfileCard(){
         if(parsed){
           var img=document.createElement('img');
           img.src=parsed.url; img.alt=''; img.className='settings-profile-banner-img';
+          applyBannerImagePos(img, parsed.pos);   /* FIX15b: honor saved zoom/offset */
           banner.appendChild(img);
         }
       }
@@ -4298,7 +4307,7 @@ document.addEventListener('keydown', function (e) {
 
 /* ============ DOCK: minimizes while a site is open, hover to bring it back, re-minimizes after 7s ============ */
 var DOCK_IDLE_MS = 7000, _dockTimer = 0, _dockHover = false, _dockWasOpen = false;
-function sfSiteOpen() { var wrap = $('proxy-wrap'); return currentTab === 'proxy' && !!wrap && wrap.classList.contains('is-open'); }
+function sfSiteOpen() { return true; }   /* FIX14: dock auto-hides on every tab — hover/focus to bring it back */
 function dockNav() { return document.querySelector('.sidebar'); }
 function dockMinimize() {
   if (!sfSiteOpen() || _dockHover) return;
@@ -4319,8 +4328,8 @@ function dockExpand(arm) {
 }
 function dockSync() {
   var open = sfSiteOpen();
-  document.body.classList.toggle('site-open', open);
-  if (open && !_dockWasOpen) { _dockHover = false; dockMinimize(); }       /* a page just opened: tuck the dock away */
+  document.body.classList.add('site-open');   /* FIX14b: handle always available on every tab */
+  if (open && !_dockWasOpen) { _dockHover = false; dockMinimize(); }
   else if (!open) { _dockHover = false; dockExpand(false); }
   _dockWasOpen = open;
 }
@@ -4352,6 +4361,7 @@ function goTab(id, el) {
   var main = $('main-area');
   if (main) main.classList.toggle('route-visible', id !== 'proxy');
   if (main) main.classList.toggle('chat-active', id === 'chat');
+  try { dockSync(); } catch (e) {}   /* FIX14e: keep dock state fresh on every tab switch */
   setAppRoute(id === 'chat' && !gcUser ? 'login' : (STARFALL_APP_ROUTES[id] || id));
   if (SF_FX) SF_FX.setActive(id === 'proxy');
   if (id === 'ai') aiEnsureRendered();
