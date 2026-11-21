@@ -1977,13 +1977,17 @@ function openEmojiPickerForMsg(msgKey, path, anchorEl){
 
 /* ============ BADGES ============ */
 var BADGE_DEFS = {
-  newcomer:{label:'newcomer',icon:'🌱',desc:'Joined Starfall'},
-  chatterbox:{label:'chatterbox',icon:'💬',desc:'Sent 100 messages'},
-  social:{label:'social',icon:'🤝',desc:'Made a friend'},
-  ttt_win:{label:'tictactoe',icon:'🏆',desc:'Won tic-tac-toe'},
-  reactor:{label:'reactor',icon:'⚡',desc:'Used 25 reactions'},
-  gamer:{label:'gamer',icon:'🎮',desc:'Played 10 games'}
+  /* FIX18: emoji icons replaced with feather (lucide) icons — rendered as <i data-lucide> svgs */
+  newcomer:{label:'newcomer',icon:'sprout',desc:'Joined Starfall'},
+  chatterbox:{label:'chatterbox',icon:'message-circle',desc:'Sent 100 messages'},
+  social:{label:'social',icon:'users',desc:'Made a friend'},
+  ttt_win:{label:'tictactoe',icon:'trophy',desc:'Won tic-tac-toe'},
+  reactor:{label:'reactor',icon:'zap',desc:'Used 25 reactions'},
+  gamer:{label:'gamer',icon:'gamepad-2',desc:'Played 10 games'}
 };
+function renderBadges(badges){ if(!badges) return ''; var ids=Object.keys(badges); if(!ids.length) return ''; return '<div class="sf-badges-row">'+ids.map(function(id){ var def=BADGE_DEFS[id]; if(!def) return ''; return '<span class="sf-badge-chip" title="'+escAttr(def.desc)+'"><i data-lucide="'+def.icon+'"></i>'+esc(def.label)+'</span>'; }).join('')+'</div>'; }
+/* default avatar: the smiley from the reference card, for users with no pfp at all */
+var SF_SMILEY_SVG='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#5865f2"/><circle cx="35" cy="40" r="7.5" fill="#fff"/><circle cx="65" cy="40" r="7.5" fill="#fff"/><path d="M32 60 Q50 76 68 60" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></svg>');
 async function awardBadge(userKey, badgeId){
   if(!db || !userKey || !badgeId || !BADGE_DEFS[badgeId]) return;
   try{ var ref=db.ref('users/'+userKey+'/badges/'+badgeId); var snap=await ref.get(); if(snap.exists()) return; await ref.set(Date.now()); if(gcUser && key(gcUser)===userKey) toast('🏅 Badge unlocked: '+BADGE_DEFS[badgeId].label,'success'); if(userCache[userKey]){ if(!userCache[userKey].badges) userCache[userKey].badges={}; userCache[userKey].badges[badgeId]=Date.now(); } }catch(e){ console.warn('[Starfall] award badge failed:',e.message); }
@@ -1992,7 +1996,6 @@ async function incrementStat(userKey, statName, amount){
   if(!db || !userKey) return 0;
   try{ var ref=db.ref('users/'+userKey+'/stats/'+statName); var result=await ref.transaction(function(cur){ return (cur||0)+(amount||1); }); return (result && result.snapshot ? result.snapshot.val() : 0) || 0; }catch(e){ return 0; }
 }
-function renderBadges(badges){ if(!badges) return ''; var ids=Object.keys(badges); if(!ids.length) return ''; return '<div class="sf-badges-row">'+ids.map(function(id){ var def=BADGE_DEFS[id]; if(!def) return ''; return '<span class="sf-badge-chip" title="'+escAttr(def.desc)+'">'+def.icon+' '+esc(def.label)+'</span>'; }).join('')+'</div>'; }
 async function getUserData(userKey){ if(!db || !userKey) return null; if(userCache[userKey]) return userCache[userKey]; try{ var snap=await db.ref('users/'+userKey).get(); if(!snap.exists()) return null; var d=snap.val(); userCache[userKey]=d; return d; }catch(e){ return null; } }
 
 /* ============ PROFILE ============ */
@@ -3933,6 +3936,13 @@ window.renderSettingsProfileCard = renderSettingsProfileCard;
 
 
 /* ── base profile modal (rebuilt: the old base was missing, making openProfile recurse into itself) ── */
+/* FIX17: Discord-style popout card — banner, overlapping avatar, ABOUT ME / MEMBER SINCE */
+var SF_PROFILE_ACCENTS=['#5865f2','#23a55a','#eb459e','#f23f43','#f0b232','#3ba55c','#9b59b6','#1abc9c','#e67e22','#3498db'];
+function sfProfileAccent(username){
+  var h=5381;
+  for(var i=0;i<String(username).length;i++) h=((h<<5)+h+String(username).charCodeAt(i))|0;
+  return SF_PROFILE_ACCENTS[Math.abs(h)%SF_PROFILE_ACCENTS.length];
+}
 function __sfBaseOpenProfile(userKey, editable){
   return (async function(){
     if(!db){ toast('Chat is still connecting.','warn'); return; }
@@ -3942,43 +3952,94 @@ function __sfBaseOpenProfile(userKey, editable){
     var data=await getUserData(userKey);
     var username=(data&&data.username)||userKey;
     var pfp=(data&&data.pfp)||'';
-    var bio=(data&&data.bio)||'';
-    var status=(data&&data.status)||'';
+    var bio=(data&&data.bio)||'';          /* FIX18: still saved, but folded into About Me — no separate bio/status rows */
     var thought=(data&&data.thought)||'';
     var joined=(data&&data.createdAt)?fmtDate(data.createdAt):'';
     var badges=renderBadges(data&&data.badges);
     var isMe=gcUser&&key(gcUser)===userKey;
     var role=isOwnerName(username)?'OWNER':(CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){return a.toLowerCase()===username.toLowerCase();})?'ADMIN':'MEMBER');
-    inner.dataset.cosmeticUser=userKey;
-    applyCustomProfileBanner(inner,data&&data.profileBanner);
-    var avHtml=(pfp&&(pfp.indexOf('data:')===0||/^https?:\/\//i.test(pfp)))?'<img src="'+escAttr(pfp)+'" alt="" onerror="this.remove()">':esc(pfp||initial(username));
+    /* FIX18b: no pfp at all → the smiley face (like the reference card) */
+    var avHtml=(pfp&&(pfp.indexOf('data:')===0||/^https?:\/\//i.test(pfp)))?'<img src="'+escAttr(pfp)+'" alt="" onerror="this.remove()">':(pfp?'<span>'+esc(pfp)+'</span>':'<img class="sf-smiley" src="'+SF_SMILEY_SVG+'" alt="">');
+    /* FIX18c: accent drives the card — bannerless users get their hash color and the
+       card buttons/message box pick it up too (was: buttons stayed default violet) */
+    var accent=isOwnerName(username)?'#5865f2':sfProfileAccent(username);
+    inner.style.setProperty('--pf-accent',accent);
+    /* FIX18e: thought renders as a hovering bubble above the profile, not an About Me row */
+    var thoughtHtml=thought
+      ? '<div class="sf-thought"><span class="sf-thought-label">thought</span>'+esc(thought)+'</div>'
+      : '';
     var html='<div class="sf-profile-head">'
       +'<span class="sf-profile-av">'+avHtml+'</span>'
       +'<div class="sf-profile-info">'
       +'<div class="sf-profile-username">'+esc(username)+'</div>'
-      +'<div class="sf-profile-meta"><span class="sf-profile-role role-'+role.toLowerCase()+'">'+role+'</span>'+(joined?'<span>joined '+esc(joined)+'</span>':'')+'<span class="sf-profile-online" data-online-user="'+escAttr(username)+'"></span></div>'
+      +'<div class="sf-profile-meta"><span class="sf-profile-role role-'+role.toLowerCase()+'">'+role+'</span><span class="sf-profile-online" data-online-user="'+escAttr(username)+'"></span></div>'
       +'</div></div>'
       +badges
+      +thoughtHtml
       +'<div class="sf-profile-fields">';
-    if(thought) html+='<div class="sf-profile-field"><label>thought</label><p>'+esc(thought)+'</p></div>';
-    if(status) html+='<div class="sf-profile-field"><label>status</label><p>'+esc(status)+'</p></div>';
-    if(bio) html+='<div class="sf-profile-field"><label>bio</label><p>'+esc(bio)+'</p></div>';
+    if(bio){
+      html+='<div class="sf-profile-section"><div class="sf-profile-section-title">About Me</div><p class="sf-profile-empty-note" style="font-style:normal;color:#dbdee1">'+esc(bio)+'</p></div>';
+    } else {
+      html+='<div class="sf-profile-section sf-profile-section-empty"><div class="sf-profile-section-title">About Me</div><p class="sf-profile-empty-note">This user hasn\'t written an about me yet.</p></div>';
+    }
+    if(joined){
+      html+='<div class="sf-profile-section sf-profile-joined"><div class="sf-profile-section-title">Member Since</div>'
+        +'<div class="sf-profile-joined-row"><span class="sf-profile-joined-icon" aria-hidden="true">★</span><span class="sf-profile-joined-date">'+esc(joined)+'</span></div>'
+        +'</div>';
+    }
     if(isMe&&editable){
       html+='<div class="sf-profile-edit">'
+        +'<div class="sf-profile-section-title">Edit my profile</div>'
         +'<input id="pf-thought" class="inp" maxlength="60" placeholder="thought (60 max)" value="'+escAttr(thought)+'">'
-        +'<input id="pf-status" class="inp" maxlength="60" placeholder="status (60 max)" value="'+escAttr(status)+'">'
-        +'<textarea id="pf-bio" class="inp" rows="3" maxlength="240" placeholder="bio (240 max)">'+esc(bio)+'</textarea>'
-        +'<div style="display:flex;gap:8px;align-items:center"><button class="btn primary small" id="pf-save" type="button">Save</button><span class="sf-profile-msg" id="pf-msg"></span></div>'
+        +'<textarea id="pf-bio" class="inp" rows="3" maxlength="240" placeholder="about me (240 max)">'+esc(bio)+'</textarea>'
+        +'<div style="display:flex;gap:8px;align-items:center"><button class="btn accent small" id="pf-save" type="button">Save</button><span class="sf-profile-msg" id="pf-msg"></span></div>'
         +'</div>';
     }
     html+='</div>';
+    /* FIX18f: clean "Message @user" composer at the bottom (opens the DM on click) */
     if(gcUser&&!isMe){
-      html+='<div class="sf-profile-actions">'
-        +'<button class="btn small ghost" data-pf-act="dm" type="button">Message</button>'
-        +'<button class="btn small ghost" data-pf-act="friend" type="button">'+(myFriends[userKey]?'Unfriend':'Add friend')+'</button>'
-        +'</div>';
+      html+='<button class="sf-profile-msgbox" data-pf-act="dm" type="button"><i data-lucide="message-circle"></i><span>Message @'+esc(username)+'</span></button>';
     }
+    inner.dataset.cosmeticUser=userKey;
     inner.innerHTML=html;
+    /* FIX17a: banner + accent are applied AFTER innerHTML — the old code set
+       the banner first and innerHTML immediately wiped it (banner never showed).
+       Custom image wins; otherwise the flat accent banner (Discord default look):
+       owner gets the purple→blue gradient from the reference image. */
+    var bannerValue=data&&data.profileBanner;
+    var bannerRoot=inner;
+    if(bannerValue){ applyCustomProfileBanner(bannerRoot,bannerValue); }
+    else{
+      var old=inner.querySelector(':scope > .sf-custom-banner'); if(old) old.remove();
+      inner.classList.remove('has-custom-profile-banner','has-profile-banner-layer');
+      var def=document.createElement('div');
+      def.className='sf-custom-banner sf-banner-default';
+      def.style.background=isOwnerName(username)
+        ? 'linear-gradient(135deg,#6b6bd6,#5965f2)'
+        : accent;
+      inner.insertBefore(def,inner.firstChild);
+    }
+    /* FIX18g: action buttons live INSIDE the banner (top-right): add friend + a
+       more (...) dropdown with "add to group chat" and "view decorations" */
+    var banner=inner.querySelector(':scope > .sf-custom-banner');
+    if(banner&&gcUser&&!isMe){
+      var acts=document.createElement('div');
+      acts.className='sf-banner-actions';
+      acts.innerHTML='<button class="sf-banner-btn" data-pf-act="friend" type="button" title="Add friend" aria-label="Add friend"><i data-lucide="user-plus"></i></button>'
+        +'<button class="sf-banner-btn" id="pf-more" type="button" title="More" aria-label="More options"><i data-lucide="more-vertical"></i></button>';
+      banner.appendChild(acts);
+      var menu=document.createElement('div');
+      menu.className='sf-menu';
+      menu.id='pf-menu';
+      menu.innerHTML='<button class="sf-menu-item" data-pf-act="invite" type="button"><i data-lucide="users"></i>add to group chat</button>'
+        +'<button class="sf-menu-item" data-pf-act="deco" type="button"><i data-lucide="sparkles"></i>view decorations</button>';
+      banner.appendChild(menu);
+      var more=$('pf-more');
+      if(more) more.onclick=function(ev){
+        ev.stopPropagation();
+        menu.classList.toggle('open');
+      };
+    }
     /* name gradient: user's saved name style colors the profile username too */
     var profName=inner.querySelector('.sf-profile-username');
     if(profName && data && data.nameStyle){ var pst=parseNameStyle(data.nameStyle); if(pst) applyNameStyle(profName, pst); }
@@ -3986,12 +4047,13 @@ function __sfBaseOpenProfile(userKey, editable){
        opaque, so a full-bleed layer reads better than a small chip) */
     applyProfileGradient(inner, data && data.profileGradient);
     modal.style.display='flex';
+    if(window.lucide&&typeof window.lucide.createIcons==='function'){ try{ window.lucide.createIcons({attrs:{'stroke-width':2}}); }catch(e){} }
     var saveBtn=$('pf-save');
     if(saveBtn) saveBtn.onclick=async function(){
-      var t=$('pf-thought').value.trim(), s=$('pf-status').value.trim(), b=$('pf-bio').value.trim();
+      var t=$('pf-thought').value.trim(), b=$('pf-bio').value.trim();
       saveBtn.disabled=true; saveBtn.textContent='...';
       try{
-        await db.ref('users/'+userKey).update({thought:t,status:s,bio:b});
+        await db.ref('users/'+userKey).update({thought:t,bio:b});
         delete userCache[userKey];
         $('pf-msg').textContent='saved';
         setTimeout(function(){ var m=$('pf-msg'); if(m) m.textContent=''; },1800);
@@ -4000,18 +4062,143 @@ function __sfBaseOpenProfile(userKey, editable){
       saveBtn.disabled=false; saveBtn.textContent='Save';
     };
     inner.querySelectorAll('[data-pf-act]').forEach(function(btn){
-      btn.onclick=function(){
+      btn.onclick=function(ev){
+        ev.stopPropagation&&ev.stopPropagation();
         var act=btn.getAttribute('data-pf-act');
         if(act==='dm'){ closeModal('profile-modal'); openDm(username); }
         else if(act==='friend'){
-          if(myFriends[userKey]) removeFriend(userKey);
-          else sendFriendRequest(userKey,username);
+          /* FIX18h: green success box like the daily login reward toast */
+          if(myFriends[userKey]){ removeFriend(userKey); }
+          else{ sendFriendRequest(userKey,username); toast('friended '+username,'success'); }
         }
+        else if(act==='invite'){ openGroupInvite(userKey,username); }   /* FIX18i: closes the profile first — overlays never stack */
+        else if(act==='deco'){ viewUserDecorations(userKey,username); }
       };
+    });
+    /* click anywhere closes the banner dropdown */
+    document.addEventListener('click',function closePfMenu(){
+      var m=$('pf-menu'); if(m) m.classList.remove('open');
+      document.removeEventListener('click',closePfMenu);
     });
     queueCosmeticHydration([username]);
     return modal;
   })();
+}
+
+/* ===== FIX18: group invite flow ===== */
+/* opens "which group?" — the profile card closes FIRST so the overlays never stack */
+var grpiTarget=null;
+function openGroupInvite(userKey,username){
+  closeModal('profile-modal');
+  grpiTarget={userKey:userKey,username:username};
+  var head=$('grpi-head');
+  if(head) head.innerHTML='<span class="av">'+esc(initial(username))+'</span><div class="who"><div class="nm">'+esc(username)+'</div><div class="sub">invite them to one of your groups</div></div>';
+  var sel=$('grpi-select');
+  if(sel) sel.classList.remove('open');
+  var btn=$('grpi-select-btn');
+  if(btn){
+    btn.querySelector('.txt').textContent='select a server';
+    btn.querySelector('.txt').classList.add('ph');
+    btn.onclick=function(){ loadGrpiList(); sel.classList.toggle('open'); };
+  }
+  var add=$('grpi-add');
+  if(add){
+    add.classList.remove('ready'); add.disabled=true;
+    add.textContent='you haven\'t selected a server';
+    add.onclick=null;
+  }
+  grpiSelected=null;
+  openModal('modal-grpinvite');
+}
+var grpiSelected=null, grpiGroupsCache=null;
+function loadGrpiList(){
+  var list=$('grpi-list');
+  if(!list||!db||!gcUser) return;
+  db.ref('userGroups/'+key(gcUser)).once('value',function(snap){
+    var items=[]; snap.forEach(function(c){ items.push({id:c.key,name:c.val().name||'group',members:(c.val().members)||0}); });
+    grpiGroupsCache=items;
+    if(!items.length){ list.innerHTML='<div class="grpi-empty">you have no groups yet — create one in the groups tab first</div>'; return; }
+    list.innerHTML=items.map(function(g){
+      return '<button type="button" class="grpi-opt'+(grpiSelected===g.id?' sel':'')+'" data-gid="'+escAttr(g.id)+'"><span class="gv">'+esc(initial(g.name))+'</span><span class="txt">'+esc(g.name)+'</span></button>';
+    }).join('');
+    list.querySelectorAll('.grpi-opt').forEach(function(opt){
+      opt.onclick=function(){
+        grpiSelected=opt.dataset.gid;
+        var g=grpiGroupsCache.filter(function(x){ return x.id===grpiSelected; })[0];
+        list.querySelectorAll('.grpi-opt').forEach(function(o){ o.classList.toggle('sel',o.dataset.gid===grpiSelected); });
+        var selEl=$('grpi-select');
+        if(selEl) selEl.classList.remove('open');
+        var btn=$('grpi-select-btn');
+        if(btn&&g){
+          var txt=btn.querySelector('.txt');
+          txt.textContent=g.name; txt.classList.remove('ph');
+          var gv=btn.querySelector('.gv');
+          if(gv) gv.textContent=esc(initial(g.name));
+          if(!gv){ var s=document.createElement('span'); s.className='gv'; s.textContent=esc(initial(g.name)); btn.insertBefore(s,btn.firstChild); }
+        }
+        var add=$('grpi-add');
+        if(add){
+          add.classList.add('ready'); add.disabled=false;
+          add.innerHTML='<i data-lucide="user-plus"></i>add person?';
+          if(window.lucide&&window.lucide.createIcons){ try{ window.lucide.createIcons({attrs:{'stroke-width':2.5}}); }catch(e){} }
+          add.onclick=grpiConfirm;
+        }
+      };
+    });
+  }).catch(function(){ list.innerHTML='<div class="grpi-empty">couldn\'t load your groups</div>'; });
+}
+async function grpiConfirm(){
+  if(!grpiSelected||!grpiTarget||!db||!gcUser) return;
+  var add=$('grpi-add');
+  if(add){ add.disabled=true; add.textContent='adding...'; }
+  try{
+    var snap=await db.ref('groups/'+grpiSelected).get();
+    if(!snap.exists()) throw new Error('group not found');
+    var g=snap.val();
+    var memberList=g.memberList||[];
+    if(memberList.some(function(m){ return key(m)===grpiTarget.userKey; })){ toast(grpiTarget.username+' is already in that group','warn'); closeModal('modal-grpinvite'); return; }
+    memberList.push(grpiTarget.username);
+    var members=g.members||{};
+    members[grpiTarget.userKey]=true;
+    await db.ref('groups/'+grpiSelected).update({members:members,memberList:memberList});
+    await db.ref('userGroups/'+grpiTarget.userKey+'/'+grpiSelected).update({name:g.name,lastMsg:grpiTarget.username+' was added',lastTime:Date.now()});
+    toast(grpiTarget.username+' was added to '+g.name,'success');
+    closeModal('modal-grpinvite');
+  }catch(e){ toast('failed: '+e.message,'warn'); if(add){ add.disabled=false; add.textContent='add person?'; } }
+}
+/* ===== FIX18: view decorations overlay — everything the user has equipped ===== */
+function viewUserDecorations(userKey,username){
+  closeModal('profile-modal');   /* overlays never stack */
+  var av=$('deco-av'); if(av) av.textContent=initial(username);
+  var nm=$('deco-name'); if(nm) nm.textContent=username+'\'s decorations';
+  var grid=$('deco-grid');
+  var render=function(items){
+    if(!grid) return;
+    var CATS=[['frame','avatar frame','circle'],['decoration','avatar decoration','image'],['effect','profile effect','wand-2'],['nameplate','nameplate','badge'],['theme','chat theme','palette']];
+    var found=CATS.filter(function(c){ return items[c[0]]; });
+    if(!found.length){ grid.innerHTML='<div class="deco-empty">nothing equipped — they\'re saving their stars for something nice.</div>'; }
+    else{
+      grid.innerHTML=found.map(function(c){
+        var it=items[c[0]];
+        var color=it.color?(' style="color:'+escAttr(it.color)+'"'):'';
+        return '<div class="deco-row"><span class="deco-ic"'+(color||'')+'><i data-lucide="'+c[2]+'"></i><span class="dot"></span></span><div class="deco-body"><div class="nm">'+esc(it.name||c[1])+'</div><div class="cat">'+esc(c[1])+'</div></div></div>';
+      }).join('');
+    }
+    if(window.lucide&&window.lucide.createIcons){ try{ window.lucide.createIcons({attrs:{'stroke-width':2}}); }catch(e){} }
+    openModal('modal-deco');
+  };
+  var cached=shopCosmeticCache[userKey];
+  if(cached&&cached.data){ render(cached.data); }
+  else{
+    if(grid) grid.innerHTML='<div class="deco-empty">loading...</div>';
+    openModal('modal-deco');
+    shopCosmeticQueue.add(userKey);
+    queueCosmeticHydration([username]);
+    setTimeout(function(){
+      var c=shopCosmeticCache[userKey];
+      if(c) render(c.data); else render({});
+    },1400);
+  }
 }
 
 // Refresh settings card after any profile save
