@@ -416,21 +416,39 @@ body.pfs-active #pfs-exit{display:flex}
 .grad-actions{gap:8px;}
 #profile-modal-inner>*:not(.shop-profile-effect):not(.sf-custom-banner):not(.sf-profile-gradient){position:relative;z-index:2}
 
-/* profile modal (rebuilt) */
-.sf-profile-head{display:flex;align-items:center;gap:14px;padding:4px 0 12px}
-.sf-profile-av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#5865f2;color:#fff;font-weight:800;font-size:1.4rem;flex-shrink:0}
+/* profile modal (rebuilt, FIX17: Discord popout card) */
+/* ===== FIX18: profile card redesign v2 — banner actions, thought bubble, message composer ===== */
+.sf-profile-head{display:flex;align-items:flex-end;gap:14px;padding:0 0 10px}
+.sf-profile-av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#5865f2;color:#fff;font-weight:800;font-size:1.4rem;flex-shrink:0;border:5px solid #232428}   /* FIX18: guest-card sizing (was 80px) */
 .sf-profile-av img{width:100%;height:100%;object-fit:cover;display:block}
-.sf-profile-info{min-width:0;flex:1}
-.sf-profile-username{font-size:1.2rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sf-profile-meta{display:flex;align-items:center;gap:8px;margin-top:3px;font-size:.7rem;color:#949ba4;flex-wrap:wrap}
+.sf-profile-av .sf-smiley{width:40px;height:40px;display:block}   /* FIX18: smiley default avatar (matches the kingslay card look) */
+.sf-profile-info{min-width:0;flex:1;padding-bottom:2px}
+.sf-profile-username{font-size:1.05rem;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;line-height:1.2;letter-spacing:.01em}   /* FIX18: name no longer clipped into the banner (nowrap removed, smaller size, more head padding) */
+.sf-profile-meta{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:.74rem;color:#b5bac1;flex-wrap:wrap}
 .sf-profile-role{padding:1px 7px;border-radius:5px;font-size:.56rem;font-weight:800;letter-spacing:.05em}
 .sf-profile-role.role-owner{background:rgba(251,191,36,.16);color:#fcd34d}
 .sf-profile-role.role-admin{background:rgba(88,101,242,.24);color:#c9cdfb}
 .sf-profile-role.role-member{background:rgba(255,255,255,.08);color:#b5bac1}
-.sf-profile-fields{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.sf-profile-fields{display:flex;flex-direction:column;gap:0;margin-top:4px}
+.sf-profile-section{padding:10px 0 12px;border-top:1px solid rgba(0,0,0,.4)}
+.sf-profile-section-title{font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b5bac1;margin-bottom:7px}
+.sf-profile-section-empty .sf-profile-section-title{color:#80848e}
+.sf-profile-empty-note{margin:0;font-size:.8rem;color:#80848e;font-style:italic}
 .sf-profile-field label{display:block;font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#949ba4;margin-bottom:3px}
-.sf-profile-field p{margin:0;font-size:.86rem;color:#dbdee1;white-space:pre-wrap;overflow-wrap:anywhere}
+.sf-profile-field p{margin:0 0 8px;font-size:.86rem;color:#dbdee1;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.4}
+.sf-profile-field p:last-child{margin-bottom:0}
+.sf-profile-joined-row{display:flex;align-items:center;gap:8px}
+.sf-profile-joined-icon{width:18px;height:18px;display:grid;place-items:center;border-radius:50%;background:#5865f2;color:#fff;font-size:.62rem}
+.sf-profile-joined-date{font-size:.82rem;color:#dbdee1}
+
+/* FIX18: thought bubble — a floating speech bubble hovering over the profile */
+.sf-thought{position:relative;margin:10px 2px 2px;padding:10px 14px;background:#1f2024;border:1px solid rgba(255,255,255,.08);border-radius:12px;color:#dbdee1;font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}
+.sf-thought::before{content:"";position:absolute;left:18px;top:-5px;width:10px;height:10px;border-radius:50%;background:#1f2024;border:1px solid rgba(255,255,255,.08);border-bottom:0;border-right:0;transform:rotate(45deg)}
+.sf-thought::after{content:"";position:absolute;left:9px;top:-1px;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.12)}
+.sf-thought-label{position:absolute;right:12px;top:-7px;background:#5865f2;color:#fff;font-size:.56rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:6px}
+.sf-thought-empty{font-style:italic;color:#80848e}
 .sf-profile-edit{display:flex;flex-direction:column;gap:8px;margin-top:6px;padding-top:12px;border-top:1px solid rgba(0,0,0,.35)}
+.sf-profile-edit .sf-profile-section-title{margin-bottom:2px}
 .sf-profile-msg{font-size:.7rem;color:var(--green)}
 .sf-profile-actions{display:flex;gap:8px;margin-top:14px}
 .sf-profile-online{display:inline-flex;align-items:center;gap:5px}
@@ -438,15 +456,41 @@ body.pfs-active #pfs-exit{display:flex}
 .sf-profile-online[data-online="1"]::before{background:#23a55a}
 .sf-name-tag{display:inline-flex;align-items:center;margin-left:6px;padding:1px 5px;border:1px solid color-mix(in srgb,var(--shop-color) 60%,transparent);border-radius:5px;color:var(--shop-color);font-size:.55rem;font-weight:800;letter-spacing:.03em;vertical-align:middle}
 
+/* ===== FIX18: message composer on the card + accent-adaptive card buttons ===== */
+.sf-profile-msgbox{display:flex;align-items:center;gap:8px;margin-top:14px;padding:9px 13px;background:#1b1c20;border:1px solid rgba(255,255,255,.08);border-radius:10px;color:#6d6f78;font-size:.86rem;font-weight:500;cursor:pointer;transition:border-color .15s,color .15s}
+.sf-profile-msgbox svg{width:16px;height:16px;stroke-width:2;color:color-mix(in srgb,var(--pf-accent) 75%,#fff);flex-shrink:0}
+.sf-profile-msgbox:hover{border-color:color-mix(in srgb,var(--pf-accent) 55%,transparent);color:#b9bbbf}
+#profile-modal-inner{--pf-accent:#8b5cf6}
+.sf-profile-fields .btn.accent{background:color-mix(in srgb,var(--pf-accent) 82%,#fff);border:1px solid color-mix(in srgb,var(--pf-accent) 92%,#fff);color:#fff;font-weight:800;border-radius:8px}
+.sf-profile-fields .btn.accent:hover{background:color-mix(in srgb,var(--pf-accent) 72%,#fff)}
+.sf-profile-fields .btn.accent[disabled]{opacity:.5;cursor:not-allowed}
+.btn.dark{background:#26262c;border:1px solid rgba(255,255,255,.1);color:#b4b4bd}
+.btn.dark:hover{background:#2e2e35;border-color:rgba(255,255,255,.18);color:#fff}
+
 /* profile card layers: banner (0) < profile effect (1) < avatar + decoration (3) */
 #profile-modal-inner{isolation:isolate;position:relative}
 #profile-modal-inner .sf-profile-av{z-index:3}
 .sf-custom-banner{position:relative;z-index:0;overflow:hidden;aspect-ratio:5/2;margin:-22px -22px 0;border-radius:11px 11px 0 0;background:linear-gradient(135deg,#6b6bd6,#5965f2)}   /* FIX16a: ref1 — purple→blue banner gradient */
-.sf-custom-banner::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent);pointer-events:none}   /* FIX16a: soft sheen like the ref */
+.sf-custom-banner::before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent);pointer-events:none}
+.sf-banner-default{background-size:cover}   /* FIX17e: flat accent default banner (Discord no-image look) */
 .sf-custom-banner:after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(14,14,16,.55));pointer-events:none}
 .sf-banner-img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;user-select:none;-webkit-user-drag:none;pointer-events:none}
-.sf-custom-banner+.sf-profile-av{margin-top:-33px;border-color:rgba(14,14,16,.95)}
-.sf-profile-head .sf-profile-av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:#23a55a;border:3px solid #0e0e10;display:block}   /* FIX16b: green online dot on avatar (ref1) */
+.sf-custom-banner+.sf-profile-head{margin-top:-36px;padding-top:6px}   /* FIX18: smaller overlap + top padding so the name never sits inside the banner */
+.sf-profile-head .sf-profile-av::after{content:"";position:absolute;right:0;bottom:0;width:15px;height:15px;border-radius:50%;background:#23a55a;border:4px solid #232428;display:block;z-index:4}   /* FIX18d: online dot no longer covered by the avatar ring (was right:1px bottom:1px, cut off by overflow) */
+
+/* FIX18: banner action buttons (top-right of the banner) */
+.sf-banner-actions{position:absolute;top:8px;right:8px;z-index:5;display:flex;gap:6px}
+.sf-banner-btn{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(8,8,11,.55);color:#e6e6ea;cursor:pointer;backdrop-filter:blur(4px);transition:background .14s,color .14s}
+.sf-banner-btn svg{width:15px;height:15px;stroke-width:2}
+.sf-banner-btn:hover{background:rgba(8,8,11,.85);color:#fff}
+
+/* FIX18: profile dropdown menu (more button on the banner) */
+.sf-menu{position:absolute;top:44px;right:8px;z-index:60;min-width:170px;background:#12101a;border:1px solid rgba(255,255,255,.12);border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.65);padding:5px;display:none}
+.sf-menu.open{display:block}
+.sf-menu-item{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#cfcfe0;font:600 .82rem var(--font-ui);cursor:pointer;text-align:left}
+.sf-menu-item svg{width:15px;height:15px;stroke-width:2;color:#9d9daf;flex-shrink:0}
+.sf-menu-item:hover{background:rgba(139,92,246,.24);color:#fff}
+.sf-menu-item:hover svg{color:#fff}
 .custom-profile-banner-preview{height:auto!important;aspect-ratio:5/2;position:relative;overflow:hidden;width:100%;margin:9px 0 10px;border:1px solid var(--border);border-radius:9px;background:linear-gradient(135deg,#07070a,#07070a)}
 .custom-profile-banner-preview .sf-custom-banner{position:absolute;inset:0;margin:0;border-radius:0;aspect-ratio:auto}
 .sf-banner-frame{position:relative;overflow:hidden;aspect-ratio:5/2;border-radius:10px;border:1px solid var(--border);background:#0a0810;cursor:grab;touch-action:none;user-select:none}
@@ -457,6 +501,52 @@ body.pfs-active #pfs-exit{display:flex}
 .sf-banner-status{min-height:18px;margin:6px 0 8px;text-align:center;font-size:.74rem;color:var(--green)}
 .custom-profile-banner-actions{display:flex;gap:8px}
 .custom-profile-banner-actions .btn{flex:1}
+
+/* ===== FIX18: add-to-group overlay (which group? select-a-server dropdown) ===== */
+#modal-grpinvite .modal{width:min(360px,100%)}
+.grpi-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.grpi-head .av{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#a78bfa);color:#fff;font-weight:800;font-size:1rem;flex-shrink:0}
+.grpi-head .who{min-width:0;flex:1}
+.grpi-head .who .nm{font-size:1rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grpi-head .who .sub{font-size:.72rem;color:var(--text-3)}
+.grpi-label{font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b5bac1;margin:0 0 8px}
+.grpi-select{position:relative}
+.grpi-select-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;background:#1b1c20;border:1px solid rgba(255,255,255,.1);border-radius:10px;color:#dbdee1;font:600 .88rem var(--font-ui);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.grpi-select-btn:hover{border-color:rgba(255,255,255,.2)}
+.grpi-select-btn .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grpi-select-btn .txt.ph{color:#6d6f78;font-weight:500}
+.grpi-select-btn .caret{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.07);color:#b4b4bd;flex-shrink:0;transition:transform .16s var(--ease)}
+.grpi-select-btn .caret svg{width:13px;height:13px;stroke-width:2.5}
+.grpi-select.open .grpi-select-btn .caret{transform:rotate(180deg)}
+.grpi-select-btn .gv{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#34d399,#16a34a);color:#fff;font-weight:800;font-size:.72rem;flex-shrink:0}
+.grpi-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;max-height:220px;overflow-y:auto;background:#12101a;border:1px solid rgba(255,255,255,.12);border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.65);padding:5px;display:none}
+.grpi-select.open .grpi-list{display:block}
+.grpi-opt{display:flex;align-items:center;gap:10px;width:100%;padding:8px 9px;border:0;border-radius:7px;background:transparent;color:#cfcfe0;font:600 .84rem var(--font-ui);cursor:pointer;text-align:left}
+.grpi-opt .gv{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#34d399,#16a34a);color:#fff;font-weight:800;font-size:.72rem;flex-shrink:0}
+.grpi-opt .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grpi-opt small{margin-left:auto;color:#6f6f86;font-size:.66rem;font-weight:600;flex-shrink:0}
+.grpi-opt:hover{background:rgba(139,92,246,.26);color:#fff}
+.grpi-opt.sel{background:rgba(139,92,246,.4);color:#fff}
+.grpi-empty{padding:14px;text-align:center;color:#6f6f86;font-size:.78rem}
+.grpi-foot{display:flex;gap:8px;margin-top:16px}
+.grpi-add{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 16px;border-radius:10px;background:var(--violet-soft);border:1px solid rgba(139,92,246,.35);color:#9d8ef2;font:800 .84rem var(--font-ui);cursor:not-allowed;transition:background .16s,border-color .16s,color .16s}
+.grpi-add svg{width:15px;height:15px;stroke-width:2.5}
+.grpi-add.ready{background:linear-gradient(135deg,#a855f7,#8b5cf6);border-color:#a855f7;color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(139,92,246,.35)}
+.grpi-add.ready:hover{background:linear-gradient(135deg,#b36bf9,#9a5ef8);border-color:#b36bf9;transform:translateY(-1px)}
+.grpi-cancel{display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:10px;background:#26262c;border:1px solid rgba(255,255,255,.1);color:#b4b4bd;font:700 .8rem var(--font-ui);cursor:pointer;transition:background .14s,color .14s}
+.grpi-cancel:hover{background:#2e2e35;color:#fff}
+
+/* ===== FIX18: view decorations overlay (everything the user has equipped) ===== */
+#modal-deco .modal{width:min(360px,100%)}
+.deco-grid{display:flex;flex-direction:column;gap:8px;margin:4px 0 2px}
+.deco-row{display:flex;align-items:center;gap:12px;padding:11px 13px;background:#1b1c20;border:1px solid rgba(255,255,255,.08);border-radius:10px}
+.deco-ic{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#26262c;color:#fff;flex-shrink:0;overflow:visible}
+.deco-ic svg{width:19px;height:19px;stroke-width:2}
+.deco-ic .dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#34d399;border:2.5px solid #12101a}
+.deco-body{min-width:0;flex:1}
+.deco-body .nm{font-size:.86rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.deco-body .cat{font-size:.64rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#80848e;margin-top:2px}
+.deco-empty{padding:26px 14px;text-align:center;color:#6f6f86;font-size:.84rem;border:1px dashed rgba(255,255,255,.1);border-radius:10px}
 
 /* shop nameplates (equipped cosmetics) — member list only */
 .shop-nameplate{position:relative}
@@ -1317,6 +1407,7 @@ body.site-open .dock-handle{display:flex}
 
 /* profile badges, tic-tac-toe, friend requests (moved out of the JS-injected stylesheet) */
 .sf-badge-chip{display:inline-flex;align-items:center;gap:4px;background:rgba(139,92,246,.18);border:1px solid rgba(139,92,246,.42);color:#fff;font-size:.62rem;font-weight:800;padding:3px 9px;border-radius:9px}
+.sf-badge-chip svg{width:12px;height:12px;stroke-width:2;flex-shrink:0}
 .sf-badges-row{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0;justify-content:center}
 .sf-ttt-wrap{margin-top:8px;background:rgba(0,0,0,.35);border:1px solid rgba(139,92,246,.25);border-radius:12px;padding:10px;display:inline-block}
 .sf-ttt-board{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:4px}
@@ -1764,6 +1855,27 @@ body.site-open .dock-handle{display:flex}
 <div id="modal-newgrp" class="modal-overlay" style="display:none"><div class="modal"><h3>New Group</h3><input type="text" id="grp-name" class="inp" placeholder="Group name" maxlength="30" style="margin-bottom:6px" /><div class="grp-count"><span id="grp-count">0</span>/7 added (you + 7 = 8 max)</div><div style="display:flex;gap:6px;margin:8px 0"><input type="text" id="grp-add" class="inp" placeholder="Add username..." oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'')" /><button class="btn primary" onclick="grpAddMember()">Add</button></div><div class="grp-members" id="grp-members"></div><div id="grp-err" style="color:#fca5a5;font-size:.74rem;min-height:16px;text-align:center;margin-top:6px"></div><button class="btn primary block" onclick="createGroup()">Create Group</button><button class="cancel" onclick="closeModal('modal-newgrp')">Cancel</button></div></div>
 
 <div id="modal-mnggrp" class="modal-overlay" style="display:none"><div class="modal"><h3>Manage <span style="color:var(--violet)" id="mng-grp-name"></span></h3><div class="grp-count">members: <span id="mng-grp-count">0</span>/8</div><div style="display:flex;gap:6px;margin:8px 0"><input type="text" id="mng-grp-add" class="inp" placeholder="Add username..." oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'')" /><button class="btn primary" onclick="mngGrpAdd()">Add</button></div><div id="mng-grp-err" style="color:#fca5a5;font-size:.72rem;min-height:16px;text-align:center"></div><div class="grp-members" id="mng-grp-list"></div><button class="cancel" onclick="closeModal('modal-mnggrp')">Close</button></div></div>
+
+<!-- FIX18: add-to-group overlay (opened from a profile card; closes the profile first so overlays never stack) -->
+<div id="modal-grpinvite" class="modal-overlay" style="display:none"><div class="modal">
+  <div class="grpi-head" id="grpi-head"></div>
+  <p class="grpi-label">Which group?</p>
+  <div class="grpi-select" id="grpi-select">
+    <button type="button" class="grpi-select-btn" id="grpi-select-btn"><span class="txt ph">select a server</span><span class="caret"><i data-lucide="chevron-down"></i></span></button>
+    <div class="grpi-list" id="grpi-list"></div>
+  </div>
+  <div class="grpi-foot">
+    <button type="button" class="grpi-add" id="grpi-add" disabled>you haven't selected a server</button>
+    <button type="button" class="grpi-cancel" onclick="closeModal('modal-grpinvite')">cancel</button>
+  </div>
+</div></div>
+
+<!-- FIX18: view decorations overlay (everything the user has equipped) -->
+<div id="modal-deco" class="modal-overlay" style="display:none"><div class="modal">
+  <div class="grpi-head"><span class="av" id="deco-av">?</span><div class="who"><div class="nm" id="deco-name">decorations</div><div class="sub" id="deco-sub">everything they have equipped</div></div></div>
+  <div class="deco-grid" id="deco-grid"></div>
+  <button class="cancel" style="margin-top:14px" onclick="closeModal('modal-deco')">Close</button>
+</div></div>
 
 <div id="gc-switcher" class="gc-switcher" hidden><div class="gc-switcher-box" role="dialog" aria-label="Quick switcher"><input id="gc-switcher-input" type="text" placeholder="Where would you like to go?" autocomplete="off" spellcheck="false" aria-label="Jump to a channel, DM or group"><div id="gc-switcher-list" class="gc-switcher-list"></div><div class="gc-switcher-foot">↑↓ navigate · enter select · esc close</div></div></div>
 <div id="gc-help-modal" class="gc-switcher" hidden><div class="gc-help" role="dialog" aria-label="Keyboard shortcuts"><h3>Keyboard shortcuts</h3><div class="gc-help-row"><span>Send message</span><span><kbd>Enter</kbd></span></div><div class="gc-help-row"><span>New line</span><span><kbd>Shift</kbd><kbd>Enter</kbd></span></div><div class="gc-help-row"><span>Edit your last message</span><span><kbd>↑</kbd></span></div><div class="gc-help-row"><span>Save / cancel an edit</span><span><kbd>Enter</kbd><kbd>Esc</kbd></span></div><div class="gc-help-row"><span>Cancel a reply</span><span><kbd>Esc</kbd></span></div><div class="gc-help-row"><span>Mention someone</span><span><kbd>@</kbd></span></div><div class="gc-help-row"><span>Quick switcher</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></div><div class="gc-help-row"><span>Previous / next channel</span><span><kbd>Alt</kbd><kbd>↑</kbd><kbd>↓</kbd></span></div><div class="gc-help-row"><span>This help</span><span><kbd>Ctrl</kbd><kbd>/</kbd></span></div><div class="gc-help-row"><span>Formatting</span><span><kbd>**bold**</kbd><kbd>*italic*</kbd><kbd>`code`</kbd><kbd>||spoiler||</kbd></span></div><div style="margin-top:14px;text-align:right"><button class="btn small ghost" type="button" onclick="chatHelpClose()">Close</button></div></div></div>
