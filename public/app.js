@@ -1716,6 +1716,7 @@ var gcUser=null, gcPfp=null, gcAuthMode='login';
 var unsubs=[];
 var dmTo=null, activeGrp=null, activeGrpData=null;
 var activeChatRoom='general', roomUnsub=null;
+var dmThreadUnsub=null, grpThreadUnsub=null;
 var memberRenderVersion=0;
 var dmUnread={}, grpUnread={};
 var _scannedMsgs={}, _recentScan={};
@@ -1732,7 +1733,7 @@ var pendingImageMap = {};
 function key(n){ return (n||'').toLowerCase().replace(/[^a-z0-9_]/g,''); }
 function dmCid(a,b){ return [a.toLowerCase(),b.toLowerCase()].sort().join('__'); }
 function addUnsub(fn){ if(fn) unsubs.push(fn); }
-function cleanup(){ unsubs.forEach(function(f){ try{ f(); }catch(e){} }); unsubs=[]; }
+function cleanup(){ unsubs.forEach(function(f){ try{ f(); }catch(e){} }); unsubs=[]; if(dmThreadUnsub){ try{ dmThreadUnsub(); }catch(e){} dmThreadUnsub=null; } if(grpThreadUnsub){ try{ grpThreadUnsub(); }catch(e){} grpThreadUnsub=null; } }
 function isAdmin(){ if(!gcUser) return false; var u=gcUser.toLowerCase(); return CONFIG.admins.super.concat(CONFIG.admins.limited).some(function(a){ return a.toLowerCase()===u; }); }
 function isSuper(){ if(!gcUser) return false; var u=gcUser.toLowerCase(); return CONFIG.admins.super.some(function(a){ return a.toLowerCase()===u; }); }
 function isLimited(){ if(!gcUser) return false; var u=gcUser.toLowerCase(); return CONFIG.admins.limited.some(function(a){ return a.toLowerCase()===u; }); }
@@ -3187,15 +3188,15 @@ function reload(el,path,room){ db.ref(path).orderByChild('timestamp').limitToLas
 async function sendGlobal(){
   if(!db || !gcUser) return;
   var inp=$('gc-global-input'); var text=inp.value.trim(); if(!text) return;
-  var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); return; }
   inp.value=''; chatGrow(inp);
+  var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); inp.value=text; chatGrow(inp); return; }
   var qc=quickCheck(text); if(qc!=='clean'){ await handleQuickBan(qc); return; }
   if(await checkSpam()) return;
   var ref=null;
   var payload = {username:gcUser,text:text,timestamp:Date.now(),pfp:gcPfp||'',nameStyle:gcNameStyle||null,channel:activeChatRoom};
   var rp = getReplyPayload('global'); if(rp) payload.replyTo = rp;
   var path=chatRoomPath(activeChatRoom);
-  try{ ref=await db.ref(path).push(payload); }catch(e){ inp.value=text; toast('message failed: '+e.message,'warn'); return; }
+  try{ ref=await db.ref(path).push(payload); }catch(e){ inp.value=text; chatGrow(inp); toast('message failed: '+e.message,'warn'); return; }
   clearReply('global');
   incrementStat(key(gcUser),'messages',1).then(function(count){ if(count>=100) awardBadge(key(gcUser),'chatterbox'); });
   if(ref&&ref.key) rewardPublicChatMessage(ref.key);
@@ -3263,22 +3264,24 @@ function openDm(target){
 }
 function loadDmMessages(target){
   if(!db || !gcUser) return;
+  if(dmThreadUnsub){ try{ dmThreadUnsub(); }catch(e){} dmThreadUnsub=null; }
   var el=$('gc-dm-msgs'); el.innerHTML='';
   clearTttSubs();
   var cid=dmCid(gcUser,target);
   var ref=db.ref('dms/'+cid).orderByChild('timestamp').limitToLast(120);
   var prev=null;
   var h=function(snap){ var ph=el.querySelector('.gc-placeholder'); if(ph) ph.remove(); var msg=snap.val(); checkAndClearPendingImage(msg); var _near=chatNearBottom(el); el.appendChild(msgEl(msg,snap.key,'dms/'+cid,{prev:prev})); chatAfterAppend(el,_near); prev=msg; };
-  ref.on('child_added',h); addUnsub(function(){ ref.off('child_added',h); });
-  setTimeout(function(){ watchTyping('dm','gc-dm-typing'); },200);
+  ref.on('child_added',h);
+  var typingOff=watchTyping('dm','gc-dm-typing');
+  dmThreadUnsub=function(){ try{ ref.off('child_added',h); }catch(e){} if(typingOff) typingOff(); };
 }
 async function sendDm(){
   if(!db || !gcUser || !dmTo) return;
   var inp=$('gc-dm-input'); var text=inp.value.trim(); if(!text) return;
-  var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); return; }
   inp.value=''; chatGrow(inp);
+  var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); inp.value=text; chatGrow(inp); return; }
   if(text.toLowerCase()==='/ttt'){
-    var gid=await createTttGame(dmTo); if(!gid){ toast('failed','warn'); return; }
+    var gid=await createTttGame(dmTo); if(!gid){ toast('failed','warn'); inp.value=text; chatGrow(inp); return; }
     var cid0=dmCid(gcUser,dmTo); var now0=Date.now();
     try{ await db.ref('dms/'+cid0).push({from:gcUser,text:'',tttGameId:gid,timestamp:now0}); db.ref('userDMs/'+key(gcUser)+'/'+cid0).update({lastMsg:'🎮 tic-tac-toe',lastTime:now0,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid0).update({lastMsg:'🎮 tic-tac-toe',lastTime:now0,otherUser:gcUser}); }catch(e){}
     return;
@@ -3289,7 +3292,7 @@ async function sendDm(){
   var ref=null;
   var payload = {from:gcUser,text:text,timestamp:now,nameStyle:gcNameStyle||null};
   var rp = getReplyPayload('dm'); if(rp) payload.replyTo = rp;
-  try{ ref=await db.ref('dms/'+cid).push(payload); db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:text,lastTime:now,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid).update({lastMsg:text,lastTime:now,otherUser:gcUser}); }catch(e){ inp.value=text; return; }
+  try{ ref=await db.ref('dms/'+cid).push(payload); db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:text,lastTime:now,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid).update({lastMsg:text,lastTime:now,otherUser:gcUser}); }catch(e){ inp.value=text; chatGrow(inp); return; }
   clearReply('dm');
   incrementStat(key(gcUser),'messages',1).then(function(count){ if(count>=100) awardBadge(key(gcUser),'chatterbox'); });
   if(ref && ref.key) moderateAfterSend(text,'dms/'+cid,ref.key);
@@ -3344,26 +3347,28 @@ function openGroup(gid,name,members){
 }
 function loadGrpMessages(gid){
   if(!db || !gcUser) return;
+  if(grpThreadUnsub){ try{ grpThreadUnsub(); }catch(e){} grpThreadUnsub=null; }
   var el=$('gc-grp-msgs'); el.innerHTML='';
   clearTttSubs();
   var ref=db.ref('groupMessages/'+gid).orderByChild('timestamp').limitToLast(120);
   var prev=null;
   var h=function(snap){ var msg=snap.val(); checkAndClearPendingImage(msg); var _near=chatNearBottom(el); el.appendChild(msgEl(msg,snap.key,'groupMessages/'+gid,{prev:prev})); chatAfterAppend(el,_near); prev=msg; };
-  ref.on('child_added',h); addUnsub(function(){ ref.off('child_added',h); });
-  setTimeout(function(){ watchTyping('group','gc-grp-typing'); },200);
+  ref.on('child_added',h);
+  var typingOff=watchTyping('group','gc-grp-typing');
+  grpThreadUnsub=function(){ try{ ref.off('child_added',h); }catch(e){} if(typingOff) typingOff(); };
 }
 async function sendGrp(){
   if(!db || !gcUser || !activeGrp) return;
   var inp=$('gc-grp-input'); var text=inp.value.trim(); if(!text) return;
-  var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); return; }
   inp.value=''; chatGrow(inp);
+  var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); inp.value=text; chatGrow(inp); return; }
   var qc=quickCheck(text); if(qc!=='clean'){ await handleQuickBan(qc); return; }
   if(await checkSpam()) return;
   var now=Date.now();
   var ref=null;
   var payload={username:gcUser,text:text,timestamp:now,pfp:gcPfp||'',nameStyle:gcNameStyle||null};
   var rp = getReplyPayload('group'); if(rp) payload.replyTo = rp;
-  try{ ref=await db.ref('groupMessages/'+activeGrp).push(payload); var ml=(activeGrpData && activeGrpData.memberList)||[]; for(var i=0;i<ml.length;i++){ db.ref('userGroups/'+key(ml[i])+'/'+activeGrp).update({lastMsg:text,lastTime:now}); } }catch(e){ inp.value=text; return; }
+  try{ ref=await db.ref('groupMessages/'+activeGrp).push(payload); var ml=(activeGrpData && activeGrpData.memberList)||[]; for(var i=0;i<ml.length;i++){ db.ref('userGroups/'+key(ml[i])+'/'+activeGrp).update({lastMsg:text,lastTime:now}); } }catch(e){ inp.value=text; chatGrow(inp); return; }
   clearReply('group');
   incrementStat(key(gcUser),'messages',1).then(function(count){ if(count>=100) awardBadge(key(gcUser),'chatterbox'); });
   if(ref && ref.key) moderateAfterSend(text,'groupMessages/'+activeGrp,ref.key);
@@ -3407,19 +3412,19 @@ async function kickFromGroup(m){
 /* ============ TYPING ============ */
 function pingTyping(kind){
   if(!db || !gcUser) return;
-  var path = kind==='global' ? 'typing/global' : kind==='dm' && dmTo ? 'typing/dm_'+dmCid(gcUser,dmTo) : kind==='group' && activeGrp ? 'typing/grp_'+activeGrp : null;
+  var path = kind==='global' ? 'typing/g_'+key(activeChatRoom) : kind==='dm' && dmTo ? 'typing/dm_'+dmCid(gcUser,dmTo) : kind==='group' && activeGrp ? 'typing/grp_'+activeGrp : null;
   if(!path) return;
   var ref=db.ref(path+'/'+key(gcUser));
   ref.set(Date.now());
-  clearTimeout(typingTimers[kind]);
-  typingTimers[kind]=setTimeout(function(){ ref.remove().catch(function(){}); },4000);
+  clearTimeout(typingTimers[path]);
+  typingTimers[path]=setTimeout(function(){ ref.remove().catch(function(){}); },4000);
 }
 function watchTyping(kind,elId){
-  if(!db || !gcUser) return;
-  var path = kind==='global' ? 'typing/global' : kind==='dm' && dmTo ? 'typing/dm_'+dmCid(gcUser,dmTo) : kind==='group' && activeGrp ? 'typing/grp_'+activeGrp : null;
+  if(!db || !gcUser) return null;
+  var path = kind==='global' ? 'typing/g_'+key(activeChatRoom) : kind==='dm' && dmTo ? 'typing/dm_'+dmCid(gcUser,dmTo) : kind==='group' && activeGrp ? 'typing/grp_'+activeGrp : null;
   if(!path) return null;
   var ref=db.ref(path);
-  var h=function(snap){ var v=snap.val()||{}; var now=Date.now(); var names=Object.keys(v).filter(function(u){ return key(u)!==key(gcUser) && now-v[u]<4500; }); var el=$(elId); if(!el) return; if(names.length) el.textContent = names.length===1 ? names[0]+' is typing...' : names.length+' people are typing...'; else el.textContent=''; };
+  var h=function(snap){ var v=snap.val()||{}; var now=Date.now(); var names=Object.keys(v).filter(function(u){ return key(u)!==key(gcUser) && now-v[u]<4500; }).map(function(u){ var p=presence[u]; return (p && p.username) || u; }); var el=$(elId); if(!el) return; if(names.length) el.textContent = names.length===1 ? names[0]+' is typing...' : names.length+' people are typing...'; else el.textContent=''; };
   ref.on('value',h);
   var off=function(){ ref.off('value',h); };
   addUnsub(off);
@@ -3969,13 +3974,13 @@ function __sfBaseOpenProfile(userKey, editable){
       ? '<div class="sf-thought"><span class="sf-thought-label">thought</span>'+esc(thought)+'</div>'
       : '';
     var html='<div class="sf-profile-head">'
+      +thoughtHtml
       +'<span class="sf-profile-av">'+avHtml+'</span>'
       +'<div class="sf-profile-info">'
       +'<div class="sf-profile-username">'+esc(username)+'</div>'
       +'<div class="sf-profile-meta"><span class="sf-profile-role role-'+role.toLowerCase()+'">'+role+'</span><span class="sf-profile-online" data-online-user="'+escAttr(username)+'"></span></div>'
       +'</div></div>'
       +badges
-      +thoughtHtml
       +'<div class="sf-profile-fields">';
     if(bio){
       html+='<div class="sf-profile-section"><div class="sf-profile-section-title">About Me</div><p class="sf-profile-empty-note" style="font-style:normal;color:#dbdee1">'+esc(bio)+'</p></div>';
@@ -3996,9 +4001,10 @@ function __sfBaseOpenProfile(userKey, editable){
         +'</div>';
     }
     html+='</div>';
-    /* FIX18f: clean "Message @user" composer at the bottom (opens the DM on click) */
+    /* FIX18f: "Message @user" composer at the bottom — type a message, Enter or the
+       send button DMs it to them (opens the DM and sends, Discord-style) */
     if(gcUser&&!isMe){
-      html+='<button class="sf-profile-msgbox" data-pf-act="dm" type="button"><i data-lucide="message-circle"></i><span>Message @'+esc(username)+'</span></button>';
+      html+='<div class="sf-profile-msgbox"><i data-lucide="message-circle"></i><input id="pf-dm-input" type="text" maxlength="500" placeholder="Message @'+escAttr(username)+'" autocomplete="off" aria-label="Message '+escAttr(username)+'"><button class="pf-dm-send" id="pf-dm-send" type="button" title="Send DM" aria-label="Send DM"><i data-lucide="send-horizontal"></i></button></div>';
     }
     inner.dataset.cosmeticUser=userKey;
     inner.innerHTML=html;
@@ -4061,6 +4067,18 @@ function __sfBaseOpenProfile(userKey, editable){
       }catch(e){ $('pf-msg').textContent='failed: '+e.message; }
       saveBtn.disabled=false; saveBtn.textContent='Save';
     };
+    /* FIX18f wiring: Enter (or the send button) opens the DM with that user and
+       sends the typed text — empty input just opens the conversation */
+    var dmInp=$('pf-dm-input'), dmSend=$('pf-dm-send');
+    function pfSendDm(){
+      if(!dmInp) return;
+      var t=dmInp.value.trim();
+      closeModal('profile-modal');
+      openDm(username);
+      if(t){ var target=$('gc-dm-input'); if(target){ target.value=t; sendDm(); } }
+    }
+    if(dmSend) dmSend.onclick=function(ev){ ev.stopPropagation&&ev.stopPropagation(); pfSendDm(); };
+    if(dmInp) dmInp.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); pfSendDm(); } });
     inner.querySelectorAll('[data-pf-act]').forEach(function(btn){
       btn.onclick=function(ev){
         ev.stopPropagation&&ev.stopPropagation();
