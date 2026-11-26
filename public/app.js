@@ -4571,7 +4571,7 @@ function goTab(id, el) {
   if (SF_FX) SF_FX.setActive(id === 'proxy');
   if (id === 'ai') aiEnsureRendered();
   if (id === 'shop') loadStarShop();
-  if (id === 'proxy') loadProxyTab();
+  if (id === 'proxy') { loadProxyTab(); if (window.sfReplay) window.sfReplay(); }   /* FIX19: re-sign the wordmark when coming home */
   dockSync();
 };
 
