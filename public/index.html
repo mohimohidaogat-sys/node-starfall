@@ -947,13 +947,17 @@ body.site-open .dock-handle{display:flex}
    rest of the home only loads in once the whole word is signed ── */
 #sf-sign{display:none}
 #sf-sign.sf-built{display:inline-block;overflow:visible;vertical-align:middle}
-.sf-letter{font-family:var(--font-display);font-style:italic;font-weight:700;font-size:100px;line-height:1;fill:url(#sfInkGrad);fill-opacity:0;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;paint-order:stroke fill;stroke-dasharray:700;stroke-dashoffset:700}
+.sf-letter{font-family:var(--font-display);font-style:italic;font-weight:700;font-size:100px;line-height:1;fill:url(#sfInkGrad);fill-opacity:0;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;paint-order:stroke fill;stroke-dasharray:700;stroke-dashoffset:700;color:#fff;-webkit-text-fill-color:initial}
 .sf-ring{fill:none;stroke:rgba(196,181,253,.75);stroke-width:2;stroke-dasharray:380;stroke-dashoffset:380;opacity:0;filter:drop-shadow(0 0 6px rgba(139,92,246,.6))}
-#sf-sign.go .sf-letter{animation:sfDraw .5s cubic-bezier(.45,.05,.35,1) var(--d,0s) both,sfInkFill .3s ease var(--df,0s) both}
-#sf-sign.go .sf-ring{animation:sfDraw .5s cubic-bezier(.45,.05,.35,1) .34s both,sfRingIn .01s linear .34s both}
-@keyframes sfDraw{to{stroke-dashoffset:0}}
-@keyframes sfInkFill{to{fill-opacity:1;stroke-opacity:0}}
-@keyframes sfRingIn{to{opacity:1}}
+#sf-sign.go .sf-letter{animation:sfDraw .55s cubic-bezier(.45,.05,.35,1) var(--d,0s) both,sfInkFill .32s ease var(--df,0s) both}
+#sf-sign.go .sf-ring{animation:sfRingDraw .55s cubic-bezier(.45,.05,.35,1) .38s both,sfRingIn .01s linear .38s both}
+/* explicit from/to on every keyframe: the animations stay self-contained, so
+   they can be replayed at any time (Home button) no matter what state the
+   finished-state overrides below have set */
+@keyframes sfDraw{from{stroke-dashoffset:700}to{stroke-dashoffset:0}}
+@keyframes sfRingDraw{from{stroke-dashoffset:380}to{stroke-dashoffset:0}}
+@keyframes sfInkFill{from{fill-opacity:0;stroke-opacity:1}to{fill-opacity:1;stroke-opacity:0}}
+@keyframes sfRingIn{from{opacity:0}to{opacity:1}}
 /* finished-state guarantees (also cover browsers that skip the keyframes) */
 body.sf-signed #sf-sign .sf-letter{fill-opacity:1;stroke-dashoffset:0;stroke-opacity:0}
 body.sf-signed #sf-sign .sf-ring{stroke-dashoffset:0;opacity:1}
@@ -961,18 +965,26 @@ body.sf-signed #sf-sign .sf-ring{stroke-dashoffset:0;opacity:1}
 @keyframes sfGlowPulse{45%{filter:drop-shadow(0 0 44px rgba(139,92,246,.85))}}
 /* home content waits for the signature (only while the intro is armed; if the
    intro script never runs, everything stays visible as before) */
-.proxy-home-sub,.proxy-home-form,.proxy-shortcuts{transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.3,1)}
+.proxy-home-sub,.proxy-shortcuts{transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.3,1)}
 body.sf-intro:not(.sf-signed) .proxy-home-sub,body.sf-intro:not(.sf-signed) .proxy-home-form,body.sf-intro:not(.sf-signed) .proxy-shortcuts{opacity:0;transform:translateY(14px)}
 body.sf-signed .proxy-home-sub{transition-delay:.05s}
 body.sf-signed .proxy-home-form{transition-delay:.16s}
 body.sf-signed .proxy-shortcuts{transition-delay:.27s}
+/* reduced motion: keep the entrance, drop the motion — the word fades in
+   letter by letter and the home content fades after it (no tracing, no slide) */
 @media (prefers-reduced-motion: reduce){
-  .proxy-home-sub,.proxy-home-form,.proxy-shortcuts{transition:none}
+  #sf-sign.go .sf-letter{animation:sfRMIn .28s ease var(--df,0s) both}
+  #sf-sign.go .sf-ring{animation:sfRMRing .28s ease .3s both}
+  @keyframes sfRMIn{from{fill-opacity:0}to{fill-opacity:1}}
+  @keyframes sfRMRing{from{opacity:0;stroke-dashoffset:380}to{opacity:1;stroke-dashoffset:0}}
+  body.sf-intro:not(.sf-signed) .proxy-home-sub,body.sf-intro:not(.sf-signed) .proxy-home-form,body.sf-intro:not(.sf-signed) .proxy-shortcuts{transform:none;transition:opacity .3s ease}
+  body.sf-signed .proxy-home-form{transition-delay:.08s}
+  body.sf-signed .proxy-shortcuts{transition-delay:.15s}
   .proxy-home-brand.sf-pulse{animation:none}
 }
 .proxy-home-sub{min-height:22px;margin:6px 0 26px;color:#cbc3e8;text-align:center;font-family:var(--font-display);font-style:italic;font-size:.98rem;text-shadow:0 2px 10px rgba(0,0,0,.9)}
 .proxy-home-sub .cursor{display:inline-block;width:1px;height:1em;margin-left:2px;background:#c4b5fd;vertical-align:-2px;animation:sfCaret 1s steps(2,start) infinite}
-.proxy-home-form{width:min(600px,92vw);height:56px;display:flex;align-items:center;gap:12px;margin:0 auto 26px;padding:0 20px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(10,10,14,.72);box-shadow:0 10px 36px rgba(0,0,0,.5);transition:border-color .18s,box-shadow .18s}
+.proxy-home-form{width:min(600px,92vw);height:56px;display:flex;align-items:center;gap:12px;margin:0 auto 26px;padding:0 20px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(10,10,14,.72);box-shadow:0 10px 36px rgba(0,0,0,.5);transition:border-color .18s,box-shadow .18s,opacity .55s ease,transform .55s cubic-bezier(.2,.7,.3,1)}
 .proxy-home-form:focus-within{border-color:rgba(167,139,250,.75);box-shadow:0 0 0 4px rgba(139,92,246,.14),0 10px 36px rgba(0,0,0,.5)}
 .proxy-home-form svg{width:18px;height:18px;color:var(--text-3);flex-shrink:0}
 .proxy-home-input{width:100%;border:0;outline:0;background:transparent;color:#fff;font:400 1rem var(--font-ui)}
@@ -2096,12 +2108,11 @@ body.sf-signed .proxy-shortcuts{transition-delay:.27s}
     var svg=document.getElementById('sf-sign');
     if(!h1||!svg) return;
     var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(reduced){ body.classList.add('sf-signed'); return; }
     function complete(){
       if(complete.done) return; complete.done=true;
       body.classList.remove('sf-intro'); body.classList.add('sf-signed');
       h1.classList.add('sf-pulse');
-      if(typeof window.startHomeTyping==='function') window.startHomeTyping();
+      if(!reduced&&typeof window.startHomeTyping==='function') window.startHomeTyping();
     }
     setTimeout(complete, 7000);   /* master failsafe — the home can never stay trapped */
     function whenRevealed(cb){
@@ -2125,9 +2136,25 @@ body.sf-signed .proxy-shortcuts{transition-delay:.27s}
         buildSignature();
         var fb=h1.querySelector('.sf-sign-fallback'); if(fb) fb.style.display='none';
         svg.classList.add('sf-built','go');
-        setTimeout(complete, 1850);   /* last letter's ink lands ≈1.45s in */
+        setTimeout(complete, reduced?1900:2000);   /* last letter's ink lands ≈1.6s in */
       }catch(e){ svg.classList.remove('sf-built'); complete(); }
     });
+    /* returning to the Home tab re-signs the wordmark (the content stays put —
+       only the logo performs). Debounced so quick tab flips don't spam it. */
+    window.sfReplay=function(){
+      if(reduced||!svg.classList.contains('go')||!complete.done) return;
+      var now=(window.performance&&performance.now)?performance.now():Date.now();
+      if(now-(window.sfReplay.t||0)<2500) return;
+      window.sfReplay.t=now;
+      svg.classList.remove('go');
+      void svg.getBoundingClientRect();   /* reflow so the CSS animations restart from t=0 */
+      svg.classList.add('go');
+      setTimeout(function(){
+        h1.classList.remove('sf-pulse');
+        void h1.getBoundingClientRect();
+        h1.classList.add('sf-pulse');
+      }, 1600);
+    };
     function buildSignature(){
       var NS='http://www.w3.org/2000/svg', WORD='Starfall', SIZE=100, TRACK=-6.5, MARGIN=15, BASE=100;
       var ctx=document.createElement('canvas').getContext('2d');
@@ -2147,8 +2174,8 @@ body.sf-signed .proxy-shortcuts{transition-delay:.27s}
       x=MARGIN;
       for(i=0;i<WORD.length;i++){
         var t=el('text',{class:'sf-letter',x:x,y:BASE});
-        t.style.setProperty('--d',(0.06+i*0.115).toFixed(3)+'s');
-        t.style.setProperty('--df',(0.34+i*0.115).toFixed(3)+'s');
+        t.style.setProperty('--d',(0.06+i*0.13).toFixed(3)+'s');
+        t.style.setProperty('--df',(0.34+i*0.13).toFixed(3)+'s');
         t.textContent=WORD[i];
         svg.appendChild(t);
         x+=ctx.measureText(WORD[i]).width+TRACK;
