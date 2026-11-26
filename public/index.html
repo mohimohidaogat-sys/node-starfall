@@ -942,6 +942,34 @@ body.site-open .dock-handle{display:flex}
 .proxy-home-brand{margin:0;text-align:center;font-family:var(--font-display);font-style:italic;font-weight:700;font-size:clamp(3.6rem,15vw,8rem);line-height:1;letter-spacing:-.065em;padding:0 .08em .06em;background:linear-gradient(180deg,#fff 25%,#c4b5fd 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 26px rgba(139,92,246,.5))}
 .brand-s{position:relative;display:inline-block}
 .brand-s::after{content:"";position:absolute;left:-14%;right:-26%;top:46%;height:20%;border:1.5px solid rgba(196,181,253,.75);border-radius:50%;transform:rotate(-14deg);box-shadow:0 0 14px rgba(139,92,246,.6);-webkit-text-fill-color:initial;pointer-events:none}
+
+/* ── FIX19: signature intro — the wordmark signs itself stroke by stroke, and the
+   rest of the home only loads in once the whole word is signed ── */
+#sf-sign{display:none}
+#sf-sign.sf-built{display:inline-block;overflow:visible;vertical-align:middle}
+.sf-letter{font-family:var(--font-display);font-style:italic;font-weight:700;font-size:100px;line-height:1;fill:url(#sfInkGrad);fill-opacity:0;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;paint-order:stroke fill;stroke-dasharray:700;stroke-dashoffset:700}
+.sf-ring{fill:none;stroke:rgba(196,181,253,.75);stroke-width:2;stroke-dasharray:380;stroke-dashoffset:380;opacity:0;filter:drop-shadow(0 0 6px rgba(139,92,246,.6))}
+#sf-sign.go .sf-letter{animation:sfDraw .5s cubic-bezier(.45,.05,.35,1) var(--d,0s) both,sfInkFill .3s ease var(--df,0s) both}
+#sf-sign.go .sf-ring{animation:sfDraw .5s cubic-bezier(.45,.05,.35,1) .34s both,sfRingIn .01s linear .34s both}
+@keyframes sfDraw{to{stroke-dashoffset:0}}
+@keyframes sfInkFill{to{fill-opacity:1;stroke-opacity:0}}
+@keyframes sfRingIn{to{opacity:1}}
+/* finished-state guarantees (also cover browsers that skip the keyframes) */
+body.sf-signed #sf-sign .sf-letter{fill-opacity:1;stroke-dashoffset:0;stroke-opacity:0}
+body.sf-signed #sf-sign .sf-ring{stroke-dashoffset:0;opacity:1}
+.proxy-home-brand.sf-pulse{animation:sfGlowPulse .7s ease .04s 1}
+@keyframes sfGlowPulse{45%{filter:drop-shadow(0 0 44px rgba(139,92,246,.85))}}
+/* home content waits for the signature (only while the intro is armed; if the
+   intro script never runs, everything stays visible as before) */
+.proxy-home-sub,.proxy-home-form,.proxy-shortcuts{transition:opacity .55s ease,transform .55s cubic-bezier(.2,.7,.3,1)}
+body.sf-intro:not(.sf-signed) .proxy-home-sub,body.sf-intro:not(.sf-signed) .proxy-home-form,body.sf-intro:not(.sf-signed) .proxy-shortcuts{opacity:0;transform:translateY(14px)}
+body.sf-signed .proxy-home-sub{transition-delay:.05s}
+body.sf-signed .proxy-home-form{transition-delay:.16s}
+body.sf-signed .proxy-shortcuts{transition-delay:.27s}
+@media (prefers-reduced-motion: reduce){
+  .proxy-home-sub,.proxy-home-form,.proxy-shortcuts{transition:none}
+  .proxy-home-brand.sf-pulse{animation:none}
+}
 .proxy-home-sub{min-height:22px;margin:6px 0 26px;color:#cbc3e8;text-align:center;font-family:var(--font-display);font-style:italic;font-size:.98rem;text-shadow:0 2px 10px rgba(0,0,0,.9)}
 .proxy-home-sub .cursor{display:inline-block;width:1px;height:1em;margin-left:2px;background:#c4b5fd;vertical-align:-2px;animation:sfCaret 1s steps(2,start) infinite}
 .proxy-home-form{width:min(600px,92vw);height:56px;display:flex;align-items:center;gap:12px;margin:0 auto 26px;padding:0 20px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(10,10,14,.72);box-shadow:0 10px 36px rgba(0,0,0,.5);transition:border-color .18s,box-shadow .18s}
@@ -1545,7 +1573,7 @@ body.site-open .dock-handle{display:flex}
           </div>
         </div>
         <div class="proxy-home" id="proxy-home">
-          <h1 class="proxy-home-brand"><span class="brand-s">S</span>tarfall</h1>
+          <h1 class="proxy-home-brand" id="proxy-home-brand" aria-label="Starfall"><span class="sf-sign-fallback"><span class="brand-s">S</span>tarfall</span><svg id="sf-sign" aria-hidden="true" focusable="false"></svg></h1>
           <p class="proxy-home-sub" aria-label="a quiet proxy for a loud web"><span id="proxy-home-typed" aria-hidden="true"></span><span class="cursor" aria-hidden="true"></span></p>
           <form id="proxy-home-form" class="proxy-home-form" onsubmit="submitHomeProxyAddress(event)">
             <i data-lucide="search"></i>
@@ -2058,6 +2086,75 @@ body.site-open .dock-handle{display:flex}
     }
   }
   if(retry) retry.addEventListener('click', startApp);
+  /* ── FIX19: signature intro — the starfall wordmark signs itself (letters
+     stroke-traced one by one, S flourish ring looping after the S), and only
+     once the whole word is signed does the rest of the home load in:
+     typewriter subtitle, search bar, shortcuts. ── */
+  (function(){
+    var body=document.body;
+    var h1=document.getElementById('proxy-home-brand');
+    var svg=document.getElementById('sf-sign');
+    if(!h1||!svg) return;
+    var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduced){ body.classList.add('sf-signed'); return; }
+    function complete(){
+      if(complete.done) return; complete.done=true;
+      body.classList.remove('sf-intro'); body.classList.add('sf-signed');
+      h1.classList.add('sf-pulse');
+      if(typeof window.startHomeTyping==='function') window.startHomeTyping();
+    }
+    setTimeout(complete, 7000);   /* master failsafe — the home can never stay trapped */
+    function whenRevealed(cb){
+      var app=document.getElementById('app');
+      if(!app||app.classList.contains('revealed')) return cb();
+      var mo=new MutationObserver(function(){ if(app.classList.contains('revealed')){ mo.disconnect(); cb(); } });
+      mo.observe(app,{attributes:true,attributeFilter:['class']});
+    }
+    function fontsReady(){
+      var timeout=new Promise(function(r){ setTimeout(r,3000); });
+      try{
+        var p=(document.fonts&&document.fonts.load)
+          ?Promise.all([document.fonts.load('italic 700 100px "Playfair Display"'),document.fonts.ready])
+          :Promise.resolve();
+        return Promise.race([p.catch(function(){}),timeout]);
+      }catch(e){ return timeout; }
+    }
+    body.classList.add('sf-intro');   /* arm: the home content now waits for the signature */
+    Promise.all([fontsReady(),new Promise(whenRevealed)]).then(function(){
+      try{
+        buildSignature();
+        var fb=h1.querySelector('.sf-sign-fallback'); if(fb) fb.style.display='none';
+        svg.classList.add('sf-built','go');
+        setTimeout(complete, 1850);   /* last letter's ink lands ≈1.45s in */
+      }catch(e){ svg.classList.remove('sf-built'); complete(); }
+    });
+    function buildSignature(){
+      var NS='http://www.w3.org/2000/svg', WORD='Starfall', SIZE=100, TRACK=-6.5, MARGIN=15, BASE=100;
+      var ctx=document.createElement('canvas').getContext('2d');
+      ctx.font='italic 700 '+SIZE+'px "Playfair Display", Georgia, serif';
+      var x=MARGIN, sW=0, i;
+      for(i=0;i<WORD.length;i++){ var w=ctx.measureText(WORD[i]).width; if(!i) sW=w; x+=w+(i<WORD.length-1?TRACK:0); }
+      var vbW=Math.ceil(x+MARGIN);
+      svg.setAttribute('viewBox','0 0 '+vbW+' 136');
+      svg.style.width=(vbW/SIZE)+'em';
+      function el(name,attrs){ var n=document.createElementNS(NS,name); for(var k in attrs) n.setAttribute(k,attrs[k]); return n; }
+      var defs=el('defs',{}), grad=el('linearGradient',{id:'sfInkGrad',gradientUnits:'userSpaceOnUse',x1:0,y1:26,x2:0,y2:106});
+      grad.appendChild(el('stop',{offset:0,'stop-color':'#ffffff'}));
+      grad.appendChild(el('stop',{offset:1,'stop-color':'#c4b5fd'}));
+      defs.appendChild(grad); svg.appendChild(defs);
+      var cx=MARGIN+sW/2;
+      svg.appendChild(el('ellipse',{class:'sf-ring',cx:cx,cy:63,rx:Math.min(sW*0.72,52),ry:11,transform:'rotate(-14 '+cx+' 63)'}));
+      x=MARGIN;
+      for(i=0;i<WORD.length;i++){
+        var t=el('text',{class:'sf-letter',x:x,y:BASE});
+        t.style.setProperty('--d',(0.06+i*0.115).toFixed(3)+'s');
+        t.style.setProperty('--df',(0.34+i*0.115).toFixed(3)+'s');
+        t.textContent=WORD[i];
+        svg.appendChild(t);
+        x+=ctx.measureText(WORD[i]).width+TRACK;
+      }
+    }
+  })();
   var typed = document.getElementById('proxy-home-typed');
   if(typed){
     var lines=['a quiet proxy for a loud web','your own corner of the web','browse beyond the ordinary'];
@@ -2079,10 +2176,13 @@ body.site-open .dock-handle{display:flex}
       character+=backspacing?-1:1;
       setTimeout(typeNext,backspacing?36:78);
     }
+    var typingStarted=false;
+    function startHomeTyping(){ if(typingStarted) return; typingStarted=true; typeNext(); }
+    window.startHomeTyping=startHomeTyping;
     if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches){
       typed.textContent=lines[0];
-    }else{
-      typeNext();
+    }else if(!document.body.classList.contains('sf-intro')){
+      startHomeTyping();   /* signature intro never armed → keep the old behavior */
     }
   }
   startApp();
