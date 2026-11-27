@@ -1848,7 +1848,7 @@ function replyPreviewEl(channel){ if(channel==='global') return $('gc-reply-prev
 function setReply(channel, msg){
   if(!channel || !msg) return;
   var un = msg.username || msg.from || '';
-  var txt = (msg.text || '').trim() || (msg.imgUrl?'[image]':(msg.gifUrl?'[gif]':(msg.tttGameId?'[game]':'')));
+  var txt = (msg.text || '').trim() || (msg.imgUrl?'[image]':(msg.gifUrl?'[gif]':(msg.tttGameId||msg.gameId?'[game]':(msg.inviteId?'game invite':''))));
   txt = txt.slice(0,100);
   replyState[channel] = { username: un, text: txt };
   renderReplyPreview(channel);
@@ -1983,6 +1983,7 @@ var BADGE_DEFS = {
   chatterbox:{label:'chatterbox',icon:'message-circle',desc:'Sent 100 messages'},
   social:{label:'social',icon:'users',desc:'Made a friend'},
   ttt_win:{label:'tictactoe',icon:'trophy',desc:'Won tic-tac-toe'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   reactor:{label:'reactor',icon:'zap',desc:'Used 25 reactions'},
   gamer:{label:'gamer',icon:'gamepad-2',desc:'Played 10 games'}
 };
@@ -2058,27 +2059,6 @@ function renderReactions(msg, msgKey, path){
 async function toggleReaction(path, msgKey, emoji){ if(!db || !gcUser) return; var myKey=key(gcUser); var ref=db.ref(path+'/'+msgKey+'/reactions/'+emoji+'/'+myKey); try{ var snap=await ref.get(); if(snap.exists()){ await ref.remove(); } else { await ref.set(true); var cnt=await incrementStat(myKey,'reactions',1); if(cnt>=25) awardBadge(myKey,'reactor'); } }catch(e){ console.warn('[Starfall] reaction failed:',e.message); } }
 
 /* ============ TIC TAC TOE ============ */
-var TTT_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-function clearTttSubs(){ Object.keys(tttSubs).forEach(function(gid){ try{ tttSubs[gid](); }catch(e){} }); tttSubs={}; }
-async function createTttGame(opponent){ if(!db || !gcUser || !opponent) return null; var ref=db.ref('ttt').push(); try{ await ref.set({p1:gcUser,p2:opponent,board:'---------',turn:'x',status:'active',createdAt:Date.now()}); return ref.key; }catch(e){ return null; } }
-function findTttWinner(board){ for(var i=0;i<TTT_LINES.length;i++){ var a=TTT_LINES[i][0], b=TTT_LINES[i][1], c=TTT_LINES[i][2]; if(board[a]!=='-' && board[a]===board[b] && board[b]===board[c]) return {line:TTT_LINES[i], sym:board[a]}; } return null; }
-function renderTttBoard(gid, container){ if(!db || !gid || tttSubs[gid]) return; var ref=db.ref('ttt/'+gid); var handler=function(snap){ var g=snap.val(); if(!g){ container.innerHTML='<div style="font-size:.75rem;color:#6b6b75;padding:6px">game no longer exists</div>'; return; } drawTtt(gid,g,container); }; ref.on('value',handler); tttSubs[gid]=function(){ try{ ref.off('value',handler); }catch(e){} delete tttSubs[gid]; }; }
-function drawTtt(gid, g, container){
-  var board=g.board||'---------';
-  var xIsMe=(g.p1===gcUser); var mySym=xIsMe?'x':'o';
-  var isMyTurn=(g.turn===mySym) && (g.status==='active');
-  var win=findTttWinner(board);
-  var html='<div class="sf-ttt-wrap"><div style="font-size:.7rem;color:#6b6b75;margin-bottom:6px;text-align:center">';
-  if(g.status==='done'){ if(g.winner==='draw') html+='draw'; else if(g.winner===gcUser) html+='🏆 you won'; else html+='you lost'; }
-  else if(isMyTurn) html+='your turn ('+mySym.toUpperCase()+')';
-  else html+='waiting…';
-  html+='</div><div class="sf-ttt-board">';
-  for(var i=0;i<9;i++){ var v=board[i]; var cls='sf-ttt-cell'; if(v==='x') cls+=' x'; if(v==='o') cls+=' o'; if(win && win.line.indexOf(i)!==-1) cls+=' win'; if(isMyTurn && v==='-') cls+=' clickable'; html+='<div class="'+cls+'" data-cell="'+i+'">'+(v==='-'?'':v.toUpperCase())+'</div>'; }
-  html+='</div></div>';
-  container.innerHTML=html;
-  if(!isMyTurn) return;
-  container.querySelectorAll('.sf-ttt-cell.clickable').forEach(function(cell){ cell.onclick=async function(){ var idx=parseInt(cell.dataset.cell,10); if(isNaN(idx)) return; if(board[idx]!=='-') return; var newBoard=board.substr(0,idx)+mySym+board.substr(idx+1); var w=findTttWinner(newBoard); var updates={board:newBoard}; if(w){ updates.status='done'; updates.winner = (w.sym==='x')?g.p1:g.p2; } else if(newBoard.indexOf('-')===-1){ updates.status='done'; updates.winner='draw'; } else { updates.turn = (mySym==='x')?'o':'x'; } try{ await db.ref('ttt/'+gid).update(updates); if(w && updates.winner===gcUser) awardBadge(key(gcUser),'ttt_win'); }catch(e){} }; });
-}
 
 /* ============ AUTH ============ */
 var shopState=null;
@@ -2385,7 +2365,7 @@ function gcLogout(){
   activeChatRoom='general'; roomUnsub=null;
   userCache={}; myFriends={}; myFriendReqs={};
   friendsUnsubs.forEach(function(f){ try{ f(); }catch(e){} }); friendsUnsubs=[];
-  clearTttSubs();
+  sfgClearAll();
   replyState.global=null; replyState.dm=null; replyState.group=null;
   closeMsgDropdown();
   $('gc-shell').style.display='none';
@@ -2894,7 +2874,9 @@ function msgEl(msg, msgKey, path, opts) {
   var main = d.querySelector('.gc-main');
   var reactNode = renderReactions(msg, msgKey, path);
   main.appendChild(reactNode);
-  if (msg.tttGameId) { var boardBox = document.createElement('div'); main.appendChild(boardBox); setTimeout(function () { renderTttBoard(msg.tttGameId, boardBox); }, 0); }
+  if (msg.tttGameId) { var boardBox = document.createElement('div'); main.appendChild(boardBox); setTimeout(function () { sfgRenderTtt(msg.tttGameId, boardBox); }, 0); }
+  if (msg.inviteId) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.inviteId, invBox); }, 0); }
+  if (msg.gameId) { var gBox = document.createElement('div'); main.appendChild(gBox); setTimeout(function () { if (msg.game === 'chess' || (msg.gameId && !msg.tttGameId)) sfgGameBox(msg.gameId, gBox); }, 0); }
 
   var editable = self && !mediaUrl && !msg.tttGameId && !!text;
   d._msg = msg; d._key = msgKey; d._path = path; d._text = text; d._editable = editable;
@@ -3190,6 +3172,7 @@ async function sendGlobal(){
   var inp=$('gc-global-input'); var text=inp.value.trim(); if(!text) return;
   inp.value=''; chatGrow(inp);
   var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); inp.value=text; chatGrow(inp); return; }
+  if(await sfgHandleCommand(text,'global')) return;
   var qc=quickCheck(text); if(qc!=='clean'){ await handleQuickBan(qc); return; }
   if(await checkSpam()) return;
   var ref=null;
@@ -3255,10 +3238,16 @@ function openDm(target){
   $('gc-dm-clear').style.display = (isAdmin() || isOwner(gcUser)) ? 'inline-block' : 'none';
   $$('#gc-dm-list .gc-list-item').forEach(function(el){ var n=el.querySelector('.nm'); el.classList.toggle('active', n && n.textContent===target); });
   var headActions=document.querySelector('#gc-dm-thread .gc-thread-head .actions');
-  if(headActions && !headActions.querySelector('.ttt-btn')){
-    var b=document.createElement('button'); b.className='btn small ghost ttt-btn'; b.textContent='tic-tac-toe'; b.style.marginRight='6px';
-    b.onclick=async function(){ if(!dmTo) return; var gid=await createTttGame(dmTo); if(!gid){ toast('failed to start game','warn'); return; } var cid=dmCid(gcUser,dmTo); var now=Date.now(); try{ await db.ref('dms/'+cid).push({from:gcUser,text:'',tttGameId:gid,timestamp:now}); db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:'🎮 tic-tac-toe',lastTime:now,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid).update({lastMsg:'🎮 tic-tac-toe',lastTime:now,otherUser:gcUser}); }catch(e){ toast('failed: '+e.message,'warn'); } };
-    headActions.insertBefore(b, headActions.firstChild);
+  if(headActions && !headActions.querySelector('.sfg-dm-btns')){
+    var wrap2=document.createElement('span'); wrap2.className='sfg-dm-btns'; wrap2.style.cssText='display:inline-flex;gap:6px;margin-right:6px';
+    [['ttt','grid-3x3','tic-tac-toe'],['chess','crown','chess']].forEach(function(gb){
+      var b=document.createElement('button'); b.className='btn small ghost'; b.title='start '+gb[2];
+      b.innerHTML='<i data-lucide="'+gb[1]+'"></i>'+gb[2]; b.style.marginRight='0';
+      b.onclick=async function(){ if(!dmTo) return; var g=await sfgHandleCommand('/'+gb[0],'dm'); };
+      wrap2.appendChild(b);
+    });
+    headActions.insertBefore(wrap2, headActions.firstChild);
+    if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
   }
   loadDmMessages(target);
 }
@@ -3266,7 +3255,7 @@ function loadDmMessages(target){
   if(!db || !gcUser) return;
   if(dmThreadUnsub){ try{ dmThreadUnsub(); }catch(e){} dmThreadUnsub=null; }
   var el=$('gc-dm-msgs'); el.innerHTML='';
-  clearTttSubs();
+  sfgClearAll();
   var cid=dmCid(gcUser,target);
   var ref=db.ref('dms/'+cid).orderByChild('timestamp').limitToLast(120);
   var prev=null;
@@ -3280,12 +3269,7 @@ async function sendDm(){
   var inp=$('gc-dm-input'); var text=inp.value.trim(); if(!text) return;
   inp.value=''; chatGrow(inp);
   var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); inp.value=text; chatGrow(inp); return; }
-  if(text.toLowerCase()==='/ttt'){
-    var gid=await createTttGame(dmTo); if(!gid){ toast('failed','warn'); inp.value=text; chatGrow(inp); return; }
-    var cid0=dmCid(gcUser,dmTo); var now0=Date.now();
-    try{ await db.ref('dms/'+cid0).push({from:gcUser,text:'',tttGameId:gid,timestamp:now0}); db.ref('userDMs/'+key(gcUser)+'/'+cid0).update({lastMsg:'🎮 tic-tac-toe',lastTime:now0,otherUser:dmTo}); db.ref('userDMs/'+key(dmTo)+'/'+cid0).update({lastMsg:'🎮 tic-tac-toe',lastTime:now0,otherUser:gcUser}); }catch(e){}
-    return;
-  }
+  if(await sfgHandleCommand(text,'dm')) return;
   var qc=quickCheck(text); if(qc!=='clean'){ await handleQuickBan(qc); return; }
   if(await checkSpam()) return;
   var cid=dmCid(gcUser,dmTo); var now=Date.now();
@@ -3349,7 +3333,7 @@ function loadGrpMessages(gid){
   if(!db || !gcUser) return;
   if(grpThreadUnsub){ try{ grpThreadUnsub(); }catch(e){} grpThreadUnsub=null; }
   var el=$('gc-grp-msgs'); el.innerHTML='';
-  clearTttSubs();
+  sfgClearAll();
   var ref=db.ref('groupMessages/'+gid).orderByChild('timestamp').limitToLast(120);
   var prev=null;
   var h=function(snap){ var msg=snap.val(); checkAndClearPendingImage(msg); var _near=chatNearBottom(el); el.appendChild(msgEl(msg,snap.key,'groupMessages/'+gid,{prev:prev})); chatAfterAppend(el,_near); prev=msg; };
@@ -3362,6 +3346,7 @@ async function sendGrp(){
   var inp=$('gc-grp-input'); var text=inp.value.trim(); if(!text) return;
   inp.value=''; chatGrow(inp);
   var to = await checkTimeout(gcUser); if(to){ var rem = Math.max(0, to.expiresAt-Date.now()); var mins = Math.ceil(rem/60000); toast('You are timed out for '+mins+' more minute'+(mins===1?'':'s')+'.','warn'); inp.value=text; chatGrow(inp); return; }
+  if(await sfgHandleCommand(text,'group')) return;
   var qc=quickCheck(text); if(qc!=='clean'){ await handleQuickBan(qc); return; }
   if(await checkSpam()) return;
   var now=Date.now();
@@ -4571,7 +4556,7 @@ function goTab(id, el) {
   if (SF_FX) SF_FX.setActive(id === 'proxy');
   if (id === 'ai') aiEnsureRendered();
   if (id === 'shop') loadStarShop();
-  if (id === 'proxy') { loadProxyTab(); if (window.sfReplay) window.sfReplay(); }   /* FIX19: re-sign the wordmark when coming home */
+  if (id === 'proxy') { loadProxyTab(); if (window.sfReplay) window.sfReplay(); }   /* custom signing effect: called when returning to Home */
   dockSync();
 };
 
@@ -4841,3 +4826,595 @@ function sfShortcutIcon(slot, shortcut) {
   slot.appendChild(img);
 }
 renderDefaultShortcuts();
+
+/* ═══════════════════════════════════════════════════════════════════
+   STARFALL CHAT GAMES — invites, picker, tic-tac-toe, chess
+   Data model (Firebase RTDB):
+     gameInvites/<id>  {game:'ttt'|'chess', from, to, scope:'global'|'dm',
+                        room (global only), createdAt, status:'open'}
+     games/<id>        {game, p1, p2, status:'active'|'done', winner,
+                        board, turn, ...chess state, createdAt}
+   Invite messages carry inviteId; accepted games carry gameId.
+   ═══════════════════════════════════════════════════════════════════ */
+
+var GAME_DEFS = {
+  ttt:   { name:'tic-tac-toe', icon:'grid-3x3',  tag:'3 in a row wins' },
+  chess: { name:'chess',       icon:'crown',     tag:'checkmate to win' }
+};
+var SFG_PIECE_SVG = {
+  k:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 2.3L16.5 3l.4 2.9 2.9.4-1.3 2.7L21 10.5l-2.2 1.9L20.7 15l-2.8.9.5 2.9-2.9-.3L14 21l-2-2-2 2-1.5-2.5-2.9.3.5-2.9-2.8-.9 1.9-2.6L3 10.5l2.5-1.5L4.2 6.3l2.9-.4L7.5 3l2.7 1.3L12 2z"/></svg>',
+  q:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20h16v2H4v-2zm0-2l-1.5-9L6 11l3-6 3 6 3-6 3 6 3.5-2L20 18H4z"/></svg>',
+  r:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 20h14v-2H5v2zM4 7l2-3h3v2h2V4h2v2h2V4h3l2 3v10H4V7z"/></svg>',
+  b:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c1 0 2 .9 2 2 0 .6-.3 1.1-.7 1.5C14.7 7.5 16 9.6 16 12c0 1.6-.6 3-1.5 4H9.5C8.6 15 8 13.6 8 12c0-2.4 1.3-4.5 2.7-5.5C10.3 6.1 10 5.6 10 5c0-1.1 1-2 2-2zM7 18h10l1.5 3h-13L7 18z"/></svg>',
+  n:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 20h12v-2h-2.5c1.7-1.3 2.9-3 3.3-5.2l1.4.9.8-1.6-2.4-1.4C18.3 7.6 15.7 5 12 5c-.6 0-1.2.1-1.7.2L9 3 7.5 5.5 9 7c-1.5 1-2.5 2.4-2.9 4.1L3.5 13l.8 1.6 1.6-.9c.2 1.2.7 2.3 1.4 3.3H6v2z"/></svg>',
+  p:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4c1.7 0 3 1.6 3 3.5S13.7 11 12 11 9 9.4 9 7.5 10.3 4 12 4zm-3.5 8h7c1 1.4 1.7 3 1.9 4.5L19 16v4H5v-4l1.6.5c.2-1.5.9-3.1 1.9-4.5z"/></svg>'
+};
+var TTT_MARK = {
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  o:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="7.5"/></svg>'
+};
+var TTT_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+/* ---------- listeners registry ---------- */
+var sfgSubs = {};                      /* gameId / inviteId -> unsub */
+function sfgClearAll(){ Object.keys(sfgSubs).forEach(function(id){ try{ sfgSubs[id](); }catch(e){} }); sfgSubs={}; }
+
+/* ---------- commands: /ttt and /chess ----------
+   Returns 'handled' when the text was a game command (input already cleared). */
+async function sfgHandleCommand(text, channel){
+  var cmd = (text||'').trim().toLowerCase();
+  var game = cmd==='/ttt' ? 'ttt' : cmd==='/chess' ? 'chess' : null;
+  if(!game) return false;
+  if(!db || !gcUser) return true;
+  var to = await checkTimeout(gcUser);
+  if(to){ toast('You are timed out.','warn'); return true; }
+  /* in a DM: invite goes straight to that person */
+  if(channel==='dm' && dmTo){ await sfgSendInvite(game, dmTo, 'dm'); return true; }
+  /* in a group or global: open the picker */
+  sfgOpenPicker(game, channel);
+  return true;
+}
+
+/* ---------- picker modal ---------- */
+function sfgOpenPicker(game, channel){
+  var def = GAME_DEFS[game];
+  $('sfgm-title').textContent = def.name;
+  $('sfgm-icon').innerHTML = '<i data-lucide="'+def.icon+'"></i>';
+  $('sfgm-tag').textContent = def.tag + ' — ' + (channel==='group' ? 'invite goes to this group' : 'invite posts in #'+activeChatRoom);
+  var list = [];
+  var seen = {};
+  if(channel==='group' && activeGrpData && activeGrpData.memberList){
+    activeGrpData.memberList.forEach(function(m){ if(key(m)!==key(gcUser) && !seen[key(m)]){ seen[key(m)]=1; list.push({name:m, online:!!(presence[key(m)]&&presence[key(m)].online)}); } });
+  } else {
+    Object.keys(presence||{}).forEach(function(k){
+      var u=presence[k]||{}, nm=u.username||k;
+      if(key(nm)===key(gcUser) || seen[key(nm)]) return;
+      seen[key(nm)]=1; list.push({name:nm, online:!!u.online});
+    });
+  }
+  list.sort(function(a,b){ return (b.online-a.online) || a.name.localeCompare(b.name); });
+  var box = $('sfgm-list');
+  if(!list.length){
+    box.innerHTML = '<div class="sfgm-empty">nobody else is around…</div>';
+  } else {
+    box.innerHTML = list.map(function(u,i){
+      return '<div class="sfgm-row" data-nm="'+escAttr(u.name)+'" data-i="'+i+'"><span class="av'+(u.online?'':' off')+'">'+esc(initial(u.name))+(u.online?'<span class="st"></span>':'')+'</span><span class="nm">'+esc(u.name)+'</span>'+(u.online?'<small>online</small>':'<small>offline</small>')+'</div>';
+    }).join('');
+    box.querySelectorAll('.sfgm-row').forEach(function(row){
+      /* a picked user always gets the invite in their DMs */
+      row.onclick = function(){ closeModal('modal-sfgame'); sfgSendInvite(game, row.getAttribute('data-nm'), 'dm'); };
+    });
+  }
+  $('sfgm-rand').onclick = function(){ closeModal('modal-sfgame'); sfgSendInvite(game, null, channel); };
+  openModal('modal-sfgame');
+  if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
+}
+
+/* ---------- sending invites ---------- */
+async function sfgSendInvite(game, opponent, scope){
+  /* opponent null + scope 'global' -> random-person invite (anyone may accept) */
+  var inviteId=null;
+  try{
+    var ref = db.ref('gameInvites').push();
+    var inv = { game:game, from:gcUser, scope:scope, createdAt:Date.now(), status:'open' };
+    if(opponent) inv.to = opponent;
+    if(scope==='global') inv.room = activeChatRoom;
+    await ref.set(inv);
+    inviteId = ref.key;
+  }catch(e){ toast('could not send invite','warn'); return; }
+  if(scope==='dm' && opponent){
+    /* direct invite lands in their DMs (and mine, so I keep a copy) */
+    var cid = dmCid(gcUser, opponent), now = Date.now();
+    try{
+      await db.ref('dms/'+cid).push({from:gcUser, text:'', inviteId:inviteId, timestamp:now});
+      var prev = '🎮 '+GAME_DEFS[game].name+' invite';
+      db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:prev,lastTime:now,otherUser:opponent});
+      db.ref('userDMs/'+key(opponent)+'/'+cid).update({lastMsg:prev,lastTime:now,otherUser:gcUser});
+      toast('invite sent to '+opponent,'success');
+    }catch(e){ toast('could not send invite','warn'); }
+  } else {
+    /* open invite in the current global room (or group thread) */
+    var path = (scope==='group' && activeGrp) ? 'groupMessages/'+activeGrp : chatRoomPath(activeChatRoom);
+    var payload = scope==='group'
+      ? {username:gcUser, text:'', inviteId:inviteId, timestamp:Date.now(), pfp:gcPfp||''}
+      : {username:gcUser, text:'', inviteId:inviteId, timestamp:Date.now(), pfp:gcPfp||'', channel:activeChatRoom};
+    try{
+      await db.ref(path).push(payload);
+      if(scope==='group' && activeGrpData){
+        var ml=activeGrpData.memberList||[], nw=Date.now();
+        for(var i=0;i<ml.length;i++) db.ref('userGroups/'+key(ml[i])+'/'+activeGrp).update({lastMsg:'🎮 game invite',lastTime:nw});
+      }
+      toast(opponent ? 'invite sent' : 'invite posted — anyone can accept','success');
+    }catch(e){ toast('could not send invite','warn'); }
+  }
+}
+
+/* ---------- accepting ---------- */
+async function sfgAcceptInvite(inviteId, btn){
+  if(!db || !gcUser || !inviteId) return;
+  var invRef = db.ref('gameInvites/'+inviteId);
+  var game = null;
+  /* race-safe: transaction flips open -> accepted exactly once.
+     returning undefined ABORTS the transaction (no write). */
+  var res = await invRef.transaction(function(cur){
+    if(!cur || cur.status!=='open') return;              /* gone / already taken */
+    if(cur.to && key(cur.to)!==key(gcUser)) return;      /* addressed to someone else */
+    if(!cur.to && key(cur.from)===key(gcUser)) return;   /* can't accept your own open invite */
+    cur.status='accepted'; cur.by=gcUser; cur.at=Date.now();
+    return cur;
+  });
+  var committed = res && res.committed;
+  var snapshot = res && res.snapshot;
+  var inv = snapshot ? snapshot.val() : null;
+  if(!committed || !inv || inv.status!=='accepted'){
+    if(btn){ btn.disabled=true; btn.textContent='someone beat you to it'; }
+    return;
+  }
+  /* creator is p1/white/x, acceptor is p2/black/o */
+  var g = null;
+  try{
+    var gRef = db.ref('games').push();
+    if(inv.game==='ttt'){
+      g = { game:'ttt', p1:inv.from, p2:gcUser, board:'---------', turn:'x', status:'active', createdAt:Date.now() };
+    } else {
+      g = { game:'chess', p1:inv.from, p2:gcUser, fen:SFG_CHESS_START, turn:'w', status:'active', createdAt:Date.now() };
+    }
+    await gRef.set(g);
+    await invRef.update({ gameId:gRef.key });
+    /* board message into the right thread */
+    if(inv.scope==='dm'){
+      var cid = dmCid(inv.from, gcUser), now = Date.now();
+      await db.ref('dms/'+cid).push({from:inv.from, text:'', gameId:gRef.key, timestamp:now});
+      db.ref('userDMs/'+key(inv.from)+'/'+cid).update({lastMsg:'🎮 '+GAME_DEFS[inv.game].name+' started',lastTime:now,otherUser:gcUser});
+      db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:'🎮 '+GAME_DEFS[inv.game].name+' started',lastTime:now,otherUser:inv.from});
+    }
+    if(inv.scope==='group'){
+      var gpath = 'groupMessages/'+inv.room;
+      await db.ref(gpath).push({username:inv.from, text:'', gameId:gRef.key, timestamp:Date.now(), pfp:''});
+    } else {
+      await db.ref(chatRoomPath(inv.room||'general')).push({username:inv.from, text:'', gameId:gRef.key, timestamp:Date.now(), pfp:'', channel:inv.room||'general'});
+    }
+    if(btn){ btn.disabled=true; btn.textContent='accepted — board is up'; }
+  }catch(e){ toast('could not start game: '+e.message,'warn'); }
+}
+
+/* ---------- decline (direct invites only) ---------- */
+function sfgDeclineInvite(inviteId, btn){
+  if(!db || !inviteId) return;
+  db.ref('gameInvites/'+inviteId).update({status:'declined', at:Date.now()}).catch(function(){});
+  if(btn){ btn.disabled=true; btn.textContent='declined'; }
+}
+
+/* ---------- per-card invite listeners already live-update on status change,
+   so no global invite watcher is needed ---------- */
+
+/* ---------- render: invite card attached to a message ---------- */
+function sfgRenderInvite(inviteId, container){
+  if(!db || !inviteId) return;
+  var ref = db.ref('gameInvites/'+inviteId);
+  var h = function(snap){
+    var inv = snap.val();
+    if(!inv){ container.innerHTML='<div class="sfg-note">invite expired</div>'; return; }
+    var def = GAME_DEFS[inv.game] || GAME_DEFS.ttt;
+    var from = inv.from || '?';
+    var mine = key(from)===key(gcUser);
+    var toMe = !inv.to || key(inv.to)===key(gcUser);
+    var html = '<div class="sfg-card" data-invite="'+escAttr(inviteId)+'">'
+      + '<div class="sfg-head"><span class="sfg-ic"><i data-lucide="'+def.icon+'"></i></span><div class="sfg-tt"><b>'+esc(def.name)+'</b><span>'+esc(mine ? (inv.to?('invite to '+inv.to):'open invite') : 'invite from '+from)+'</span></div></div>';
+    if(inv.scope==='global' || inv.scope==='group'){
+      html += '<div class="sfg-vs"><span class="sfg-p"><em>'+esc(from)+'</em></span><span class="sfg-dotv">VS</span><span class="sfg-p"><em>'+(inv.to?esc(inv.to):'anyone')+'</em></span></div>';
+    }
+    if(inv.status==='open'){
+      if(mine){
+        html += '<div class="sfg-act"><button class="sfg-btn no" disabled>waiting…</button></div>'
+             +  '<div class="sfg-note">'+(inv.to?'they can accept it from your chat':'anyone in the chat can accept')+'</div>';
+      } else if(toMe){
+        html += '<div class="sfg-act"><button class="sfg-btn yes" data-acc="'+escAttr(inviteId)+'"><i data-lucide="check"></i>accept</button><button class="sfg-btn no" data-dec="'+escAttr(inviteId)+'">decline</button></div>';
+      } else {
+        html += '<div class="sfg-act"><button class="sfg-btn no" disabled>invite for '+esc(inv.to)+'</button></div>';
+      }
+    } else if(inv.status==='accepted'){
+      html += '<div class="sfg-act"><button class="sfg-btn yes" disabled>accepted ✓</button></div><div class="sfg-note">board is in the chat</div>';
+    } else {
+      html += '<div class="sfg-act"><button class="sfg-btn no" disabled>declined</button></div>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+    var acc = container.querySelector('[data-acc]');
+    if(acc) acc.onclick = function(){ sfgAcceptInvite(inviteId, acc); };
+    var dec = container.querySelector('[data-dec]');
+    if(dec) dec.onclick = function(){ sfgDeclineInvite(inviteId, dec); };
+    if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
+  };
+  ref.on('value', h);
+  var un = function(){ try{ ref.off('value', h); }catch(e){} delete sfgSubs['inv_'+inviteId]; };
+  sfgSubs['inv_'+inviteId] = un;
+}
+
+/* ═══════════ TIC-TAC-TOE BOARD ═══════════ */
+function sfgFindTttWinner(b){ for(var i=0;i<TTT_LINES.length;i++){ var L=TTT_LINES[i]; if(b[L[0]]!=='-' && b[L[0]]===b[L[1]] && b[L[1]]===b[L[2]]) return {line:L, sym:b[L[0]]}; } return null; }
+function sfgRenderTtt(gid, container){
+  if(!db || !gid) return;
+  if(sfgSubs[gid]){ try{ sfgSubs[gid](); }catch(e){} }   /* off any previous listener for this game */
+  var ref = db.ref('games/'+gid);
+  var h = function(snap){
+    var g = snap.val();
+    if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
+    var board = g.board || '---------';
+    var iAmP1 = key(g.p1)===key(gcUser);
+    var mySym = iAmP1 ? 'x' : 'o';
+    var myTurn = g.status==='active' && g.turn===mySym;
+    var win = sfgFindTttWinner(board);
+    var opp = iAmP1 ? g.p2 : g.p1;
+    var html = '<div class="sfg-wrap"><div class="sfg-status'+(myTurn?' mine':(g.status==='active'?' wait':''))+'">'
+      + '<span class="sfg-turn-dot '+mySym+'"></span><span>';
+    if(g.status==='done'){
+      html = '<div class="sfg-wrap"><div class="sfg-winner '+(g.winner==='draw'?'draw':(key(g.winner)===key(gcUser)?'win':'loss'))+'">'
+        + (g.winner==='draw' ? 'draw — good game' : (key(g.winner)===key(gcUser) ? '<i data-lucide="trophy"></i> you beat '+esc(opp) : 'you lost to '+esc(opp)) ) + '</div>';
+    } else {
+      html += (myTurn ? '<b>your turn</b> — you are '+mySym.toUpperCase() : 'waiting for <b>'+esc(opp)+'</b>…') + '</span></div>';
+    }
+    html += '<div class="sfg-ttt">';
+    for(var i=0;i<9;i++){
+      var v=board[i];
+      var cls='c'+(v==='x'?' wx':v==='o'?' wo':'')+(win&&win.line.indexOf(i)!==-1?' winline':'')+(myTurn&&v==='-'?' click':'');
+      html += '<div class="'+cls+'" data-cell="'+i+'">'+(v==='-' ? (myTurn?'<span class="ghost">'+TTT_MARK[mySym]+'</span>':'') : TTT_MARK[v])+'</div>';
+    }
+    html += '</div></div>';
+    container.innerHTML = html;
+    if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
+    if(!myTurn) return;
+    container.querySelectorAll('.c.click').forEach(function(cell){
+      cell.onclick = function(){
+        var idx = parseInt(cell.getAttribute('data-cell'),10);
+        if(isNaN(idx) || board[idx]!=='-') return;
+        var nb = board.substr(0,idx)+mySym+board.substr(idx+1);
+        var w = sfgFindTttWinner(nb);
+        var updates = { board:nb };
+        if(w){ updates.status='done'; updates.winner=(w.sym==='x')?g.p1:g.p2; }
+        else if(nb.indexOf('-')===-1){ updates.status='done'; updates.winner='draw'; }
+        else updates.turn = (mySym==='x')?'o':'x';
+        db.ref('games/'+gid).update(updates).then(function(){
+          if(w && (w.sym==='x'?g.p1:g.p2)===gcUser) awardBadge(key(gcUser),'ttt_win');
+        }).catch(function(){ toast('move failed — try again','warn'); });
+      };
+    });
+  };
+  ref.on('value', h);
+  sfgSubs[gid] = function(){ try{ ref.off('value',h); }catch(e){} delete sfgSubs[gid]; };
+}
+
+/* ═══════════ CHESS ENGINE (compact, no dependencies) ═══════════
+   board: array of 64, '' empty, 'wK' 'bQ' 'wP' … a8..h8 then a7..h7 …
+   state: turn 'w'|'b', cast {wk,wq,bk,bq}, ep square idx or -1, half clock */
+var SFG_CHESS_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+function sfgFenToState(fen){
+  var parts = (fen||SFG_CHESS_START).split(' ');
+  var rows = parts[0].split('/'), board = [], r, f, ch;
+  for(r=0;r<8;r++){ var row=rows[r]||'8'; var files=0;
+    for(f=0;f<row.length;f++){ ch=row[f];
+      if(ch>='1'&&ch<='8'){ for(var e=0;e<+ch;e++){ board.push(''); files++; } }
+      else { board.push((ch===ch.toUpperCase()?'w':'b')+ch.toUpperCase()); files++; }
+    }
+    while(files<8){ board.push(''); files++; }
+  }
+  var cast={wk:false,wq:false,bk:false,bq:false};
+  if(parts[2] && parts[2]!=='-'){ if(parts[2].indexOf('K')>-1)cast.wk=true; if(parts[2].indexOf('Q')>-1)cast.wq=true; if(parts[2].indexOf('k')>-1)cast.bk=true; if(parts[2].indexOf('q')>-1)cast.bq=true; }
+  var ep=-1;
+  if(parts[3] && parts[3]!=='-'){ ep=(parts[3].charCodeAt(0)-97)+((8-+parts[3][1])*8); }
+  return { board:board, turn:parts[1]||'w', cast:cast, ep:ep, half:+(parts[4]||0) };
+}
+function sfgStateToFen(st){
+  var rows=[], i, r, f;
+  for(r=0;r<8;r++){ var row=''; var empt=0;
+    for(f=0;f<8;f++){ var p=st.board[r*8+f];
+      if(!p){ empt++; } else { if(empt){ row+=empt; empt=0; } var ch=p[1]; row += (p[0]==='w')?ch:ch.toLowerCase(); }
+    }
+    if(empt) row+=empt; rows.push(row);
+  }
+  var c=(st.cast.wk?'K':'')+(st.cast.wq?'Q':'')+(st.cast.bk?'k':'')+(st.cast.bq?'q':'');
+  var ep='-'; if(st.ep>=0){ ep=String.fromCharCode(97+(st.ep%8))+ (8-Math.floor(st.ep/8)); }
+  return rows.join('/')+' '+st.turn+' '+(c||'-')+' '+ep+' '+st.half+' 1';
+}
+var SFG_KNIGHT_D=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+var SFG_KING_D=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
+var SFG_BISHOP_D=[[1,1],[1,-1],[-1,1],[-1,-1]];
+var SFG_ROOK_D=[[0,1],[1,0],[0,-1],[-1,0]];
+function sfgInB(r,f){ return r>=0&&r<8&&f>=0&&f<8; }
+function sfgPseudoMoves(st, idx){
+  /* moves for piece at idx: [{to, flags}] — flags: 'e' en passant, 'c' castle, 'p'/'P'... promotion handled by to-rank */
+  var p = st.board[idx]; if(!p) return [];
+  var color=p[0], type=p[1], r=Math.floor(idx/8), f=idx%8, out=[], i, rr, ff, t;
+  if(type==='P'){
+    var dir = color==='w' ? -1 : 1;
+    var start = color==='w' ? 6 : 1;
+    rr=r+dir;
+    if(sfgInB(rr,f) && !st.board[rr*8+f]){
+      out.push({to:rr*8+f,promo:(rr===0||rr===7)});
+      if(r===start && !st.board[(r+2*dir)*8+f]) out.push({to:(r+2*dir)*8+f});
+    }
+    for(i=-1;i<=1;i+=2){
+      ff=f+i; rr=r+dir;
+      if(sfgInB(rr,ff)){
+        t=st.board[rr*8+ff];
+        if(t && t[0]!==color) out.push({to:rr*8+ff,promo:(rr===0||rr===7)});
+        else if(rr*8+ff===st.ep) out.push({to:rr*8+ff,ep:true});
+      }
+    }
+  } else if(type==='N'){
+    for(i=0;i<8;i++){ rr=r+SFG_KNIGHT_D[i][0]; ff=f+SFG_KNIGHT_D[i][1];
+      if(sfgInB(rr,ff)){ t=st.board[rr*8+ff]; if(!t||t[0]!==color) out.push({to:rr*8+ff}); } }
+  } else if(type==='K'){
+    for(i=0;i<8;i++){ rr=r+SFG_KING_D[i][0]; ff=f+SFG_KING_D[i][1];
+      if(sfgInB(rr,ff)){ t=st.board[rr*8+ff]; if(!t||t[0]!==color) out.push({to:rr*8+ff}); } }
+  } else {
+    var dirs = type==='B'?SFG_BISHOP_D : type==='R'?SFG_ROOK_D : SFG_BISHOP_D.concat(SFG_ROOK_D);
+    for(i=0;i<dirs.length;i++){ rr=r+dirs[i][0]; ff=f+dirs[i][1];
+      while(sfgInB(rr,ff)){ t=st.board[rr*8+ff];
+        if(!t){ out.push({to:rr*8+ff}); }
+        else { if(t[0]!==color) out.push({to:rr*8+ff}); break; }
+        rr+=dirs[i][0]; ff+=dirs[i][1]; }
+    }
+  }
+  return out;
+}
+function sfgKingIdx(st,color){ var k=color+'K'; for(var i=0;i<64;i++) if(st.board[i]===k) return i; return -1; }
+function sfgAttacked(st, idx, byColor){
+  /* is square idx attacked by any byColor piece */
+  var r=Math.floor(idx/8), f=idx%8, i, rr, ff, t;
+  for(i=0;i<8;i++){ rr=r+SFG_KNIGHT_D[i][0]; ff=f+SFG_KNIGHT_D[i][1];
+    if(sfgInB(rr,ff) && st.board[rr*8+ff]===byColor+'N') return true; }
+  for(i=0;i<8;i++){ rr=r+SFG_KING_D[i][0]; ff=f+SFG_KING_D[i][1];
+    if(sfgInB(rr,ff) && st.board[rr*8+ff]===byColor+'K') return true; }
+  var pd = byColor==='w' ? [[1,-1],[1,1]] : [[-1,-1],[-1,1]];   /* pawn attack direction: from byColor pawns */
+  for(i=0;i<2;i++){ rr=r+pd[i][0]; ff=f+pd[i][1];
+    if(sfgInB(rr,ff) && st.board[rr*8+ff]===byColor+'P') return true; }
+  var slides=[[SFG_BISHOP_D,'B'],[SFG_ROOK_D,'R']];
+  for(var s=0;s<2;s++){ var dirs=slides[s][0], want=slides[s][1];
+    for(i=0;i<dirs.length;i++){ rr=r+dirs[i][0]; ff=f+dirs[i][1];
+      while(sfgInB(rr,ff)){ t=st.board[rr*8+ff];
+        if(t){ if(t[0]===byColor && (t[1]===want || t[1]==='Q')) return true; break; }
+        rr+=dirs[i][0]; ff+=dirs[i][1]; } }
+  }
+  return false;
+}
+function sfgApplyMove(st, from, mv){
+  /* returns new state (mutates a copy). mv: {to, promo?, ep?} */
+  var board = st.board.slice();
+  var cast = {wk:st.cast.wk,wq:st.cast.wq,bk:st.cast.bk,bq:st.cast.bq};
+  var p = board[from], color=p[0], type=p[1];
+  var newEp = -1;
+  /* a true en-passant capture: destination square was EMPTY before the move
+     (a regular capture onto the ep square keeps the captured piece in place) */
+  var isEpCapture = mv.ep && !st.board[mv.to];
+  board[mv.to] = p; board[from]='';
+  if(isEpCapture){ var capIdx = mv.to + (color==='w'?8:-8); board[capIdx]=''; }
+  if(mv.promo){ board[mv.to] = color + (mv.promoPiece||'Q'); }
+  /* castling: king moves 2 files */
+  if(type==='K' && Math.abs((mv.to%8)-(from%8))===2){
+    var r=Math.floor(from/8);
+    if(mv.to%8===6){ board[r*8+5]=board[r*8+7]; board[r*8+7]=''; }        /* king side */
+    else { board[r*8+3]=board[r*8+0]; board[r*8+0]=''; }                   /* queen side */
+  }
+  if(type==='K'){ if(color==='w'){cast.wk=false;cast.wq=false;} else {cast.bk=false;cast.bq=false;} }
+  if(type==='R'){ if(from===63)cast.wk=false; if(from===56)cast.wq=false; if(from===7)cast.bk=false; if(from===0)cast.bq=false; }
+  if(mv.to===63)cast.wk=false; if(mv.to===56)cast.wq=false; if(mv.to===7)cast.bk=false; if(mv.to===0)cast.bq=false;
+  if(type==='P' && Math.abs(mv.to-from)===16) newEp = (from+mv.to)/2;
+  var isCapture = mv.ep || (st.board[mv.to] && st.board[mv.to][0]!==color);
+  var half = (type==='P' || isCapture) ? 0 : st.half+1;
+  return { board:board, turn:(color==='w'?'b':'w'), cast:cast, ep:newEp, half:half };
+}
+function sfgLegalMoves(st, from){
+  /* pseudo moves filtered: after applying, own king must not be attacked.
+     castling generation included here. */
+  var out=[], p=st.board[from]; if(!p || p[0]!==st.turn) return out;
+  var color=p[0], type=p[1], i, mv, ns;
+  var pseudos = sfgPseudoMoves(st, from);
+  for(i=0;i<pseudos.length;i++){
+    mv=pseudos[i];
+    if(mv.promo){ var prs=['Q','R','B','N'];
+      for(var j=0;j<prs.length;j++){ ns=sfgApplyMove(st,from,{to:mv.to,promo:true,promoPiece:prs[j]});
+        if(!sfgAttacked(ns, sfgKingIdx(ns,color), color==='w'?'b':'w')) out.push({to:mv.to,promo:true,promoPiece:prs[j]}); }
+    } else {
+      ns=sfgApplyMove(st,from,mv);
+      if(!sfgAttacked(ns, sfgKingIdx(ns,color), color==='w'?'b':'w')) out.push(mv);
+    }
+  }
+  if(type==='K' && !sfgAttacked(st, from, color==='w'?'b':'w')){
+    var r=Math.floor(from/8);
+    if(color==='w'&&st.cast.wk && !st.board[61]&&!st.board[62] && st.board[63]==='wR'
+       && !sfgAttacked(st,61,color==='w'?'b':'w') && !sfgAttacked(st,62,color==='w'?'b':'w')) out.push({to:62,castle:'k'});
+    if(color==='w'&&st.cast.wq && !st.board[57]&&!st.board[58]&&!st.board[59] && st.board[56]==='wR'
+       && !sfgAttacked(st,59,color==='w'?'b':'w') && !sfgAttacked(st,58,color==='w'?'b':'w')) out.push({to:58,castle:'q'});
+    if(color==='b'&&st.cast.bk && !st.board[5]&&!st.board[6] && st.board[7]==='bR'
+       && !sfgAttacked(st,5,color==='w'?'b':'w') && !sfgAttacked(st,6,color==='w'?'b':'w')) out.push({to:6,castle:'k'});
+    if(color==='b'&&st.cast.bq && !st.board[1]&&!st.board[2]&&!st.board[3] && st.board[0]==='bR'
+       && !sfgAttacked(st,3,color==='w'?'b':'w') && !sfgAttacked(st,2,color==='w'?'b':'w')) out.push({to:2,castle:'q'});
+  }
+  return out;
+}
+function sfgAllMoves(st){
+  var out=[], i, j, ms;
+  for(i=0;i<64;i++){ if(st.board[i] && st.board[i][0]===st.turn){ ms=sfgLegalMoves(st,i); for(j=0;j<ms.length;j++) out.push({from:i,to:ms[j].to,promo:!!ms[j].promo,promoPiece:ms[j].promoPiece,ep:!!ms[j].ep}); } }
+  return out;
+}
+function sfgGameStatus(st){
+  /* returns {over, result, reason} — result 'w'|'b'|'draw' */
+  var moves = sfgAllMoves(st);
+  var inChk = sfgAttacked(st, sfgKingIdx(st,st.turn), st.turn==='w'?'b':'w');
+  if(!moves.length) return inChk ? {over:true, result:(st.turn==='w'?'b':'w'), reason:'checkmate'}
+                                 : {over:true, result:'draw', reason:'stalemate'};
+  if(st.half>=100) return {over:true, result:'draw', reason:'50-move rule'};
+  /* insufficient material */
+  var pieces=[], i;
+  for(i=0;i<64;i++){ if(st.board[i]) pieces.push(st.board[i]); }
+  var nonKings = pieces.filter(function(p){ return p[1]!=='K'; });
+  if(!nonKings.length) return {over:true, result:'draw', reason:'insufficient material'};
+  if(nonKings.length===1 && (nonKings[0][1]==='N'||nonKings[0][1]==='B')) return {over:true, result:'draw', reason:'insufficient material'};
+  if(nonKings.length===2 && nonKings.every(function(p){return p[1]==='B';}) && nonKings[0][0]!==nonKings[1][0]) return {over:true, result:'draw', reason:'insufficient material'};
+  return {over:false};
+}
+
+/* ═══════════ CHESS BOARD RENDER + PLAY ═══════════ */
+var sfgSel = null;   /* {gid, from, moves:[{to,promo...}]} — one selection at a time */
+function sfgSqName(i){ return String.fromCharCode(97+(i%8)) + (8-Math.floor(i/8)); }
+function sfgRenderChess(gid, container){
+  if(!db || !gid) return;
+  if(sfgSubs[gid]){ try{ sfgSubs[gid](); }catch(e){} }   /* off any previous listener for this game */
+  var ref = db.ref('games/'+gid);
+  var h = function(snap){
+    var g = snap.val();
+    if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
+    var st = sfgFenToState(g.fen);
+    var iAmP1 = key(g.p1)===key(gcUser);          /* p1 = white */
+    var myColor = iAmP1 ? 'w' : 'b';
+    var myTurn = g.status==='active' && st.turn===myColor;
+    var opp = iAmP1 ? g.p2 : g.p1;
+    var chk = sfgAttacked(st, sfgKingIdx(st, st.turn), st.turn==='w'?'b':'w');
+    var last = g.lastMove || null;
+    var flip = !iAmP1;                             /* black sees the board flipped */
+    var html = '<div class="sfg-wrap"><div class="sfg-status'+(myTurn?' mine':(g.status==='active'?' wait':''))+'">'
+      + '<span class="sfg-turn-dot" style="'+(st.turn==='w'?'background:#f4f1ff;box-shadow:0 0 8px rgba(244,241,255,.7)':'background:#1a1428;border:1px solid #4b4658')+'"></span><span>';
+    if(g.status==='done'){
+      var wtxt;
+      if(g.winner==='draw') wtxt = 'draw — '+(g.reason||'');
+      else if(key(g.winner)===key(gcUser)) wtxt = 'you beat '+esc(opp)+(g.reason==='checkmate'?' — checkmate':'');
+      else wtxt = 'you lost to '+esc(opp)+(g.reason==='checkmate'?' — checkmate':'');
+      html = '<div class="sfg-wrap"><div class="sfg-winner '+(g.winner==='draw'?'draw':(key(g.winner)===key(gcUser)?'win':'loss'))+'">'+wtxt+'</div>';
+    } else {
+      html += (myTurn ? '<b>your turn</b> — '+(myColor==='w'?'white':'black')+(chk?' — CHECK':'') : '<b>'+esc(opp)+'</b>\u2019s turn'+(chk?' — check':'')) + '</span></div>';
+    }
+    html += '<div class="sfg-chess'+(flip?' flip':'')+'">';
+    for(var vi=0; vi<64; vi++){
+      var i = flip ? 63-vi : vi;
+      var r=Math.floor(i/8), f=i%8;
+      var p = st.board[i];
+      var cls = 'sq '+(((r+f)%2===0)?'light':'dark');
+      var isSel = sfgSel && sfgSel.gid===gid && sfgSel.from===i;
+      var isDest = myTurn && sfgSel && sfgSel.gid===gid && sfgSel.moves.some(function(m){ return m.to===i; });
+      var isLast = last && (last.from===i || last.to===i);
+      if(isSel) cls+=' sel';
+      if(isDest) cls+=' dest'+(p?' opp':'');
+      if(isLast) cls+=' last';
+      var pcHtml = p ? '<span class="pc '+p[0]+'">'+SFG_PIECE_SVG[p[1]]+'</span>' : '';
+      html += '<div class="'+cls+'" data-sq="'+i+'" role="button" tabindex="-1">'+pcHtml+'</div>';
+    }
+    html += '</div></div>';
+    container.innerHTML = html;
+    if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
+    if(!myTurn){ sfgSel=null; return; }
+    container.querySelectorAll('.sq').forEach(function(sq){
+      sq.onclick = function(){
+        var idx = parseInt(sq.getAttribute('data-sq'),10);
+        var pc = st.board[idx];
+        if(sfgSel && sfgSel.gid===gid && sfgSel.moves.some(function(m){ return m.to===idx; })){
+          var mv = sfgSel.moves.filter(function(m){ return m.to===idx; })[0];
+          var fromSq = sfgSel.from;
+          sfgSel = null;
+          if(mv.promo){ sfgAskPromotion(gid, fromSq, mv); }
+          else sfgPlayChess(gid, st, idx, { from: fromSq });
+          return;
+        }
+        if(pc && pc[0]===myColor){
+          var ms = sfgLegalMoves(st, idx);
+          sfgSel = ms.length ? {gid:gid, from:idx, moves:ms} : null;
+          h(snap);                                   /* re-render to show selection */
+        } else {
+          sfgSel=null; h(snap);
+        }
+      };
+    });
+  };
+  ref.on('value', h);
+  sfgSubs[gid] = function(){ try{ ref.off('value',h); }catch(e){} delete sfgSubs[gid]; };
+}
+function sfgAskPromotion(gid, from, mv){
+  /* small inline chooser — reuses toast styling area, appended to body */
+  var old = document.getElementById('sfg-promo'); if(old) old.remove();
+  var el = document.createElement('div');
+  el.id='sfg-promo';
+  el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;display:flex;align-items:center;justify-content:center';
+  var mk = function(piece){
+    return '<button data-p="'+piece+'" style="width:52px;height:52px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;color:#d8c9ff;display:grid;place-items:center;padding:6px">'+SFG_PIECE_SVG[piece]+'</button>';
+  };
+  el.innerHTML = '<div style="display:flex;gap:8px;padding:14px;background:#141021;border:1px solid rgba(139,92,246,.35);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.7)">'
+    + '<div style="position:absolute"></div>'
+    + mk('Q')+mk('R')+mk('B')+mk('N')
+    + '<button data-p="cancel" style="width:36px;height:52px;border:0;background:transparent;color:#8d84a8;cursor:pointer;font-size:1.1rem">×</button></div>';
+  el.style.position='fixed';
+  document.body.appendChild(el);
+  el.addEventListener('click', function(ev){
+    var b = ev.target.closest('button[data-p]'); if(!b) return;
+    el.remove();
+    if(b.getAttribute('data-p')==='cancel') return;
+    sfgPlayChess(gid, null, null, { from:from, to:mv.to, promo:true, promoPiece:b.getAttribute('data-p') });
+  });
+}
+function sfgPlayChess(gid, st, to, pre){
+  /* pre: {from,to} always supplied by the board's click handler; promo fields for the picker */
+  if(!db || !gid || !pre || !pre.from) return;
+  var from = pre.from;
+  if(pre.promo){ to = pre.to; }
+  db.ref('games/'+gid).transaction(function(cur){
+    if(!cur || cur.status!=='active') return;
+    var s = sfgFenToState(cur.fen);
+    var iAmP1 = key(cur.p1)===key(gcUser);
+    var myColor = iAmP1 ? 'w' : 'b';
+    if(s.turn!==myColor) return;                                  /* not my move anymore */
+    var mv;
+    if(pre && pre.promo){
+      mv = { to:pre.to, promo:true, promoPiece:pre.promoPiece };
+    } else {
+      var legal = sfgLegalMoves(s, from).filter(function(m){ return m.to===to && (!m.promo || (pre&&pre.promo)); });
+      if(!legal.length) return;
+      mv = legal[0];
+      if(pre && pre.promo){ mv.promoPiece = pre.promoPiece; }
+    }
+    var ns = sfgApplyMove(s, from, mv);
+    var stat = sfgGameStatus(ns);
+    var upd = { fen:sfgStateToFen(ns) };
+    if(stat.over){
+      upd.status='done';
+      upd.winner = stat.result==='draw' ? 'draw' : (stat.result==='w' ? cur.p1 : cur.p2);
+      upd.reason = stat.reason;
+    }
+    upd.lastMove = { from:from, to:mv.to };
+    for(var k in upd) cur[k]=upd[k];
+    return cur;
+  }).then(function(res){
+    var snap = res && res.snapshot ? res.snapshot : null;
+    var g = snap ? snap.val() : null;
+    if(res && res.committed && g && g.status==='done' && key(g.winner)===key(gcUser)) awardBadge(key(gcUser),'chess_win');
+  }).catch(function(){ toast('move failed — try again','warn'); });
+}
+
+/* ---------- dispatcher: read the game record, then render the right board ---------- */
+function sfgGameBox(gid, container){
+  if(!db || !gid) return;
+  db.ref('games/'+gid).get().then(function(snap){
+    var g = snap.val();
+    if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
+    if(g.game==='chess') sfgRenderChess(gid, container);
+    else sfgRenderTtt(gid, container);
+  }).catch(function(){ container.innerHTML='<div class="sfg-note">could not load game</div>'; });
+}
