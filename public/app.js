@@ -1984,6 +1984,7 @@ var BADGE_DEFS = {
   social:{label:'social',icon:'users',desc:'Made a friend'},
   ttt_win:{label:'tictactoe',icon:'trophy',desc:'Won tic-tac-toe'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   reactor:{label:'reactor',icon:'zap',desc:'Used 25 reactions'},
   gamer:{label:'gamer',icon:'gamepad-2',desc:'Played 10 games'}
 };
@@ -2875,8 +2876,8 @@ function msgEl(msg, msgKey, path, opts) {
   var reactNode = renderReactions(msg, msgKey, path);
   main.appendChild(reactNode);
   if (msg.tttGameId) { var boardBox = document.createElement('div'); main.appendChild(boardBox); setTimeout(function () { sfgRenderTtt(msg.tttGameId, boardBox); }, 0); }
-  if (msg.inviteId) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.inviteId, invBox); }, 0); }
-  if (msg.gameId) { var gBox = document.createElement('div'); main.appendChild(gBox); setTimeout(function () { if (msg.game === 'chess' || (msg.gameId && !msg.tttGameId)) sfgGameBox(msg.gameId, gBox); }, 0); }
+  if (msg.gameId && msg.invite) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.gameId, invBox); }, 0); }
+  else if (msg.gameId) { var gBox = document.createElement('div'); main.appendChild(gBox); setTimeout(function () { sfgGameBox(msg.gameId, gBox); }, 0); }
 
   var editable = self && !mediaUrl && !msg.tttGameId && !!text;
   d._msg = msg; d._key = msgKey; d._path = path; d._text = text; d._editable = editable;
@@ -4829,12 +4830,15 @@ renderDefaultShortcuts();
 
 /* ═══════════════════════════════════════════════════════════════════
    STARFALL CHAT GAMES — invites, picker, tic-tac-toe, chess
-   Data model (Firebase RTDB):
-     gameInvites/<id>  {game:'ttt'|'chess', from, to, scope:'global'|'dm',
-                        room (global only), createdAt, status:'open'}
-     games/<id>        {game, p1, p2, status:'active'|'done', winner,
-                        board, turn, ...chess state, createdAt}
-   Invite messages carry inviteId; accepted games carry gameId.
+   Data model (Firebase RTDB) — everything lives under games/ (a node the
+   DB rules already allow; no separate invite node is needed):
+     games/<id>  {game:'ttt'|'chess', p1, p2, to?, scope, room?,
+                  status:'open'|'active'|'declined'|'done',
+                  winner?, board/fen, turn, lastMove?, createdAt}
+   The invite is a games/ record with status:'open' and p2 empty. The
+   thread message carries the gameId; accept = transaction open->active
+   (race-safe), decline = transaction open->declined. When the invite is
+   accepted, the card flips itself into the live board.
    ═══════════════════════════════════════════════════════════════════ */
 
 var GAME_DEFS = {
@@ -4911,144 +4915,134 @@ function sfgOpenPicker(game, channel){
 }
 
 /* ---------- sending invites ---------- */
+/* ---------- sending invites ----------
+   The invite IS a games/ record created up-front with status:'open' (p2 empty).
+   The thread message carries the gameId, so the card renders from the same node
+   that later drives the board — no separate invite node, no extra DB rules. */
 async function sfgSendInvite(game, opponent, scope){
-  /* opponent null + scope 'global' -> random-person invite (anyone may accept) */
-  var inviteId=null;
+  if(!db || !gcUser) return;
+  /* 1. create the game record in 'open' state (creator is p1 / white / x) */
+  var gid = null;
   try{
-    var ref = db.ref('gameInvites').push();
-    var inv = { game:game, from:gcUser, scope:scope, createdAt:Date.now(), status:'open' };
-    if(opponent) inv.to = opponent;
-    if(scope==='global') inv.room = activeChatRoom;
-    await ref.set(inv);
-    inviteId = ref.key;
-  }catch(e){ toast('could not send invite','warn'); return; }
+    var gRef = db.ref('games').push();
+    var g = game==='ttt'
+      ? { game:'ttt', p1:gcUser, p2:null, board:'---------', turn:'x', status:'open', scope:scope, createdAt:Date.now() }
+      : { game:'chess', p1:gcUser, p2:null, fen:SFG_CHESS_START, turn:'w', status:'open', scope:scope, createdAt:Date.now() };
+    if(opponent) g.to = opponent;
+    if(scope==='global') g.room = activeChatRoom;
+    if(scope==='group' && activeGrp){ g.room = activeGrp; }
+    await gRef.set(g);
+    gid = gRef.key;
+  }catch(e){ toast('could not create game: '+(e&&e.message||'db error'),'warn'); return; }
+  /* 2. post the invite message carrying the gameId */
   if(scope==='dm' && opponent){
-    /* direct invite lands in their DMs (and mine, so I keep a copy) */
     var cid = dmCid(gcUser, opponent), now = Date.now();
     try{
-      await db.ref('dms/'+cid).push({from:gcUser, text:'', inviteId:inviteId, timestamp:now});
-      var prev = '🎮 '+GAME_DEFS[game].name+' invite';
+      await db.ref('dms/'+cid).push({from:gcUser, text:'', gameId:gid, game:game, invite:true, timestamp:now});
+      var prev = '\ud83c\udfae '+GAME_DEFS[game].name+' invite';
       db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:prev,lastTime:now,otherUser:opponent});
       db.ref('userDMs/'+key(opponent)+'/'+cid).update({lastMsg:prev,lastTime:now,otherUser:gcUser});
       toast('invite sent to '+opponent,'success');
-    }catch(e){ toast('could not send invite','warn'); }
+    }catch(e){ toast('could not send invite: '+(e&&e.message||'db error'),'warn'); }
   } else {
-    /* open invite in the current global room (or group thread) */
     var path = (scope==='group' && activeGrp) ? 'groupMessages/'+activeGrp : chatRoomPath(activeChatRoom);
     var payload = scope==='group'
-      ? {username:gcUser, text:'', inviteId:inviteId, timestamp:Date.now(), pfp:gcPfp||''}
-      : {username:gcUser, text:'', inviteId:inviteId, timestamp:Date.now(), pfp:gcPfp||'', channel:activeChatRoom};
+      ? {username:gcUser, text:'', gameId:gid, game:game, invite:true, timestamp:Date.now(), pfp:gcPfp||''}
+      : {username:gcUser, text:'', gameId:gid, game:game, invite:true, timestamp:Date.now(), pfp:gcPfp||'', channel:activeChatRoom};
     try{
       await db.ref(path).push(payload);
       if(scope==='group' && activeGrpData){
         var ml=activeGrpData.memberList||[], nw=Date.now();
-        for(var i=0;i<ml.length;i++) db.ref('userGroups/'+key(ml[i])+'/'+activeGrp).update({lastMsg:'🎮 game invite',lastTime:nw});
+        for(var i=0;i<ml.length;i++) db.ref('userGroups/'+key(ml[i])+'/'+activeGrp).update({lastMsg:'\ud83c\udfae game invite',lastTime:nw});
       }
       toast(opponent ? 'invite sent' : 'invite posted — anyone can accept','success');
-    }catch(e){ toast('could not send invite','warn'); }
+    }catch(e){ toast('could not send invite: '+(e&&e.message||'db error'),'warn'); }
   }
 }
 
-/* ---------- accepting ---------- */
-async function sfgAcceptInvite(inviteId, btn){
-  if(!db || !gcUser || !inviteId) return;
-  var invRef = db.ref('gameInvites/'+inviteId);
-  var game = null;
-  /* race-safe: transaction flips open -> accepted exactly once.
-     returning undefined ABORTS the transaction (no write). */
-  var res = await invRef.transaction(function(cur){
-    if(!cur || cur.status!=='open') return;              /* gone / already taken */
-    if(cur.to && key(cur.to)!==key(gcUser)) return;      /* addressed to someone else */
-    if(!cur.to && key(cur.from)===key(gcUser)) return;   /* can't accept your own open invite */
-    cur.status='accepted'; cur.by=gcUser; cur.at=Date.now();
-    return cur;
-  });
+/* ---------- accepting ----------
+   One transaction on the game record: open -> active, p2 filled. Race-safe:
+   the second acceptor sees status!=='open' and aborts. */
+async function sfgAcceptInvite(gid, btn){
+  if(!db || !gcUser || !gid) return;
+  var res;
+  try{
+    res = await db.ref('games/'+gid).transaction(function(cur){
+      if(!cur || cur.status!=='open') return;              /* gone / already taken */
+      if(cur.to && key(cur.to)!==key(gcUser)) return;      /* addressed to someone else */
+      if(!cur.to && key(cur.p1)===key(gcUser)) return;     /* can't accept your own open invite */
+      cur.status='active'; cur.p2=gcUser; cur.acceptedAt=Date.now();
+      return cur;
+    });
+  }catch(e){ toast('could not accept: '+(e&&e.message||'db error'),'warn'); return; }
   var committed = res && res.committed;
-  var snapshot = res && res.snapshot;
-  var inv = snapshot ? snapshot.val() : null;
-  if(!committed || !inv || inv.status!=='accepted'){
+  var g = res && res.snapshot ? res.snapshot.val() : null;
+  if(!committed || !g || g.status!=='active'){
     if(btn){ btn.disabled=true; btn.textContent='someone beat you to it'; }
     return;
   }
-  /* creator is p1/white/x, acceptor is p2/black/o */
-  var g = null;
-  try{
-    var gRef = db.ref('games').push();
-    if(inv.game==='ttt'){
-      g = { game:'ttt', p1:inv.from, p2:gcUser, board:'---------', turn:'x', status:'active', createdAt:Date.now() };
-    } else {
-      g = { game:'chess', p1:inv.from, p2:gcUser, fen:SFG_CHESS_START, turn:'w', status:'active', createdAt:Date.now() };
-    }
-    await gRef.set(g);
-    await invRef.update({ gameId:gRef.key });
-    /* board message into the right thread */
-    if(inv.scope==='dm'){
-      var cid = dmCid(inv.from, gcUser), now = Date.now();
-      await db.ref('dms/'+cid).push({from:inv.from, text:'', gameId:gRef.key, timestamp:now});
-      db.ref('userDMs/'+key(inv.from)+'/'+cid).update({lastMsg:'🎮 '+GAME_DEFS[inv.game].name+' started',lastTime:now,otherUser:gcUser});
-      db.ref('userDMs/'+key(gcUser)+'/'+cid).update({lastMsg:'🎮 '+GAME_DEFS[inv.game].name+' started',lastTime:now,otherUser:inv.from});
-    }
-    if(inv.scope==='group'){
-      var gpath = 'groupMessages/'+inv.room;
-      await db.ref(gpath).push({username:inv.from, text:'', gameId:gRef.key, timestamp:Date.now(), pfp:''});
-    } else {
-      await db.ref(chatRoomPath(inv.room||'general')).push({username:inv.from, text:'', gameId:gRef.key, timestamp:Date.now(), pfp:'', channel:inv.room||'general'});
-    }
-    if(btn){ btn.disabled=true; btn.textContent='accepted — board is up'; }
-  }catch(e){ toast('could not start game: '+e.message,'warn'); }
+  if(btn){ btn.disabled=true; btn.textContent='accepted — board is up'; }
+  /* the invite card live-flips to the board via its own value listener */
 }
 
-/* ---------- decline (direct invites only) ---------- */
-function sfgDeclineInvite(inviteId, btn){
-  if(!db || !inviteId) return;
-  db.ref('gameInvites/'+inviteId).update({status:'declined', at:Date.now()}).catch(function(){});
+/* ---------- decline ---------- */
+function sfgDeclineInvite(gid, btn){
+  if(!db || !gid) return;
+  db.ref('games/'+gid).transaction(function(cur){
+    if(!cur || cur.status!=='open') return;
+    if(cur.to && key(cur.to)!==key(gcUser)) return;        /* only the addressee may decline */
+    cur.status='declined'; cur.declinedAt=Date.now();
+    return cur;
+  }).catch(function(){});
   if(btn){ btn.disabled=true; btn.textContent='declined'; }
 }
 
-/* ---------- per-card invite listeners already live-update on status change,
-   so no global invite watcher is needed ---------- */
-
-/* ---------- render: invite card attached to a message ---------- */
-function sfgRenderInvite(inviteId, container){
-  if(!db || !inviteId) return;
-  var ref = db.ref('gameInvites/'+inviteId);
+/* ---------- render: invite card attached to a message ----------
+   Reads the game record; while status==='open' it shows the invite UI, and
+   flips itself into the live board the moment the invite is accepted. */
+function sfgRenderInvite(gid, container){
+  if(!db || !gid) return;
+  if(sfgSubs['inv_'+gid]){ try{ sfgSubs['inv_'+gid](); }catch(e){} }
+  var ref = db.ref('games/'+gid);
   var h = function(snap){
-    var inv = snap.val();
-    if(!inv){ container.innerHTML='<div class="sfg-note">invite expired</div>'; return; }
-    var def = GAME_DEFS[inv.game] || GAME_DEFS.ttt;
-    var from = inv.from || '?';
-    var mine = key(from)===key(gcUser);
-    var toMe = !inv.to || key(inv.to)===key(gcUser);
-    var html = '<div class="sfg-card" data-invite="'+escAttr(inviteId)+'">'
-      + '<div class="sfg-head"><span class="sfg-ic"><i data-lucide="'+def.icon+'"></i></span><div class="sfg-tt"><b>'+esc(def.name)+'</b><span>'+esc(mine ? (inv.to?('invite to '+inv.to):'open invite') : 'invite from '+from)+'</span></div></div>';
-    if(inv.scope==='global' || inv.scope==='group'){
-      html += '<div class="sfg-vs"><span class="sfg-p"><em>'+esc(from)+'</em></span><span class="sfg-dotv">VS</span><span class="sfg-p"><em>'+(inv.to?esc(inv.to):'anyone')+'</em></span></div>';
+    var g = snap.val();
+    if(!g){ container.innerHTML='<div class="sfg-note">invite expired</div>'; return; }
+    if(g.status!=='open' && g.status!=='declined'){
+      /* accepted: this card becomes the live board */
+      container.innerHTML='';
+      if(g.game==='chess') sfgRenderChess(gid, container);
+      else sfgRenderTtt(gid, container);
+      return;
     }
-    if(inv.status==='open'){
+    var def = GAME_DEFS[g.game] || GAME_DEFS.ttt;
+    var from = g.p1 || '?';
+    var mine = key(from)===key(gcUser);
+    var toMe = !g.to || key(g.to)===key(gcUser);
+    var html = '<div class="sfg-card" data-invite="'+escAttr(gid)+'">'
+      + '<div class="sfg-head"><span class="sfg-ic"><i data-lucide="'+def.icon+'"></i></span><div class="sfg-tt"><b>'+esc(def.name)+'</b><span>'+esc(mine ? (g.to?('invite to '+g.to):'open invite') : 'invite from '+from)+'</span></div></div>';
+    html += '<div class="sfg-vs"><span class="sfg-p"><em>'+esc(from)+'</em></span><span class="sfg-dotv">VS</span><span class="sfg-p"><em>'+(g.to?esc(g.to):'anyone')+'</em></span></div>';
+    if(g.status==='open'){
       if(mine){
         html += '<div class="sfg-act"><button class="sfg-btn no" disabled>waiting…</button></div>'
-             +  '<div class="sfg-note">'+(inv.to?'they can accept it from your chat':'anyone in the chat can accept')+'</div>';
+             +  '<div class="sfg-note">'+(g.to?'they can accept it from your chat':'anyone in the chat can accept')+'</div>';
       } else if(toMe){
-        html += '<div class="sfg-act"><button class="sfg-btn yes" data-acc="'+escAttr(inviteId)+'"><i data-lucide="check"></i>accept</button><button class="sfg-btn no" data-dec="'+escAttr(inviteId)+'">decline</button></div>';
+        html += '<div class="sfg-act"><button class="sfg-btn yes" data-acc="'+escAttr(gid)+'"><i data-lucide="check"></i>accept</button><button class="sfg-btn no" data-dec="'+escAttr(gid)+'">decline</button></div>';
       } else {
-        html += '<div class="sfg-act"><button class="sfg-btn no" disabled>invite for '+esc(inv.to)+'</button></div>';
+        html += '<div class="sfg-act"><button class="sfg-btn no" disabled>invite for '+esc(g.to)+'</button></div>';
       }
-    } else if(inv.status==='accepted'){
-      html += '<div class="sfg-act"><button class="sfg-btn yes" disabled>accepted ✓</button></div><div class="sfg-note">board is in the chat</div>';
     } else {
       html += '<div class="sfg-act"><button class="sfg-btn no" disabled>declined</button></div>';
     }
     html += '</div>';
     container.innerHTML = html;
     var acc = container.querySelector('[data-acc]');
-    if(acc) acc.onclick = function(){ sfgAcceptInvite(inviteId, acc); };
+    if(acc) acc.onclick = function(){ sfgAcceptInvite(gid, acc); };
     var dec = container.querySelector('[data-dec]');
-    if(dec) dec.onclick = function(){ sfgDeclineInvite(inviteId, dec); };
+    if(dec) dec.onclick = function(){ sfgDeclineInvite(gid, dec); };
     if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
   };
   ref.on('value', h);
-  var un = function(){ try{ ref.off('value', h); }catch(e){} delete sfgSubs['inv_'+inviteId]; };
-  sfgSubs['inv_'+inviteId] = un;
+  sfgSubs['inv_'+gid] = function(){ try{ ref.off('value', h); }catch(e){} delete sfgSubs['inv_'+gid]; };
 }
 
 /* ═══════════ TIC-TAC-TOE BOARD ═══════════ */
