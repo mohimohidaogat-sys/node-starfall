@@ -1988,6 +1988,8 @@ var BADGE_DEFS = {
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   reactor:{label:'reactor',icon:'zap',desc:'Used 25 reactions'},
   gamer:{label:'gamer',icon:'gamepad-2',desc:'Played 10 games'}
 };
@@ -4852,13 +4854,20 @@ var GAME_DEFS = {
   ttt:   { name:'tic-tac-toe', icon:'grid-3x3',  tag:'3 in a row wins' },
   chess: { name:'chess',       icon:'crown',     tag:'checkmate to win' }
 };
+/* ── the piece set: classic Staunton silhouettes, 45×45 viewBox ──
+     Each piece is a group of filled shapes (fill=currentColor) on a
+     two-tier plinth, with a rim stroke driven by --rim and detail marks
+     (knight eye/nostril, bishop slit) in --det. CSS sets both per color:
+     white pieces get a dark rim, black pieces a LIGHT rim + glow so they
+     stay readable on the dark squares. */
+var SFG_BASE = '<rect x="13" y="33.2" width="19" height="3.6" rx="1.6"/><rect x="10.5" y="36.2" width="24" height="4.6" rx="2"/>';
 var SFG_PIECE_SVG = {
-  k:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 2.3L16.5 3l.4 2.9 2.9.4-1.3 2.7L21 10.5l-2.2 1.9L20.7 15l-2.8.9.5 2.9-2.9-.3L14 21l-2-2-2 2-1.5-2.5-2.9.3.5-2.9-2.8-.9 1.9-2.6L3 10.5l2.5-1.5L4.2 6.3l2.9-.4L7.5 3l2.7 1.3L12 2z"/></svg>',
-  q:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 20h16v2H4v-2zm0-2l-1.5-9L6 11l3-6 3 6 3-6 3 6 3.5-2L20 18H4z"/></svg>',
-  r:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 20h14v-2H5v2zM4 7l2-3h3v2h2V4h2v2h2V4h3l2 3v10H4V7z"/></svg>',
-  b:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c1 0 2 .9 2 2 0 .6-.3 1.1-.7 1.5C14.7 7.5 16 9.6 16 12c0 1.6-.6 3-1.5 4H9.5C8.6 15 8 13.6 8 12c0-2.4 1.3-4.5 2.7-5.5C10.3 6.1 10 5.6 10 5c0-1.1 1-2 2-2zM7 18h10l1.5 3h-13L7 18z"/></svg>',
-  n:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 20h12v-2h-2.5c1.7-1.3 2.9-3 3.3-5.2l1.4.9.8-1.6-2.4-1.4C18.3 7.6 15.7 5 12 5c-.6 0-1.2.1-1.7.2L9 3 7.5 5.5 9 7c-1.5 1-2.5 2.4-2.9 4.1L3.5 13l.8 1.6 1.6-.9c.2 1.2.7 2.3 1.4 3.3H6v2z"/></svg>',
-  p:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4c1.7 0 3 1.6 3 3.5S13.7 11 12 11 9 9.4 9 7.5 10.3 4 12 4zm-3.5 8h7c1 1.4 1.7 3 1.9 4.5L19 16v4H5v-4l1.6.5c.2-1.5.9-3.1 1.9-4.5z"/></svg>'
+  k:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><path d="M21.3 3.8h2.4v2.9h2.9v2.4h-2.9v2.9h-2.4v-2.9h-2.9V6.7h2.9z"/><rect x="21.4" y="11.9" width="2.2" height="2.2"/><path d="M22.5 13.4c-4.2 0-7.1 2.6-7.1 6.2v.8h14.2v-.8c0-3.6-2.9-6.2-7.1-6.2z"/><rect x="13.6" y="20.2" width="17.8" height="2.5" rx="1.2"/><path d="M15.6 23.6c-.1 3.4-1 6.8-2.4 9.8h18.6c-1.4-3-2.3-6.4-2.4-9.8z"/>' + SFG_BASE + '</g></svg>',
+  q:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><path d="M12.9 19 L14 9.7 L16.2 14.6 L18.5 8.1 L20.3 12.9 L22.5 6 L24.7 12.9 L26.5 8.1 L28.8 14.6 L31 9.7 L32.1 19 Z"/><circle cx="14" cy="8.3" r="1.35"/><circle cx="18.5" cy="6.7" r="1.35"/><circle cx="22.5" cy="4.6" r="1.5"/><circle cx="26.5" cy="6.7" r="1.35"/><circle cx="31" cy="8.3" r="1.35"/><rect x="12" y="18.7" width="21" height="2.5" rx="1.2"/><path d="M15.1 21.9 C15 25.8 14 29.7 12.4 33.4 L32.6 33.4 C31 29.7 30 25.8 29.9 21.9 Z"/>' + SFG_BASE + '</g></svg>',
+  r:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><path d="M12.6 9.2h4.5v3.3h4v-3.3h2.8v3.3h4v-3.3h4.5v7.6h-19.8z"/><rect x="11.4" y="16.4" width="22.2" height="2.3" rx="1"/><path d="M14.6 19.4 L30.4 19.4 L32.4 33.4 L12.6 33.4 Z"/>' + SFG_BASE + '</g></svg>',
+  b:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><circle cx="22.5" cy="5.1" r="1.9"/><path d="M22.5 7 C26.2 9.6 28.1 13 28.1 16.8 C28.1 20.9 25.6 23.7 22.5 23.7 C19.4 23.7 16.9 20.9 16.9 16.8 C16.9 13 18.8 9.6 22.5 7 Z"/><ellipse cx="22.5" cy="25.6" rx="6.2" ry="2"/><path d="M17.6 26.9 C18.7 29.6 17.7 31.6 16.2 33.4 L28.8 33.4 C27.3 31.6 26.3 29.6 27.4 26.9 Z"/>' + SFG_BASE + '</g><path d="M22.5 11.5 L22.5 20" fill="none" stroke="var(--det,#8d84a8)" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  n:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><path d="M13.1 33.4 C12.4 29.2 12.7 25.6 14.1 22.6 C14.9 20.9 15.7 19.6 15.8 18.3 C15.85 17.5 15.4 17 14.7 16.8 L11.7 16 C10.5 15.7 9.9 14.9 10.1 14 C10.3 13.1 11.1 12.6 12.2 12.7 L15.4 13.2 C17.4 10.6 19.9 9.1 22.7 8.9 L23.9 5 L26.4 7.8 C29.6 9.6 31.9 12.6 33 16.6 C33.9 19.9 34.1 24.1 33.7 28.1 C33.5 30.1 33.3 31.8 33.3 33.4 Z"/>' + SFG_BASE + '</g><circle cx="17.6" cy="15.1" r="1" fill="var(--det,#8d84a8)"/><circle cx="12.1" cy="14.2" r=".62" fill="var(--det,#8d84a8)"/></svg>',
+  p:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><circle cx="22.5" cy="13.2" r="5.4"/><ellipse cx="22.5" cy="21" rx="6.6" ry="2.1"/><path d="M16.8 21.8 C16.6 25.6 15.4 29.6 13.6 33.4 L31.4 33.4 C29.6 29.6 28.4 25.6 28.2 21.8 Z"/>' + SFG_BASE + '</g></svg>'
 };
 /* THE FIX: board squares store types UPPERCASE ('wK','bQ',…) while the svg
    map is keyed lowercase — a direct SFG_PIECE_SVG[p[1]] lookup returned
@@ -5437,12 +5446,14 @@ function sfgAskPromotion(gid, from, mv){
   var el = document.createElement('div');
   el.id='sfg-promo';
   el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;display:flex;align-items:center;justify-content:center';
+  /* pieces render with the white skin (any player promoting gets these
+     buttons; the chosen piece's real color comes from the game record) */
   var mk = function(piece){
-    return '<button data-p="'+piece+'" style="width:52px;height:52px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;color:#d8c9ff;display:grid;place-items:center;padding:6px">'+sfgPieceSVG(piece)+'</button>';
+    return '<button data-p="'+piece+'" style="width:54px;height:54px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;display:grid;place-items:center;padding:5px;color:#f5eddc;--rim:#453623;--det:#7a6644;transition:background .13s" onmouseover="this.style.background=\'rgba(139,92,246,.25)\'" onmouseout="this.style.background=\'rgba(20,16,33,.95)\'">'+sfgPieceSVG(piece)+'</button>';
   };
   el.innerHTML = '<div style="display:flex;gap:8px;padding:14px;background:#141021;border:1px solid rgba(139,92,246,.35);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.7)">'
     + mk('Q')+mk('R')+mk('B')+mk('N')
-    + '<button data-p="cancel" style="width:36px;height:52px;border:0;background:transparent;color:#8d84a8;cursor:pointer;font-size:1.1rem">×</button></div>';
+    + '<button data-p="cancel" style="width:36px;height:54px;border:0;background:transparent;color:#8d84a8;cursor:pointer;font-size:1.1rem">×</button></div>';
   document.body.appendChild(el);
   el.addEventListener('click', function(ev){
     var b = ev.target.closest('button[data-p]'); if(!b) return;
