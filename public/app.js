@@ -1985,6 +1985,8 @@ var BADGE_DEFS = {
   ttt_win:{label:'tictactoe',icon:'trophy',desc:'Won tic-tac-toe'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   reactor:{label:'reactor',icon:'zap',desc:'Used 25 reactions'},
   gamer:{label:'gamer',icon:'gamepad-2',desc:'Played 10 games'}
 };
@@ -2878,6 +2880,8 @@ function msgEl(msg, msgKey, path, opts) {
   if (msg.tttGameId) { var boardBox = document.createElement('div'); main.appendChild(boardBox); setTimeout(function () { sfgRenderTtt(msg.tttGameId, boardBox); }, 0); }
   if (msg.gameId && msg.invite) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.gameId, invBox); }, 0); }
   else if (msg.gameId) { var gBox = document.createElement('div'); main.appendChild(gBox); setTimeout(function () { sfgGameBox(msg.gameId, gBox); }, 0); }
+  if (msg.gameId && msg.invite) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.gameId, invBox); }, 0); }
+  if (msg.gameId && msg.invite) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.gameId, invBox); }, 0); }
 
   var editable = self && !mediaUrl && !msg.tttGameId && !!text;
   d._msg = msg; d._key = msgKey; d._path = path; d._text = text; d._editable = editable;
@@ -4830,12 +4834,13 @@ renderDefaultShortcuts();
 
 /* ═══════════════════════════════════════════════════════════════════
    STARFALL CHAT GAMES — invites, picker, tic-tac-toe, chess
-   Data model (Firebase RTDB) — everything lives under games/ (a node the
-   DB rules already allow; no separate invite node is needed):
-     games/<id>  {game:'ttt'|'chess', p1, p2, to?, scope, room?,
-                  status:'open'|'active'|'declined'|'done',
-                  winner?, board/fen, turn, lastMove?, createdAt}
-   The invite is a games/ record with status:'open' and p2 empty. The
+   Data model (Firebase RTDB) — everything lives under ttt/ , the node the
+   DB rules already allow (created for the original tic-tac-toe feature;
+   it accepts any record shape):
+     ttt/<id>  {game:'ttt'|'chess', p1, p2, to?, scope, room?,
+                status:'open'|'active'|'declined'|'done',
+                winner?, board/fen, turn, lastMove?, createdAt}
+   The invite is a ttt/ record with status:'open' and p2 empty. The
    thread message carries the gameId; accept = transaction open->active
    (race-safe), decline = transaction open->declined. When the invite is
    accepted, the card flips itself into the live board.
@@ -4924,7 +4929,7 @@ async function sfgSendInvite(game, opponent, scope){
   /* 1. create the game record in 'open' state (creator is p1 / white / x) */
   var gid = null;
   try{
-    var gRef = db.ref('games').push();
+    var gRef = db.ref('ttt').push();
     var g = game==='ttt'
       ? { game:'ttt', p1:gcUser, p2:null, board:'---------', turn:'x', status:'open', scope:scope, createdAt:Date.now() }
       : { game:'chess', p1:gcUser, p2:null, fen:SFG_CHESS_START, turn:'w', status:'open', scope:scope, createdAt:Date.now() };
@@ -4967,7 +4972,7 @@ async function sfgAcceptInvite(gid, btn){
   if(!db || !gcUser || !gid) return;
   var res;
   try{
-    res = await db.ref('games/'+gid).transaction(function(cur){
+    res = await db.ref('ttt/'+gid).transaction(function(cur){
       if(!cur || cur.status!=='open') return;              /* gone / already taken */
       if(cur.to && key(cur.to)!==key(gcUser)) return;      /* addressed to someone else */
       if(!cur.to && key(cur.p1)===key(gcUser)) return;     /* can't accept your own open invite */
@@ -4988,7 +4993,7 @@ async function sfgAcceptInvite(gid, btn){
 /* ---------- decline ---------- */
 function sfgDeclineInvite(gid, btn){
   if(!db || !gid) return;
-  db.ref('games/'+gid).transaction(function(cur){
+  db.ref('ttt/'+gid).transaction(function(cur){
     if(!cur || cur.status!=='open') return;
     if(cur.to && key(cur.to)!==key(gcUser)) return;        /* only the addressee may decline */
     cur.status='declined'; cur.declinedAt=Date.now();
@@ -5003,12 +5008,15 @@ function sfgDeclineInvite(gid, btn){
 function sfgRenderInvite(gid, container){
   if(!db || !gid) return;
   if(sfgSubs['inv_'+gid]){ try{ sfgSubs['inv_'+gid](); }catch(e){} }
-  var ref = db.ref('games/'+gid);
+  var ref = db.ref('ttt/'+gid);
   var h = function(snap){
     var g = snap.val();
     if(!g){ container.innerHTML='<div class="sfg-note">invite expired</div>'; return; }
     if(g.status!=='open' && g.status!=='declined'){
-      /* accepted: this card becomes the live board */
+      /* accepted: this card becomes the live board. Off THIS invite listener first
+         so it never races the board's own listener with stale re-renders. */
+      un();                                            /* ref.off('value', h) */
+      delete sfgSubs['inv_'+gid];
       container.innerHTML='';
       if(g.game==='chess') sfgRenderChess(gid, container);
       else sfgRenderTtt(gid, container);
@@ -5042,7 +5050,8 @@ function sfgRenderInvite(gid, container){
     if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
   };
   ref.on('value', h);
-  sfgSubs['inv_'+gid] = function(){ try{ ref.off('value', h); }catch(e){} delete sfgSubs['inv_'+gid]; };
+  var un = function(){ try{ ref.off('value', h); }catch(e){} delete sfgSubs['inv_'+gid]; };
+  sfgSubs['inv_'+gid] = un;
 }
 
 /* ═══════════ TIC-TAC-TOE BOARD ═══════════ */
@@ -5050,7 +5059,7 @@ function sfgFindTttWinner(b){ for(var i=0;i<TTT_LINES.length;i++){ var L=TTT_LIN
 function sfgRenderTtt(gid, container){
   if(!db || !gid) return;
   if(sfgSubs[gid]){ try{ sfgSubs[gid](); }catch(e){} }   /* off any previous listener for this game */
-  var ref = db.ref('games/'+gid);
+  var ref = db.ref('ttt/'+gid);
   var h = function(snap){
     var g = snap.val();
     if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
@@ -5088,7 +5097,7 @@ function sfgRenderTtt(gid, container){
         if(w){ updates.status='done'; updates.winner=(w.sym==='x')?g.p1:g.p2; }
         else if(nb.indexOf('-')===-1){ updates.status='done'; updates.winner='draw'; }
         else updates.turn = (mySym==='x')?'o':'x';
-        db.ref('games/'+gid).update(updates).then(function(){
+        db.ref('ttt/'+gid).update(updates).then(function(){
           if(w && (w.sym==='x'?g.p1:g.p2)===gcUser) awardBadge(key(gcUser),'ttt_win');
         }).catch(function(){ toast('move failed — try again','warn'); });
       };
@@ -5275,7 +5284,7 @@ function sfgSqName(i){ return String.fromCharCode(97+(i%8)) + (8-Math.floor(i/8)
 function sfgRenderChess(gid, container){
   if(!db || !gid) return;
   if(sfgSubs[gid]){ try{ sfgSubs[gid](); }catch(e){} }   /* off any previous listener for this game */
-  var ref = db.ref('games/'+gid);
+  var ref = db.ref('ttt/'+gid);
   var h = function(snap){
     var g = snap.val();
     if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
@@ -5369,7 +5378,7 @@ function sfgPlayChess(gid, st, to, pre){
   if(!db || !gid || !pre || !pre.from) return;
   var from = pre.from;
   if(pre.promo){ to = pre.to; }
-  db.ref('games/'+gid).transaction(function(cur){
+  db.ref('ttt/'+gid).transaction(function(cur){
     if(!cur || cur.status!=='active') return;
     var s = sfgFenToState(cur.fen);
     var iAmP1 = key(cur.p1)===key(gcUser);
@@ -5405,7 +5414,7 @@ function sfgPlayChess(gid, st, to, pre){
 /* ---------- dispatcher: read the game record, then render the right board ---------- */
 function sfgGameBox(gid, container){
   if(!db || !gid) return;
-  db.ref('games/'+gid).get().then(function(snap){
+  db.ref('ttt/'+gid).get().then(function(snap){
     var g = snap.val();
     if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
     if(g.game==='chess') sfgRenderChess(gid, container);
