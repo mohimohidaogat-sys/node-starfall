@@ -1511,7 +1511,7 @@ body.site-open .dock-handle{display:flex}
 .sfg-ttt .c.winline svg{filter:drop-shadow(0 0 6px rgba(52,211,153,.8))}
 
 /* ---- chess board ---- */
-.sfg-chess{display:grid;grid-template-columns:repeat(8,34px);grid-template-rows:repeat(8,34px);border-radius:10px;overflow:hidden;border:1px solid rgba(139,92,246,.35);box-shadow:0 6px 20px rgba(0,0,0,.45);user-select:none;touch-action:manipulation}
+.sfg-chess{display:grid;grid-template-columns:repeat(8,34px);grid-template-rows:repeat(8,34px);border-radius:10px;overflow:hidden;border:1px solid rgba(139,92,246,.35);box-shadow:0 6px 20px rgba(0,0,0,.45);user-select:none;touch-action:none;-webkit-user-select:none}
 .sfg-chess .sq{position:relative;display:grid;place-items:center;font-size:22px;line-height:1;cursor:default}
 .sfg-chess .sq.light{background:#332b4e}
 .sfg-chess .sq.dark{background:#221c38}
@@ -1522,16 +1522,54 @@ body.site-open .dock-handle{display:flex}
 .sfg-chess .sq.dest::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(52,211,153,.45) 0%,rgba(52,211,153,.28) 26%,transparent 34%);border-radius:50%}
 .sfg-chess .sq.dest.opp::after{inset:2px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 3px rgba(248,113,113,.55)}
 .sfg-chess .sq.last{box-shadow:inset 0 0 0 2px rgba(251,191,36,.35)}
+/* drag target ring + check glow */
+.sfg-chess .sq.over{box-shadow:inset 0 0 0 3px rgba(52,211,153,.85);background-color:rgba(52,211,153,.12)}
+.sfg-chess .sq.checksq::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,rgba(248,113,113,.55),rgba(248,113,113,.22) 55%,transparent 75%);pointer-events:none;animation:sfgPulse 1.1s ease-in-out infinite}
+@keyframes sfgPulse{0%,100%{opacity:.55}50%{opacity:1}}
 /* .pc fills its square and centers the svg on a grid — svg percentages
    resolve against the square, never an indefinite inline box, so pieces
    are pixel-centered at every board size (fixes the pawn drift in the
    big stage). Piece colors: rim/detail are CSS vars consumed by the svg
    (stroke:var(--rim), var(--det)); black pieces get a LIGHT rim so they
    read clearly on the dark squares instead of melting into them. */
-.sfg-chess .sq .pc{position:absolute;inset:0;display:grid;place-items:center;z-index:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+.sfg-chess .sq .pc{position:absolute;inset:0;display:grid;place-items:center;z-index:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55));will-change:transform}
 .sfg-chess .sq .pc.w{color:#f5eddc;--rim:#453623;--det:#7a6644}
 .sfg-chess .sq .pc.b{color:#3a2f5f;--rim:#c3b5f0;--det:#a795e0;filter:drop-shadow(0 0 2.5px rgba(0,0,0,.6)) drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .sfg-chess .sq .pc.w svg,.sfg-chess .sq .pc.b svg{width:84%;height:84%;display:block}
+/* drag: lifted piece follows the pointer; the source square dims */
+.sfg-ghost{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;display:grid;place-items:center;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6));transition:transform .05s linear}
+.sfg-ghost svg{width:100%;height:100%}
+.sfg-chess .sq .pc.drag-src{opacity:.35}
+/* capture ghost: the taken piece dissolves in place */
+.sfg-chess .sq .pc.sfg-capghost{z-index:0;animation:sfgCapFade .3s ease-out forwards}
+@keyframes sfgCapFade{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(.7)}}
+/* pieces "land" with a tiny settle when a move ends */
+.sfg-chess .sq .pc{transition:transform .22s cubic-bezier(.25,.9,.3,1.12)}
+
+/* ---- chess layout: board + move panel side by side ---- */
+.sfg-boardhold{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sfg-mvpanel{width:100%;max-width:280px}
+.sfg-mvbox{background:rgba(0,0,0,.3);border:1px solid rgba(139,92,246,.25);border-radius:10px;overflow:hidden}
+.sfg-mvhead{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:rgba(139,92,246,.12);border-bottom:1px solid rgba(139,92,246,.25)}
+.sfg-mvhead .mvttl{font:800 .64rem var(--font-ui);color:#c4b5fd;letter-spacing:.04em;text-transform:uppercase}
+.sfg-mvhead b{font:700 .62rem var(--font-ui);color:#8d84a8}
+.sfg-mvlist{max-height:132px;overflow-y:auto;padding:3px 4px}
+.sfg-mvlist::-webkit-scrollbar{width:5px}
+.sfg-mvlist::-webkit-scrollbar-thumb{background:rgba(139,92,246,.35);border-radius:3px}
+.mvr{display:grid;grid-template-columns:26px 1fr 1fr;align-items:center;padding:2px 6px;border-radius:6px}
+.mvr:nth-child(odd){background:rgba(255,255,255,.025)}
+.mvn{font:700 .62rem var(--font-ui);color:#6f6880}
+.mv{font:600 .72rem var(--font-ui);color:#d6cfee;padding:2px 6px;border-radius:5px}
+.mv.cur{background:rgba(139,92,246,.28);color:#f1eaff;box-shadow:inset 0 0 0 1px rgba(139,92,246,.4)}
+.mvnone{font:600 .68rem var(--font-ui);color:#6f6880;text-align:center;padding:10px 0}
+/* captured material strip */
+.sfg-caps{display:flex;justify-content:space-between;gap:6px;padding:5px 10px;border-bottom:1px solid rgba(139,92,246,.15)}
+.capside{display:flex;align-items:center;gap:1px;min-height:16px}
+.capside b{font:800 .62rem var(--font-ui);color:#34d399;margin-left:4px}
+.mcap{width:15px;height:15px;display:inline-block;position:relative}
+.mcap svg{width:100%;height:100%;display:block}
+.mcap.w{color:#f5eddc;--rim:#453623;--det:#7a6644}
+.mcap.b{color:#3a2f5f;--rim:#c3b5f0;--det:#a795e0}
 
 /* ---- picker modal ---- */
 #modal-sfgame .modal{max-width:330px;padding:18px;background:rgba(22,20,32,.98);border:1px solid rgba(139,92,246,.4);box-shadow:0 24px 60px rgba(0,0,0,.8),0 0 40px rgba(139,92,246,.12)}
@@ -1586,14 +1624,23 @@ body.site-open .dock-handle{display:flex}
 #sfg-stage .sfg-x{width:32px;height:32px;flex-shrink:0;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cfc6e8;border-radius:9px;font-size:1.05rem;line-height:1;cursor:pointer;transition:background .14s}
 #sfg-stage .sfg-x:hover{background:rgba(255,255,255,.14);color:#fff}
 #sfg-stage .sfgst-body{margin-top:12px}
-#sfg-stage .sfg-wrap{margin-top:0;width:100%;align-items:center;background:rgba(0,0,0,.3);padding:14px}
+#sfg-stage .sfg-wrap{margin-top:0;width:100%;align-items:stretch;background:rgba(0,0,0,.3);padding:14px}
 #sfg-stage .sfg-status{align-self:stretch}
 #sfg-stage .sfg-resign{margin-left:auto}
+/* stage chess layout: board left, move panel right (stacks on mobile) */
+#sfg-stage .sfg-boardhold{flex-direction:row;align-items:flex-start;justify-content:center;gap:12px;flex:1;min-width:0}
+#sfg-stage .sfg-mvpanel{width:170px;flex-shrink:0;align-self:stretch;display:flex}
+#sfg-stage .sfg-mvbox{display:flex;flex-direction:column;width:100%}
+#sfg-stage .sfg-mvlist{flex:1;max-height:none}
 /* big boards inside the stage */
 #sfg-stage .sfg-ttt{grid-template-columns:repeat(3,min(24vw,118px));grid-template-rows:repeat(3,min(24vw,118px));gap:9px}
 #sfg-stage .sfg-ttt .c svg{width:52%;height:52%}
-#sfg-stage .sfg-chess{grid-template-columns:repeat(8,min(10.4vw,58px));grid-template-rows:repeat(8,min(10.4vw,58px));border-radius:12px}
-/* svg size flows from .pc's 84% — nothing size-related to override here */
+#sfg-stage .sfg-chess{grid-template-columns:repeat(8,min(9.2vw,62px));grid-template-rows:repeat(8,min(9.2vw,62px));border-radius:12px}
+@media (max-width:560px){
+  #sfg-stage .sfg-boardhold{flex-direction:column;align-items:center}
+  #sfg-stage .sfg-mvpanel{width:100%;max-width:none;align-self:auto}
+  #sfg-stage .sfg-mvlist{max-height:120px}
+}
 @media (max-width:480px){
   #sfg-stage{padding:8px}
   #sfg-stage .sfg-stage-panel{width:100%;padding:12px 12px 14px;border-radius:16px}
@@ -2456,6 +2503,8 @@ body.site-open .dock-handle{display:flex}
     </div>
   </div>
 </div>
+
+
 
 
 
