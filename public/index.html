@@ -1473,6 +1473,14 @@ body.site-open .dock-handle{display:flex}
 .sfg-note{font-size:.66rem;color:#7e7698;text-align:center}
 .sfg-note b{color:#c4b5fd}
 
+/* ---- expand + resign buttons on boards ---- */
+.sfg-expand{margin-left:auto;flex-shrink:0;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(139,92,246,.4);background:rgba(139,92,246,.12);color:#c4b5fd;border-radius:8px;cursor:pointer;transition:background .14s,color .14s}
+.sfg-expand svg{width:13px;height:13px;stroke-width:2.4}
+.sfg-expand:hover{background:rgba(139,92,246,.28);color:#e9e4f8}
+.sfg-resign{margin-left:8px;flex-shrink:0;border:1px solid rgba(248,113,113,.4);background:rgba(248,113,113,.08);color:#f8a3a3;border-radius:8px;padding:4px 10px;font:800 .64rem var(--font-ui);cursor:pointer;transition:background .14s}
+.sfg-resign:hover{background:rgba(248,113,113,.18)}
+.sfg-resign.armed{background:rgba(248,113,113,.3);color:#ffd7d7}
+
 /* ---- game board shell (shared by ttt + chess) ---- */
 .sfg-wrap{margin-top:6px;display:inline-flex;flex-direction:column;gap:9px;background:rgba(0,0,0,.35);border:1px solid rgba(139,92,246,.28);border-radius:14px;padding:11px 12px}
 .sfg-status{display:flex;align-items:center;gap:7px;font:700 .7rem var(--font-ui);color:#b9b0d4;min-height:16px}
@@ -1486,6 +1494,7 @@ body.site-open .dock-handle{display:flex}
 .sfg-winner.win{color:#34d399}
 .sfg-winner.loss{color:#f87171}
 .sfg-winner.draw{color:#fbbf24}
+.sfg-winner.watch{color:#b9b0d4}
 .sfg-winner svg{width:14px;height:14px;stroke-width:2.4}
 
 /* ---- tic-tac-toe board ---- */
@@ -1517,7 +1526,6 @@ body.site-open .dock-handle{display:flex}
 .sfg-chess .sq .pc.w{color:#f4f1ff;text-shadow:0 0 1px #1c162e,0 1px 2px rgba(0,0,0,.6)}
 .sfg-chess .sq .pc.b{color:#1a1428;text-shadow:0 0 1px rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.4)}
 .sfg-chess .sq .pc.w svg,.sfg-chess .sq .pc.b svg{width:26px;height:26px;display:block}
-.sfg-chess .sq .cap{position:absolute;inset:0;display:grid;place-items:center;z-index:2;font-size:.56rem;font-weight:800;color:#8d84a8;background:rgba(139,92,246,.0)}
 .sfg-chess.flip .sq .pc.w{color:#1a1428;text-shadow:0 0 1px rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.4)}
 .sfg-chess.flip .sq .pc.b{color:#f4f1ff;text-shadow:0 0 1px #1c162e,0 1px 2px rgba(0,0,0,.6)}
 
@@ -1555,6 +1563,38 @@ body.site-open .dock-handle{display:flex}
   .sfg-chess{grid-template-columns:repeat(8,30px);grid-template-rows:repeat(8,30px)}
   .sfg-chess .sq{font-size:19px}
   .sfg-chess .sq .pc.w svg,.sfg-chess .sq .pc.b svg{width:22px;height:22px}
+}
+
+/* ═══════════ BIG GAME STAGE — the full-screen "own tab" view ═══════════
+   Opens automatically when an invite is accepted; reopen any time with the
+   expand button on an inline board. Sits under the modal layer (z 500) so
+   pickers/modals still float above it, and above everything else in the app. */
+#sfg-stage{position:fixed;inset:0;z-index:460;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(8,7,14,.82);backdrop-filter:blur(10px)}
+#sfg-stage.on{display:flex}
+#sfg-stage .sfg-stage-panel{width:min(94vw,600px);max-height:92vh;overflow-y:auto;border-radius:20px;padding:16px 18px 18px;background:linear-gradient(165deg,#221a3d,#130f23);border:1px solid rgba(139,92,246,.42);box-shadow:0 34px 90px rgba(0,0,0,.7),0 0 60px rgba(139,92,246,.1);animation:sfgStageIn .18s ease-out}
+@keyframes sfgStageIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+#sfg-stage .sfg-stage-head{display:flex;align-items:center;gap:10px}
+#sfg-stage .sfg-stage-head .sfg-ic{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;border-radius:11px;background:rgba(139,92,246,.22);border:1px solid rgba(139,92,246,.45);color:#d8c9ff}
+#sfg-stage .sfg-stage-head .sfg-ic svg{width:18px;height:18px;stroke-width:2}
+#sfg-stage .sfg-tt{min-width:0;flex:1}
+#sfg-stage .sfg-tt b{display:block;font-size:.95rem;font-weight:800;color:#f1f1f5}
+#sfg-stage .sfg-tt span{display:block;font-size:.68rem;color:#9d94b8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sfg-stage .sfg-x{width:32px;height:32px;flex-shrink:0;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cfc6e8;border-radius:9px;font-size:1.05rem;line-height:1;cursor:pointer;transition:background .14s}
+#sfg-stage .sfg-x:hover{background:rgba(255,255,255,.14);color:#fff}
+#sfg-stage .sfgst-body{margin-top:12px}
+#sfg-stage .sfg-wrap{margin-top:0;width:100%;align-items:center;background:rgba(0,0,0,.3);padding:14px}
+#sfg-stage .sfg-status{align-self:stretch}
+#sfg-stage .sfg-resign{margin-left:auto}
+/* big boards inside the stage */
+#sfg-stage .sfg-ttt{grid-template-columns:repeat(3,min(24vw,118px));grid-template-rows:repeat(3,min(24vw,118px));gap:9px}
+#sfg-stage .sfg-ttt .c svg{width:52%;height:52%}
+#sfg-stage .sfg-chess{grid-template-columns:repeat(8,min(10.4vw,58px));grid-template-rows:repeat(8,min(10.4vw,58px));border-radius:12px}
+#sfg-stage .sfg-chess .sq .pc.w svg,#sfg-stage .sfg-chess .sq .pc.b svg{width:78%;height:78%}
+@media (max-width:480px){
+  #sfg-stage{padding:8px}
+  #sfg-stage .sfg-stage-panel{width:100%;padding:12px 12px 14px;border-radius:16px}
+  #sfg-stage .sfg-ttt{grid-template-columns:repeat(3,26vw);grid-template-rows:repeat(3,26vw)}
+  #sfg-stage .sfg-chess{grid-template-columns:repeat(8,10.6vw);grid-template-rows:repeat(8,10.6vw)}
 }
 
 
@@ -2412,6 +2452,7 @@ body.site-open .dock-handle{display:flex}
     </div>
   </div>
 </div>
+
 
 
 
