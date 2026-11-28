@@ -1513,8 +1513,8 @@ body.site-open .dock-handle{display:flex}
 /* ---- chess board ---- */
 .sfg-chess{display:grid;grid-template-columns:repeat(8,34px);grid-template-rows:repeat(8,34px);border-radius:10px;overflow:hidden;border:1px solid rgba(139,92,246,.35);box-shadow:0 6px 20px rgba(0,0,0,.45);user-select:none;touch-action:manipulation}
 .sfg-chess .sq{position:relative;display:grid;place-items:center;font-size:22px;line-height:1;cursor:default}
-.sfg-chess .sq.light{background:#2b2640}
-.sfg-chess .sq.dark{background:#191627}
+.sfg-chess .sq.light{background:#332b4e}
+.sfg-chess .sq.dark{background:#221c38}
 .sfg-chess .sq.click{cursor:pointer}
 .sfg-chess .sq.click:hover{background-image:radial-gradient(circle,rgba(139,92,246,.3),rgba(139,92,246,.12) 60%,transparent 75%)}
 .sfg-chess .sq.sel{box-shadow:inset 0 0 0 2.5px #a78bfa;background-color:#3a2f5e}
@@ -1522,12 +1522,16 @@ body.site-open .dock-handle{display:flex}
 .sfg-chess .sq.dest::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(52,211,153,.45) 0%,rgba(52,211,153,.28) 26%,transparent 34%);border-radius:50%}
 .sfg-chess .sq.dest.opp::after{inset:2px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 3px rgba(248,113,113,.55)}
 .sfg-chess .sq.last{box-shadow:inset 0 0 0 2px rgba(251,191,36,.35)}
-.sfg-chess .sq .pc{z-index:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}
-.sfg-chess .sq .pc.w{color:#f4f1ff;text-shadow:0 0 1px #1c162e,0 1px 2px rgba(0,0,0,.6)}
-.sfg-chess .sq .pc.b{color:#1a1428;text-shadow:0 0 1px rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.4)}
-.sfg-chess .sq .pc.w svg,.sfg-chess .sq .pc.b svg{width:26px;height:26px;display:block}
-.sfg-chess.flip .sq .pc.w{color:#1a1428;text-shadow:0 0 1px rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.4)}
-.sfg-chess.flip .sq .pc.b{color:#f4f1ff;text-shadow:0 0 1px #1c162e,0 1px 2px rgba(0,0,0,.6)}
+/* .pc fills its square and centers the svg on a grid — svg percentages
+   resolve against the square, never an indefinite inline box, so pieces
+   are pixel-centered at every board size (fixes the pawn drift in the
+   big stage). Piece colors: rim/detail are CSS vars consumed by the svg
+   (stroke:var(--rim), var(--det)); black pieces get a LIGHT rim so they
+   read clearly on the dark squares instead of melting into them. */
+.sfg-chess .sq .pc{position:absolute;inset:0;display:grid;place-items:center;z-index:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
+.sfg-chess .sq .pc.w{color:#f5eddc;--rim:#453623;--det:#7a6644}
+.sfg-chess .sq .pc.b{color:#3a2f5f;--rim:#c3b5f0;--det:#a795e0;filter:drop-shadow(0 0 2.5px rgba(0,0,0,.6)) drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.sfg-chess .sq .pc.w svg,.sfg-chess .sq .pc.b svg{width:84%;height:84%;display:block}
 
 /* ---- picker modal ---- */
 #modal-sfgame .modal{max-width:330px;padding:18px;background:rgba(22,20,32,.98);border:1px solid rgba(139,92,246,.4);box-shadow:0 24px 60px rgba(0,0,0,.8),0 0 40px rgba(139,92,246,.12)}
@@ -1562,8 +1566,8 @@ body.site-open .dock-handle{display:flex}
   .sfg-ttt{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}
   .sfg-chess{grid-template-columns:repeat(8,30px);grid-template-rows:repeat(8,30px)}
   .sfg-chess .sq{font-size:19px}
-  .sfg-chess .sq .pc.w svg,.sfg-chess .sq .pc.b svg{width:22px;height:22px}
 }
+/* (piece svg size scales with the square via width/height:84% — no fixed-px overrides) */
 
 /* ═══════════ BIG GAME STAGE — the full-screen "own tab" view ═══════════
    Opens automatically when an invite is accepted; reopen any time with the
@@ -1589,7 +1593,7 @@ body.site-open .dock-handle{display:flex}
 #sfg-stage .sfg-ttt{grid-template-columns:repeat(3,min(24vw,118px));grid-template-rows:repeat(3,min(24vw,118px));gap:9px}
 #sfg-stage .sfg-ttt .c svg{width:52%;height:52%}
 #sfg-stage .sfg-chess{grid-template-columns:repeat(8,min(10.4vw,58px));grid-template-rows:repeat(8,min(10.4vw,58px));border-radius:12px}
-#sfg-stage .sfg-chess .sq .pc.w svg,#sfg-stage .sfg-chess .sq .pc.b svg{width:78%;height:78%}
+/* svg size flows from .pc's 84% — nothing size-related to override here */
 @media (max-width:480px){
   #sfg-stage{padding:8px}
   #sfg-stage .sfg-stage-panel{width:100%;padding:12px 12px 14px;border-radius:16px}
@@ -2452,6 +2456,8 @@ body.site-open .dock-handle{display:flex}
     </div>
   </div>
 </div>
+
+
 
 
 
