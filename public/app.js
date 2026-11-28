@@ -1990,6 +1990,8 @@ var BADGE_DEFS = {
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   reactor:{label:'reactor',icon:'zap',desc:'Used 25 reactions'},
   gamer:{label:'gamer',icon:'gamepad-2',desc:'Played 10 games'}
 };
@@ -4854,26 +4856,68 @@ var GAME_DEFS = {
   ttt:   { name:'tic-tac-toe', icon:'grid-3x3',  tag:'3 in a row wins' },
   chess: { name:'chess',       icon:'crown',     tag:'checkmate to win' }
 };
-/* ── the piece set: classic Staunton silhouettes, 45×45 viewBox ──
-     Each piece is a group of filled shapes (fill=currentColor) on a
-     two-tier plinth, with a rim stroke driven by --rim and detail marks
-     (knight eye/nostril, bishop slit) in --det. CSS sets both per color:
-     white pieces get a dark rim, black pieces a LIGHT rim + glow so they
-     stay readable on the dark squares. */
-var SFG_BASE = '<rect x="13" y="33.2" width="19" height="3.6" rx="1.6"/><rect x="10.5" y="36.2" width="24" height="4.6" rx="2"/>';
+/* ── the piece set: chess.com-grade vector pieces, 45×45 viewBox ──
+     Built from stacked shapes: a felt base ring, a two-tier plinth, body
+     paths with vertical highlight/shade gradients (per-color ids so white
+     and black pieces can coexist), and detail strokes (knight mane/eye,
+     bishop slit, king cross) via CSS vars set on .pc.w/.pc.b:
+       color  → body base color (gradient stops derive from it)
+       --rim  → outline color for every body shape
+       --det  → detail line color (mane, slit, plinth groove)
+     Gradients live in <defs> with id suffixes -w/-b so inline + stage
+     boards (and both colors) never collide in one document. */
+function sfgDefs(cid){
+  return '<defs>'
+    + '<linearGradient id="bd'+cid+'" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity=".55"/></linearGradient>'
+    + '<radialGradient id="gl'+cid+'" cx=".35" cy=".3" r="1">'
+    + '<stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+    + '</defs>';
+}
+var SFG_BASE_R = function(cid){ return '<g style="stroke:var(--rim,none);stroke-width:.8;stroke-linejoin:round"><rect x="13.5" y="33.4" width="18" height="3.4" rx="1.5" fill="url(#bd'+cid+')"/><rect x="10.5" y="36.4" width="24" height="4.4" rx="2" fill="url(#bd'+cid+')"/><rect x="12.3" y="33.4" width="20.4" height=".9" rx=".45" fill="var(--det,#8d84a8)" stroke="none"/></g>'; };
 var SFG_PIECE_SVG = {
-  k:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><path d="M21.3 3.8h2.4v2.9h2.9v2.4h-2.9v2.9h-2.4v-2.9h-2.9V6.7h2.9z"/><rect x="21.4" y="11.9" width="2.2" height="2.2"/><path d="M22.5 13.4c-4.2 0-7.1 2.6-7.1 6.2v.8h14.2v-.8c0-3.6-2.9-6.2-7.1-6.2z"/><rect x="13.6" y="20.2" width="17.8" height="2.5" rx="1.2"/><path d="M15.6 23.6c-.1 3.4-1 6.8-2.4 9.8h18.6c-1.4-3-2.3-6.4-2.4-9.8z"/>' + SFG_BASE + '</g></svg>',
-  q:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><path d="M12.9 19 L14 9.7 L16.2 14.6 L18.5 8.1 L20.3 12.9 L22.5 6 L24.7 12.9 L26.5 8.1 L28.8 14.6 L31 9.7 L32.1 19 Z"/><circle cx="14" cy="8.3" r="1.35"/><circle cx="18.5" cy="6.7" r="1.35"/><circle cx="22.5" cy="4.6" r="1.5"/><circle cx="26.5" cy="6.7" r="1.35"/><circle cx="31" cy="8.3" r="1.35"/><rect x="12" y="18.7" width="21" height="2.5" rx="1.2"/><path d="M15.1 21.9 C15 25.8 14 29.7 12.4 33.4 L32.6 33.4 C31 29.7 30 25.8 29.9 21.9 Z"/>' + SFG_BASE + '</g></svg>',
-  r:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><path d="M12.6 9.2h4.5v3.3h4v-3.3h2.8v3.3h4v-3.3h4.5v7.6h-19.8z"/><rect x="11.4" y="16.4" width="22.2" height="2.3" rx="1"/><path d="M14.6 19.4 L30.4 19.4 L32.4 33.4 L12.6 33.4 Z"/>' + SFG_BASE + '</g></svg>',
-  b:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><circle cx="22.5" cy="5.1" r="1.9"/><path d="M22.5 7 C26.2 9.6 28.1 13 28.1 16.8 C28.1 20.9 25.6 23.7 22.5 23.7 C19.4 23.7 16.9 20.9 16.9 16.8 C16.9 13 18.8 9.6 22.5 7 Z"/><ellipse cx="22.5" cy="25.6" rx="6.2" ry="2"/><path d="M17.6 26.9 C18.7 29.6 17.7 31.6 16.2 33.4 L28.8 33.4 C27.3 31.6 26.3 29.6 27.4 26.9 Z"/>' + SFG_BASE + '</g><path d="M22.5 11.5 L22.5 20" fill="none" stroke="var(--det,#8d84a8)" stroke-width="1.4" stroke-linecap="round"/></svg>',
-  n:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><path d="M13.1 33.4 C12.4 29.2 12.7 25.6 14.1 22.6 C14.9 20.9 15.7 19.6 15.8 18.3 C15.85 17.5 15.4 17 14.7 16.8 L11.7 16 C10.5 15.7 9.9 14.9 10.1 14 C10.3 13.1 11.1 12.6 12.2 12.7 L15.4 13.2 C17.4 10.6 19.9 9.1 22.7 8.9 L23.9 5 L26.4 7.8 C29.6 9.6 31.9 12.6 33 16.6 C33.9 19.9 34.1 24.1 33.7 28.1 C33.5 30.1 33.3 31.8 33.3 33.4 Z"/>' + SFG_BASE + '</g><circle cx="17.6" cy="15.1" r="1" fill="var(--det,#8d84a8)"/><circle cx="12.1" cy="14.2" r=".62" fill="var(--det,#8d84a8)"/></svg>',
-  p:'<svg viewBox="0 0 45 45"><g fill="currentColor" style="stroke:var(--rim,none);stroke-width:1;stroke-linejoin:round"><circle cx="22.5" cy="13.2" r="5.4"/><ellipse cx="22.5" cy="21" rx="6.6" ry="2.1"/><path d="M16.8 21.8 C16.6 25.6 15.4 29.6 13.6 33.4 L31.4 33.4 C29.6 29.6 28.4 25.6 28.2 21.8 Z"/>' + SFG_BASE + '</g></svg>'
+  k:'<svg viewBox="0 0 45 45">'+sfgDefs('{C}')+'<g fill="url(#bd{C})" style="stroke:var(--rim,none);stroke-width:.8;stroke-linejoin:round">'
+    +'<path d="M21.4 3.6h2.2v2.7h2.7v2.2h-2.7v2.7h-2.2V8.5h-2.7V6.3h2.7z"/><rect x="21.6" y="11.2" width="1.8" height="2"/><path d="M22.5 13c-4.4 0-7.4 2.7-7.4 6.4v.9h14.8v-.9c0-3.7-3-6.4-7.4-6.4z"/><rect x="13.4" y="20.1" width="18.2" height="2.6" rx="1.3"/><path d="M15.5 23.5c-.1 3.5-1 7-2.5 10h19c-1.5-3-2.4-6.5-2.5-10z"/></g>'
+    +'<path d="M16.8 16.2c1.5-1.6 3.5-2.4 5.7-2.4s4.2.8 5.7 2.4" fill="none" stroke="var(--det,#8d84a8)" stroke-width="1" stroke-linecap="round"/>'
+    +'<rect x="13.4" y="20.7" width="18.2" height=".7" rx=".35" fill="var(--det,#8d84a8)"/>'
+    +SFG_BASE_R('{C}')+'</svg>',
+  q:'<svg viewBox="0 0 45 45">'+sfgDefs('{C}')+'<g fill="url(#bd{C})" style="stroke:var(--rim,none);stroke-width:.8;stroke-linejoin:round">'
+    +'<path d="M13 19.1 14.2 9.6l2.3 5 2.3-6.6 1.8 5 1.9-7 1.9 7 1.8-5 2.3 6.6 2.3-5L32 19.1z"/><circle cx="14.2" cy="8.2" r="1.4"/><circle cx="18.5" cy="6.5" r="1.4"/><circle cx="22.5" cy="4.4" r="1.6"/><circle cx="26.5" cy="6.5" r="1.4"/><circle cx="30.8" cy="8.2" r="1.4"/><rect x="11.9" y="18.8" width="21.2" height="2.6" rx="1.3"/><path d="M15.1 21.9c-.1 3.9-1.1 7.8-2.7 11.5h20.2c-1.6-3.7-2.6-7.6-2.7-11.5z"/></g>'
+    +'<path d="M15.5 23.6c1.8 1 4.4 1.6 7 1.6s5.2-.6 7-1.6" fill="none" stroke="var(--det,#8d84a8)" stroke-width="1" stroke-linecap="round"/>'
+    +SFG_BASE_R('{C}')+'</svg>',
+  r:'<svg viewBox="0 0 45 45">'+sfgDefs('{bd}')+'<g fill="url(#bd{bd})" style="stroke:var(--rim,none);stroke-width:.8;stroke-linejoin:round">'
+    +'<path d="M12.5 9h4.6v3.2h3.9V9h3v3.2h3.9V9h4.6v7.5H12.5z"/><rect x="11.3" y="16.2" width="22.4" height="2.3" rx="1"/><path d="M14.7 19.2h15.6l1.9 14.2H12.8z"/></g>'
+    +'<path d="M17.2 21.4h10.6M16.4 25.4h12.2M15.9 29.4h13.2" fill="none" stroke="var(--det,#8d84a8)" stroke-width=".9" stroke-linecap="round"/>'
+    +SFG_BASE_R('{bd}')+'</svg>',
+  b:'<svg viewBox="0 0 45 45">'+sfgDefs('{bd}')+'<g fill="url(#bd{bd})" style="stroke:var(--rim,none);stroke-width:.8;stroke-linejoin:round">'
+    +'<circle cx="22.5" cy="5" r="1.9"/><path d="M22.5 6.9c3.8 2.6 5.8 6.1 5.8 10 0 4.2-2.6 7-5.8 7s-5.8-2.8-5.8-7c0-3.9 2-7.4 5.8-10z"/><ellipse cx="22.5" cy="25.5" rx="6.4" ry="2.1"/><path d="M17.5 26.9c1.1 2.7.1 4.7-1.4 6.5h12.8c-1.5-1.8-2.5-3.8-1.4-6.5z"/></g>'
+    +'<path d="M22.5 11.2v8.8" fill="none" stroke="var(--det,#8d84a8)" stroke-width="1.3" stroke-linecap="round"/>'
+    +SFG_BASE_R('{bd}')+'</svg>',
+  n:'<svg viewBox="0 0 45 45">'+sfgDefs('{bd}')+'<g fill="url(#bd{bd})" style="stroke:var(--rim,none);stroke-width:.8;stroke-linejoin:round">'
+    +'<path d="M13.1 33.4c-.8-4.2-.4-7.8 1-10.8.8-1.7 1.7-3 1.8-4.3.05-.8-.4-1.3-1.2-1.5l-3-.8c-1.2-.3-1.8-1.1-1.6-2 .2-.9 1-1.4 2.1-1.3l3.2.5c2-2.6 4.6-4.1 7.4-4.3l1.2-3.9 2.5 2.8c3.2 1.8 5.5 4.8 6.6 8.8.9 3.3 1.1 7.5.7 11.5-.2 2-.4 3.7-.4 5.3z"/></g>'
+    +'<path d="M15.2 13.3c2.9-2.7 6.4-4 9.5-3.4M14.7 17.9c.5-1.6 1.5-3.1 2.8-4.2" fill="none" stroke="var(--det,#8d84a8)" stroke-width=".9" stroke-linecap="round"/>'
+    +'<circle cx="17.7" cy="15" r="1" fill="var(--det,#8d84a8)"/><circle cx="12.2" cy="14.1" r=".6" fill="var(--det,#8d84a8)"/>'
+    +SFG_BASE_R('{bd}')+'</svg>',
+  p:'<svg viewBox="0 0 45 45">'+sfgDefs('{bd}')+'<g fill="url(#bd{bd})" style="stroke:var(--rim,none);stroke-width:.8;stroke-linejoin:round">'
+    +'<circle cx="22.5" cy="13.2" r="5.5"/><ellipse cx="22.5" cy="21" rx="6.7" ry="2.2"/><path d="M16.7 21.9c-.2 3.9-1.4 7.9-3.3 11.5h18.2c-1.9-3.6-3.1-7.6-3.3-11.5z"/></g>'
+    +SFG_BASE_R('{bd}')+'</svg>'
 };
-/* THE FIX: board squares store types UPPERCASE ('wK','bQ',…) while the svg
-   map is keyed lowercase — a direct SFG_PIECE_SVG[p[1]] lookup returned
-   undefined and printed the word "undefined" on the board. Always go
-   through this case-normalizing helper; it can never miss. */
-function sfgPieceSVG(t){ return SFG_PIECE_SVG[String(t||'').toLowerCase()] || SFG_PIECE_SVG.p; }
+/* the SVGs above carry a {C}/{bd} placeholder replaced with the piece color
+   (w|b) at render time so white/black gradient ids never collide */
+/* case-safe lookup (legacy single-arg path, used by tests + promo picker):
+   derives the gradient id from the letter's case (K→w, k→b is WRONG —
+   callers pass only a letter; board types are always resolved through
+   sfgPieceSVG2 with the real color). Default to white skin. */
+function sfgPieceSVG(t){
+  var svg = SFG_PIECE_SVG[String(t||'').toLowerCase()] || SFG_PIECE_SVG.p;
+  return svg.split('{bd}').join('w').split('{C}').join('w');
+}
+/* explicit-color variant used by the board renderer: sfgPieceSVG2('K','b') */
+function sfgPieceSVG2(t, color){
+  var svg = SFG_PIECE_SVG[String(t||'').toLowerCase()] || SFG_PIECE_SVG.p;
+  var c = color==='b' ? 'b' : 'w';
+  return svg.split('{bd}').join(c).split('{C}').join(c);
+}
 var SFG_EXPAND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
 var TTT_MARK = {
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -5133,6 +5177,227 @@ function sfgRenderChess(gid, container){ sfgRenderBoard(gid, container); }
 
 function sfgFindTttWinner(b){ for(var i=0;i<TTT_LINES.length;i++){ var L=TTT_LINES[i]; if(b[L[0]]!=='-' && b[L[0]]===b[L[1]] && b[L[1]]===b[L[2]]) return {line:L, sym:b[L[0]]}; } return null; }
 
+/* ═══════════ CHESS UX LAYER: SAN, move list, animations, drag ═══════════ */
+var SFG_FILES='abcdefgh';
+var SFG_VAL = {P:1,N:3,B:3,R:5,Q:9,K:0};
+function sfgSqName(i){ return SFG_FILES[i%8]+(8-Math.floor(i/8)); }
+/* standard algebraic notation for a move in state st — needs the PRE-move
+   state for disambiguation, capture detection and check/mate suffix */
+function sfgSanFor(st, from, mv){
+  var p = st.board[from], type = p[1];
+  var ns = sfgApplyMove(st, from, mv);
+  var stat = sfgGameStatus(ns);
+  var suffix = stat.over && stat.reason==='checkmate' ? '#'
+             : (sfgAttacked(ns, sfgKingIdx(ns, ns.turn), ns.turn==='w'?'b':'w') ? '+' : '');
+  if(mv.castle==='k') return 'O-O'+suffix;
+  if(mv.castle==='q') return 'O-O-O'+suffix;
+  var isCap = mv.ep || (st.board[mv.to] && st.board[mv.to][0]!==p[0]);
+  var dest = sfgSqName(mv.to);
+  if(type==='P'){
+    var s = isCap ? SFG_FILES[from%8]+'x'+dest : dest;
+    if(mv.promo) s += '='+(mv.promoPiece||'Q');
+    return s+suffix;
+  }
+  /* disambiguation: another identical piece that can legally reach mv.to */
+  var others = [], i, j, ms;
+  for(i=0;i<64;i++){
+    if(i!==from && st.board[i]===p){
+      ms = sfgLegalMoves(st, i);
+      for(j=0;j<ms.length;j++){ if(ms[j].to===mv.to){ others.push(i); break; } }
+    }
+  }
+  var dis = '';
+  if(others.length){
+    var sameFile = false, sameRank = false;
+    for(i=0;i<others.length;i++){
+      if(others[i]%8===from%8) sameFile = true;
+      if(Math.floor(others[i]/8)===Math.floor(from/8)) sameRank = true;
+    }
+    if(!sameFile) dis = SFG_FILES[from%8];
+    else if(!sameRank) dis = String(8-Math.floor(from/8));
+    else dis = sfgSqName(from);
+  }
+  return type + dis + (isCap?'x':'') + dest + suffix;
+}
+/* captured-material strip + move list panel (chess.com style) */
+function sfgCapHtml(moves){
+  var cw=[], cb=[], i;                     /* cw = pieces WHITE has captured */
+  for(i=0;i<(moves||[]).length;i++){
+    var m = moves[i];
+    if(m && m.c){ if(m.c[0]==='b') cw.push(m.c); else cb.push(m.c); }
+  }
+  var ord = function(a,b){ return SFG_VAL[a[1]]-SFG_VAL[b[1]]; };
+  cw.sort(ord); cb.sort(ord);
+  var mini = function(c){ return '<span class="mcap '+c[0]+'">'+sfgPieceSVG2(c[1],c[0])+'</span>'; };
+  var adv = function(arr){ var s=0; for(var k=0;k<arr.length;k++) s+=SFG_VAL[arr[k][1]]; return s; };
+  var dw = adv(cw)-adv(cb);
+  return '<div class="sfg-caps"><span class="capside">'+cw.map(mini).join('')+(dw>0?'<b>+'+dw+'</b>':'')+'</span>'
+       + '<span class="capside right">'+cb.map(mini).join('')+(dw<0?'<b>+'+(-dw)+'</b>':'')+'</span></div>';
+}
+function sfgMovesPanel(g){
+  var moves = g.moves || [];
+  var rows = '', i;
+  for(i=0;i<moves.length;i+=2){
+    rows += '<div class="mvr"><span class="mvn">'+((i/2)+1)+'</span>'
+      + '<span class="mv'+(i===moves.length-1?' cur':'')+'">'+esc(moves[i].s)+'</span>'
+      + '<span class="mv mvb'+(i+1===moves.length-1?' cur':'')+'">'+(moves[i+1]?esc(moves[i+1].s):'')+'</span></div>';
+  }
+  if(!rows) rows = '<div class="mvnone">no moves yet</div>';
+  return '<div class="sfg-mvbox"><div class="sfg-mvhead"><span class="mvttl">move list</span><b>'+Math.ceil(moves.length/2)+' moves</b></div>'
+       + sfgCapHtml(moves)
+       + '<div class="sfg-mvlist">'+rows+'</div></div>';
+}
+/* light-weight selection repaint — no innerHTML rebuild, so selection
+   changes never flicker or interrupt animations */
+function sfgUpdateSel(container){
+  var sel = container.__sel;
+  container.querySelectorAll('.sfg-chess .sq').forEach(function(sq){
+    var i = parseInt(sq.getAttribute('data-sq'),10);
+    var isDest = !!(sel && sel.moves.some(function(m){ return m.to===i; }));
+    sq.classList.toggle('sel', !!(sel && sel.from===i));
+    sq.classList.toggle('dest', isDest);
+    sq.classList.toggle('opp', isDest && !!sq.querySelector('.pc'));
+  });
+}
+/* slide the piece that just moved (DB update) from its old square.
+   Runs right after the board repaint: the moving piece starts translated
+   onto its origin square, then eases home. Captures fade, castle rooks
+   slide, en passant pawns dissolve where they stood. */
+function sfgAnimateMove(container, prevBoard, prevLast, last){
+  if(!last || !prevBoard) return;
+  var boardEl = container.querySelector('.sfg-chess');
+  if(!boardEl) return;
+  if(prevLast && prevLast.from===last.from && prevLast.to===last.to) return;   /* re-render, no new move */
+  var sqFrom = boardEl.querySelector('.sq[data-sq="'+last.from+'"]');
+  var sqTo   = boardEl.querySelector('.sq[data-sq="'+last.to+'"]');
+  if(!sqFrom || !sqTo) return;
+  var a = sqFrom.getBoundingClientRect(), b = sqTo.getBoundingClientRect();
+  var ease = '.22s cubic-bezier(.25,.9,.3,1.12)';
+  var slide = function(el, dx, dy){
+    if(!el) return;
+    el.style.transition = 'none';
+    el.style.transform = 'translate('+dx+'px,'+dy+'px)';
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      el.style.transition = 'transform '+ease;
+      el.style.transform = '';
+      setTimeout(function(){ el.style.transition=''; }, 260);
+    }); });
+  };
+  slide(sqTo.querySelector('.pc'), a.left-b.left, a.top-b.top);
+  /* castle: the rook slides too */
+  var mover = prevBoard[last.from];
+  if(mover && mover[1]==='K' && Math.abs((last.to%8)-(last.from%8))===2){
+    var rr = Math.floor(last.from/8);
+    var rf = (last.to%8===6) ? rr*8+7 : rr*8+0;
+    var rt = (last.to%8===6) ? rr*8+5 : rr*8+3;
+    var rFrom = boardEl.querySelector('.sq[data-sq="'+rf+'"]');
+    var rTo   = boardEl.querySelector('.sq[data-sq="'+rt+'"]');
+    if(rFrom && rTo){
+      var ra = rFrom.getBoundingClientRect(), rb = rTo.getBoundingClientRect();
+      slide(rTo.querySelector('.pc'), ra.left-rb.left, ra.top-rb.top);
+    }
+  }
+  /* captured piece ghost: fades out under the arriving piece (or on the ep square) */
+  var capPiece = prevBoard[last.to], capSq = sqTo;
+  if(!capPiece && mover && mover[1]==='P' && (last.to%8)!==(last.from%8)){
+    var epIdx = last.to + (mover[0]==='w' ? 8 : -8);
+    capPiece = prevBoard[epIdx];
+    capSq = boardEl.querySelector('.sq[data-sq="'+epIdx+'"]');
+  }
+  if(capPiece && capSq && capSq!==sqFrom){
+    var gh = document.createElement('span');
+    gh.className = 'pc '+capPiece[0]+' sfg-capghost';
+    gh.innerHTML = sfgPieceSVG2(capPiece[1], capPiece[0]);
+    capSq.insertBefore(gh, capSq.firstChild);
+    setTimeout(function(){ if(gh.parentNode) gh.remove(); }, 300);
+  }
+}
+/* drag-and-drop on pointer events (mouse + touch + pen). Tap without
+   movement falls through to the normal click-to-move handler. */
+function sfgWireDrag(sq, ctx){
+  sq.addEventListener('pointerdown', function(e){
+    if(e.button!==undefined && e.button!==0 && e.pointerType==='mouse') return;
+    var idx = parseInt(sq.getAttribute('data-sq'),10);
+    var pc = ctx.st.board[idx];
+    if(!pc || pc[0]!==ctx.myColor || !ctx.myTurn) return;
+    var startX = e.clientX, startY = e.clientY, moved = false, ghost = null;
+    var boardEl = sq.closest('.sfg-chess');
+    var fromRect = sq.getBoundingClientRect();
+    var overSq = null;
+    var legal = sfgLegalMoves(ctx.st, idx);
+    var setOver = function(el){
+      if(overSq===el) return;
+      if(overSq) overSq.classList.remove('over');
+      overSq = el;
+      if(overSq) overSq.classList.add('over');
+    };
+    var clearGhost = function(){
+      var src = sq.querySelector('.pc');
+      if(src) src.classList.remove('drag-src');
+      if(ghost && ghost.parentNode) ghost.remove();
+    };
+    var finish = function(ev, allowMove){
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if(!moved){ setOver(null); return; }            /* plain tap → click handler takes it */
+      var target = null, s2 = null;
+      var el = document.elementFromPoint(ev.clientX, ev.clientY);
+      if(el && el.closest) s2 = el.closest('.sq');
+      if(s2 && s2.parentNode===boardEl) target = parseInt(s2.getAttribute('data-sq'),10);
+      var ok = allowMove && target!==null && legal.some(function(m){ return m.to===target; });
+      if(!ok){
+        if(ghost){                                     /* snap back home */
+          ghost.style.transition = 'left .16s ease, top .16s ease, transform .16s ease';
+          ghost.style.left = fromRect.left+'px';
+          ghost.style.top  = fromRect.top+'px';
+          ghost.style.transform = '';
+          setTimeout(function(){ if(ghost && ghost.parentNode) ghost.remove(); }, 190);
+        }
+        clearGhost(); setOver(null);
+        return;                                        /* selection stays for click-to-move */
+      }
+      clearGhost(); setOver(null);
+      ctx.container.__sel = null;
+      var m0 = legal.filter(function(m){ return m.to===target; })[0];
+      if(m0 && m0.promo){ sfgAskPromotion(ctx.gid, idx, m0, ctx.myColor); }
+      else sfgPlayChess(ctx.gid, null, target, { from: idx });
+    };
+    var onMove = function(ev){
+      var dx = ev.clientX-startX, dy = ev.clientY-startY;
+      if(!moved && (dx*dx+dy*dy) > 36){                /* >6px → it's a drag */
+        moved = true;
+        ev.preventDefault && ev.preventDefault();
+        var pcel = sq.querySelector('.pc');
+        if(pcel){
+          ghost = pcel.cloneNode(true);
+          ghost.classList.add('sfg-ghost');
+          ghost.style.width  = fromRect.width+'px';
+          ghost.style.height = fromRect.height+'px';
+          ghost.style.left   = fromRect.left+'px';
+          ghost.style.top    = fromRect.top+'px';
+          document.body.appendChild(ghost);
+          pcel.classList.add('drag-src');
+        }
+        ctx.container.__sel = legal.length ? {from:idx, moves:legal} : null;
+        sfgUpdateSel(ctx.container);
+      }
+      if(moved && ghost){
+        ghost.style.transform = 'translate('+(ev.clientX-startX)+'px,'+(ev.clientY-startY)+'px) scale(1.14)';
+        var el = document.elementFromPoint(ev.clientX, ev.clientY);
+        var s2 = el && el.closest ? el.closest('.sq') : null;
+        var okSq = s2 && s2.parentNode===boardEl && legal.some(function(m){ return m.to===parseInt(s2.getAttribute('data-sq'),10); });
+        setOver(okSq ? s2 : null);
+      }
+    };
+    var onUp = function(ev){ finish(ev, true); };
+    var onCancel = function(ev){ finish(ev, false); };
+    window.addEventListener('pointermove', onMove, {passive:false});
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  });
+}
+
 /* One painter for both games, both views. opts.stage=true renders inside the
    big overlay (resign button, no expand button, larger cells via CSS vars). */
 function sfgDrawGame(g, gid, container, opts){
@@ -5182,36 +5447,79 @@ function sfgDrawGame(g, gid, container, opts){
       + '</span>' + expandBtn + resignBtn + '</div>';
   }
 
-  if(isChess){
-    var last = g.lastMove || null;
-    var sel = container.__sel || null;
-    html += '<div class="sfg-chess'+(flip?' flip':'')+'">';
-    for(var vi=0; vi<64; vi++){
-      var i = flip ? 63-vi : vi;
-      var r=Math.floor(i/8), f=i%8;
-      var p = st.board[i];
-      var cls = 'sq '+(((r+f)%2===0)?'light':'dark');
-      var isSel  = sel && sel.from===i;
-      var isDest = myTurn && sel && sel.moves.some(function(m){ return m.to===i; });
-      var isLast = last && (last.from===i || last.to===i);
-      if(isSel) cls+=' sel';
-      if(isDest) cls+=' dest'+(p?' opp':'');
-      if(isLast) cls+=' last';
-      html += '<div class="'+cls+'" data-sq="'+i+'" role="button" tabindex="-1">'+(p?'<span class="pc '+p[0]+'">'+sfgPieceSVG(p[1])+'</span>':'')+'</div>';
-    }
-    html += '</div>';
+  /* chess layout signature: rebuild the board only when the visible position
+     changed; selection changes go through sfgUpdateSel (no rebuild), and
+     re-renders with the same signature keep the existing DOM untouched so
+     animations finish undisturbed. Unchanged chess position → patch the
+     status bar + move panel in place, never wipe the wrap. */
+  var sig = isChess ? [g.fen, flip, g.status, myColor, chk].join('|') : null;
+  var oldBoardEl = container.querySelector('.sfg-chess');
+  var posChanged = isChess && (!oldBoardEl || oldBoardEl.getAttribute('data-sig')!==sig);
+  if(posChanged && container.__lastFen){
+    container.__prevBoard = sfgFenToState(container.__lastFen).board;   /* pre-move position */
+    container.__prevLast  = container.__lastMove || null;
   } else {
-    html += '<div class="sfg-ttt">';
-    for(var ci=0; ci<9; ci++){
-      var v = board[ci];
-      var ccls = 'c'+(v==='x'?' wx':v==='o'?' wo':'')+(win && win.line.indexOf(ci)!==-1?' winline':'')+(myTurn&&v==='-'?' click':'');
-      html += '<div class="'+ccls+'" data-cell="'+ci+'">'+(v==='-' ? (myTurn?'<span class="ghost">'+TTT_MARK[mySym]+'</span>':'') : TTT_MARK[v])+'</div>';
+    container.__prevBoard = null;
+    container.__prevLast  = null;
+  }
+  var rebuildAll = !isChess || posChanged;
+  if(rebuildAll){
+    if(isChess){
+      html += '<div class="sfg-boardhold"></div><div class="sfg-mvpanel"></div>';
+    } else {
+      html += '<div class="sfg-ttt">';
+      for(var ci=0; ci<9; ci++){
+        var v = board[ci];
+        var ccls = 'c'+(v==='x'?' wx':v==='o'?' wo':'')+(win && win.line.indexOf(ci)!==-1?' winline':'')+(myTurn&&v==='-'?' click':'');
+        html += '<div class="'+ccls+'" data-cell="'+ci+'">'+(v==='-' ? (myTurn?'<span class="ghost">'+TTT_MARK[mySym]+'</span>':'') : TTT_MARK[v])+'</div>';
+      }
+      html += '</div>';
     }
     html += '</div>';
+    container.innerHTML = html;
+    if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
+  } else {
+    /* same position: refresh the status line text in place */
+    var statusEl = container.querySelector('.sfg-status') || container.querySelector('.sfg-winner');
+    if(statusEl){
+      var tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      var fresh = tmp.querySelector('.sfg-status') || tmp.querySelector('.sfg-winner');
+      if(fresh) statusEl.replaceWith(fresh);
+    }
   }
-  html += '</div>';
-  container.innerHTML = html;
-  if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
+
+  if(isChess){
+    /* fill the board holder (only when the position actually changed) */
+    var last = g.lastMove || null;
+    var chkSq = chk ? sfgKingIdx(st, st.turn) : -1;
+    if(posChanged){
+      var bhtml = '<div class="sfg-chess'+(flip?' flip':'')+'" data-sig="'+escAttr(sig)+'">';
+      for(var vi=0; vi<64; vi++){
+        var i = flip ? 63-vi : vi;
+        var r=Math.floor(i/8), f=i%8;
+        var p = st.board[i];
+        var cls = 'sq '+(((r+f)%2===0)?'light':'dark');
+        var isLast = last && (last.from===i || last.to===i);
+        if(isLast) cls+=' last';
+        if(i===chkSq) cls+=' checksq';
+        bhtml += '<div class="'+cls+'" data-sq="'+i+'" role="button" tabindex="-1">'+(p?'<span class="pc '+p[0]+'">'+sfgPieceSVG2(p[1],p[0])+'</span>':'')+'</div>';
+      }
+      bhtml += '</div>';
+      container.querySelector('.sfg-boardhold').innerHTML = bhtml;
+      container.__lastFen = g.fen;
+      container.__lastMove = last;
+    }
+    /* move list panel: cheap, always fresh */
+    var mvp = container.querySelector('.sfg-mvpanel');
+    if(mvp){
+      mvp.innerHTML = sfgMovesPanel(g);
+      mvp.setAttribute('data-n', String((g.moves||[]).length));
+    }
+    /* animate the move that produced this position */
+    if(posChanged) sfgAnimateMove(container, container.__prevBoard, container.__prevLast, last);
+    sfgUpdateSel(container);
+  }
 
   /* ---- wiring ---- */
   var xp = container.querySelector('[data-xpnd]');
@@ -5227,10 +5535,12 @@ function sfgDrawGame(g, gid, container, opts){
       sfgResignGame(gid);
     };
   }
-  if(!myTurn){ container.__sel = null; return; }
+  if(!myTurn){ container.__sel = null; sfgUpdateSel(container); return; }
 
   if(isChess){
+    var ctx = { st:st, myColor:myColor, myTurn:myTurn, gid:gid, container:container };
     container.querySelectorAll('.sq').forEach(function(sq){
+      sfgWireDrag(sq, ctx);
       sq.onclick = function(){
         var idx = parseInt(sq.getAttribute('data-sq'),10);
         var sel2 = container.__sel;
@@ -5238,7 +5548,8 @@ function sfgDrawGame(g, gid, container, opts){
           var mv = sel2.moves.filter(function(m){ return m.to===idx; })[0];
           var fromSq = sel2.from;
           container.__sel = null;
-          if(mv.promo){ sfgAskPromotion(gid, fromSq, mv); }
+          sfgUpdateSel(container);                      /* instant clear, no rebuild */
+          if(mv.promo){ sfgAskPromotion(gid, fromSq, mv, myColor); }
           else sfgPlayChess(gid, st, idx, { from: fromSq });
           return;
         }
@@ -5247,7 +5558,7 @@ function sfgDrawGame(g, gid, container, opts){
           var ms = sfgLegalMoves(st, idx);
           container.__sel = ms.length ? {from:idx, moves:ms} : null;
         } else container.__sel = null;
-        sfgDrawGame(g, gid, container, opts);           /* re-render to show selection */
+        sfgUpdateSel(container);                        /* repaint classes only */
       };
     });
   } else {
@@ -5440,20 +5751,20 @@ function sfgGameStatus(st){
   return {over:false};
 }
 
-/* ---------- promotion chooser (uses the same case-safe svg helper) ---------- */
-function sfgAskPromotion(gid, from, mv){
+/* ---------- promotion chooser (color-aware, drag + click both reach it) ---------- */
+function sfgAskPromotion(gid, from, mv, color){
   var old = document.getElementById('sfg-promo'); if(old) old.remove();
   var el = document.createElement('div');
   el.id='sfg-promo';
   el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;display:flex;align-items:center;justify-content:center';
-  /* pieces render with the white skin (any player promoting gets these
-     buttons; the chosen piece's real color comes from the game record) */
+  var c = color==='b' ? 'b' : 'w';
+  var skin = c==='w' ? 'color:#f5eddc;--rim:#453623;--det:#7a6644' : 'color:#3a2f5f;--rim:#c3b5f0;--det:#a795e0';
   var mk = function(piece){
-    return '<button data-p="'+piece+'" style="width:54px;height:54px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;display:grid;place-items:center;padding:5px;color:#f5eddc;--rim:#453623;--det:#7a6644;transition:background .13s" onmouseover="this.style.background=\'rgba(139,92,246,.25)\'" onmouseout="this.style.background=\'rgba(20,16,33,.95)\'">'+sfgPieceSVG(piece)+'</button>';
+    return '<button data-p="'+piece+'" style="width:56px;height:56px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;display:grid;place-items:center;padding:5px;'+skin+';transition:background .13s,transform .13s" onmouseover="this.style.background=\'rgba(139,92,246,.25)\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'rgba(20,16,33,.95)\';this.style.transform=\'\'">'+sfgPieceSVG2(piece,c)+'</button>';
   };
   el.innerHTML = '<div style="display:flex;gap:8px;padding:14px;background:#141021;border:1px solid rgba(139,92,246,.35);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.7)">'
     + mk('Q')+mk('R')+mk('B')+mk('N')
-    + '<button data-p="cancel" style="width:36px;height:54px;border:0;background:transparent;color:#8d84a8;cursor:pointer;font-size:1.1rem">×</button></div>';
+    + '<button data-p="cancel" style="width:38px;height:56px;border:0;background:transparent;color:#8d84a8;cursor:pointer;font-size:1.1rem">×</button></div>';
   document.body.appendChild(el);
   el.addEventListener('click', function(ev){
     var b = ev.target.closest('button[data-p]'); if(!b) return;
@@ -5465,10 +5776,9 @@ function sfgAskPromotion(gid, from, mv){
 
 /* ---------- playing a chess move (transaction: players only, my turn only) ---------- */
 function sfgPlayChess(gid, st, to, pre){
-  /* pre: {from,to} always supplied by the board's click handler; promo fields for the picker */
+  /* pre: {from,to} always supplied by the board's click/drag handler; promo fields for the picker */
   if(!db || !gid || !pre || !pre.from) return;
   var from = pre.from;
-  if(pre.promo){ to = pre.to; }
   db.ref('ttt/'+gid).transaction(function(cur){
     if(!cur || cur.status!=='active') return;
     if(key(cur.p1)!==key(gcUser) && !(cur.p2 && key(cur.p2)===key(gcUser))) return;   /* spectators can never move */
@@ -5476,14 +5786,15 @@ function sfgPlayChess(gid, st, to, pre){
     var iAmP1 = key(cur.p1)===key(gcUser);
     var myColor = iAmP1 ? 'w' : 'b';
     if(s.turn!==myColor) return;                                  /* not my move anymore */
-    var mv;
-    if(pre && pre.promo){
-      mv = { to:pre.to, promo:true, promoPiece:pre.promoPiece };
-    } else {
-      var legal = sfgLegalMoves(s, from).filter(function(m){ return m.to===to && (!m.promo || (pre&&pre.promo)); });
-      if(!legal.length) return;
-      mv = legal[0];
-      if(pre && pre.promo){ mv.promoPiece = pre.promoPiece; }
+    /* THE FIX: promotions run through the SAME legality check as every other
+       move — the picker used to bypass it, so a stale picker (board changed
+       underneath it) could commit an illegal move. */
+    var legal = sfgLegalMoves(s, from).filter(function(m){ return m.to===to; });
+    if(!legal.length) return;
+    var mv = legal[0];
+    if(pre.promo){
+      if(!mv.promo) return;                                       /* not a promotion square after all */
+      mv.promoPiece = pre.promoPiece || 'Q';
     }
     var ns = sfgApplyMove(s, from, mv);
     var stat = sfgGameStatus(ns);
@@ -5494,6 +5805,15 @@ function sfgPlayChess(gid, st, to, pre){
       upd.reason = stat.reason;
     }
     upd.lastMove = { from:from, to:mv.to };
+    /* move history for the move list: SAN + captured piece (pre-move board) */
+    try{
+      var hist = (cur.moves || []).slice();
+      var cap = null;
+      if(mv.ep){ cap = s.board[mv.to + (myColor==='w'?8:-8)] || null; }
+      else if(s.board[mv.to]){ cap = s.board[mv.to]; }
+      hist.push({ s: sfgSanFor(s, from, mv), c: cap, f: from, t: mv.to });
+      upd.moves = hist;
+    }catch(e){ /* history must never block a move */ }
     for(var k in upd) cur[k]=upd[k];
     return cur;
   }).then(function(res){
@@ -5556,6 +5876,7 @@ function sfgStageOpen(gid){
     var iAmP1 = key(g.p1)===key(gcUser);
     var opp = iAmP1 ? g.p2 : g.p1;
     st.vsEl.textContent = opp ? ('vs '+opp+(g.status==='done'?' — finished':'')) : 'waiting…';
+    st.body.__sfgGame = g; st.body.__sfgGid = gid;   /* lets hosts re-render on user switch */
     sfgDrawGame(g, gid, st.body, {stage:true});
   });
 }
