@@ -1987,6 +1987,7 @@ var BADGE_DEFS = {
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   reactor:{label:'reactor',icon:'zap',desc:'Used 25 reactions'},
   gamer:{label:'gamer',icon:'gamepad-2',desc:'Played 10 games'}
 };
@@ -2880,8 +2881,6 @@ function msgEl(msg, msgKey, path, opts) {
   if (msg.tttGameId) { var boardBox = document.createElement('div'); main.appendChild(boardBox); setTimeout(function () { sfgRenderTtt(msg.tttGameId, boardBox); }, 0); }
   if (msg.gameId && msg.invite) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.gameId, invBox); }, 0); }
   else if (msg.gameId) { var gBox = document.createElement('div'); main.appendChild(gBox); setTimeout(function () { sfgGameBox(msg.gameId, gBox); }, 0); }
-  if (msg.gameId && msg.invite) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.gameId, invBox); }, 0); }
-  if (msg.gameId && msg.invite) { var invBox = document.createElement('div'); main.appendChild(invBox); setTimeout(function () { sfgRenderInvite(msg.gameId, invBox); }, 0); }
 
   var editable = self && !mediaUrl && !msg.tttGameId && !!text;
   d._msg = msg; d._key = msgKey; d._path = path; d._text = text; d._editable = editable;
@@ -4833,17 +4832,20 @@ function sfShortcutIcon(slot, shortcut) {
 renderDefaultShortcuts();
 
 /* ═══════════════════════════════════════════════════════════════════
-   STARFALL CHAT GAMES — invites, picker, tic-tac-toe, chess
+   STARFALL CHAT GAMES — invites, picker, tic-tac-toe, chess, big stage
    Data model (Firebase RTDB) — everything lives under ttt/ , the node the
    DB rules already allow (created for the original tic-tac-toe feature;
    it accepts any record shape):
      ttt/<id>  {game:'ttt'|'chess', p1, p2, to?, scope, room?,
                 status:'open'|'active'|'declined'|'done',
-                winner?, board/fen, turn, lastMove?, createdAt}
+                winner?, reason?, board/fen, turn, lastMove?, createdAt}
    The invite is a ttt/ record with status:'open' and p2 empty. The
    thread message carries the gameId; accept = transaction open->active
    (race-safe), decline = transaction open->declined. When the invite is
-   accepted, the card flips itself into the live board.
+   accepted the card flips itself into the live board AND the big
+   full-screen game stage opens: for the acceptor right after the
+   commit, for the inviter on the live open->active flip. The stage can
+   be reopened any time with the expand button on any inline board.
    ═══════════════════════════════════════════════════════════════════ */
 
 var GAME_DEFS = {
@@ -4858,18 +4860,52 @@ var SFG_PIECE_SVG = {
   n:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 20h12v-2h-2.5c1.7-1.3 2.9-3 3.3-5.2l1.4.9.8-1.6-2.4-1.4C18.3 7.6 15.7 5 12 5c-.6 0-1.2.1-1.7.2L9 3 7.5 5.5 9 7c-1.5 1-2.5 2.4-2.9 4.1L3.5 13l.8 1.6 1.6-.9c.2 1.2.7 2.3 1.4 3.3H6v2z"/></svg>',
   p:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4c1.7 0 3 1.6 3 3.5S13.7 11 12 11 9 9.4 9 7.5 10.3 4 12 4zm-3.5 8h7c1 1.4 1.7 3 1.9 4.5L19 16v4H5v-4l1.6.5c.2-1.5.9-3.1 1.9-4.5z"/></svg>'
 };
+/* THE FIX: board squares store types UPPERCASE ('wK','bQ',…) while the svg
+   map is keyed lowercase — a direct SFG_PIECE_SVG[p[1]] lookup returned
+   undefined and printed the word "undefined" on the board. Always go
+   through this case-normalizing helper; it can never miss. */
+function sfgPieceSVG(t){ return SFG_PIECE_SVG[String(t||'').toLowerCase()] || SFG_PIECE_SVG.p; }
+var SFG_EXPAND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
 var TTT_MARK = {
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   o:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="7.5"/></svg>'
 };
 var TTT_LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 
-/* ---------- listeners registry ---------- */
-var sfgSubs = {};                      /* gameId / inviteId -> unsub */
-function sfgClearAll(){ Object.keys(sfgSubs).forEach(function(id){ try{ sfgSubs[id](); }catch(e){} }); sfgSubs={}; }
+/* ---------- listeners registry ----------
+   Keyed by gameId, but MANY containers can show the same game at once
+   (inline board in chat + the big stage), so each gid holds an ARRAY of
+   unsubs. Each container also remembers its own unsub, so re-rendering a
+   container first offs exactly its previous listener — no cross-container
+   races, no leaked listeners on thread switches. */
+var sfgSubs = {};                      /* gid -> [unsub, …] */
+function sfgTrack(gid, un){ (sfgSubs[gid] || (sfgSubs[gid]=[])).push(un); }
+function sfgClearAll(){
+  Object.keys(sfgSubs).forEach(function(id){
+    (sfgSubs[id]||[]).forEach(function(un){ try{ un(); }catch(e){} });
+  });
+  sfgSubs = {};
+  try{ sfgStageClose(); }catch(e){}
+}
+/* bind one container to one game node; draw(g) paints it on every change */
+function sfgBind(gid, container, drawFn){
+  if(!db || !gid || !container) return;
+  if(container.__sfgUn){ try{ container.__sfgUn(); }catch(e){} }
+  var ref = db.ref('ttt/'+gid);
+  var h = function(snap){
+    var g = snap.val();
+    if(!g){ container.innerHTML = '<div class="sfg-note">game no longer exists</div>'; return; }
+    drawFn(g, ref);
+  };
+  ref.on('value', h);
+  var un = function(){ try{ ref.off('value', h); }catch(e){} };
+  container.__sfgUn = un;
+  sfgTrack(gid, un);
+  return un;
+}
 
 /* ---------- commands: /ttt and /chess ----------
-   Returns 'handled' when the text was a game command (input already cleared). */
+   Returns true when the text was a game command (input already cleared). */
 async function sfgHandleCommand(text, channel){
   var cmd = (text||'').trim().toLowerCase();
   var game = cmd==='/ttt' ? 'ttt' : cmd==='/chess' ? 'chess' : null;
@@ -4919,9 +4955,8 @@ function sfgOpenPicker(game, channel){
   if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
 }
 
-/* ---------- sending invites ---------- */
 /* ---------- sending invites ----------
-   The invite IS a games/ record created up-front with status:'open' (p2 empty).
+   The invite IS a ttt/ record created up-front with status:'open' (p2 empty).
    The thread message carries the gameId, so the card renders from the same node
    that later drives the board — no separate invite node, no extra DB rules. */
 async function sfgSendInvite(game, opponent, scope){
@@ -4935,7 +4970,7 @@ async function sfgSendInvite(game, opponent, scope){
       : { game:'chess', p1:gcUser, p2:null, fen:SFG_CHESS_START, turn:'w', status:'open', scope:scope, createdAt:Date.now() };
     if(opponent) g.to = opponent;
     if(scope==='global') g.room = activeChatRoom;
-    if(scope==='group' && activeGrp){ g.room = activeGrp; }
+    if(scope==='group' && activeGrp) g.room = activeGrp;
     await gRef.set(g);
     gid = gRef.key;
   }catch(e){ toast('could not create game: '+(e&&e.message||'db error'),'warn'); return; }
@@ -4967,7 +5002,8 @@ async function sfgSendInvite(game, opponent, scope){
 
 /* ---------- accepting ----------
    One transaction on the game record: open -> active, p2 filled. Race-safe:
-   the second acceptor sees status!=='open' and aborts. */
+   the second acceptor sees status!=='open' and aborts. On success the big
+   full-screen stage opens for the acceptor right away. */
 async function sfgAcceptInvite(gid, btn){
   if(!db || !gcUser || !gid) return;
   var res;
@@ -4987,7 +5023,9 @@ async function sfgAcceptInvite(gid, btn){
     return;
   }
   if(btn){ btn.disabled=true; btn.textContent='accepted — board is up'; }
-  /* the invite card live-flips to the board via its own value listener */
+  /* the invite card live-flips to the board via its own value listener;
+     pop the big stage for the acceptor immediately */
+  try{ sfgStageOpen(gid); }catch(e){}
 }
 
 /* ---------- decline ---------- */
@@ -5002,24 +5040,45 @@ function sfgDeclineInvite(gid, btn){
   if(btn){ btn.disabled=true; btn.textContent='declined'; }
 }
 
+/* ---------- resign (players only, two-tap confirm in the stage UI) ---------- */
+function sfgResignGame(gid){
+  if(!db || !gid || !gcUser) return;
+  db.ref('ttt/'+gid).transaction(function(cur){
+    if(!cur || cur.status!=='active') return;
+    if(key(cur.p1)!==key(gcUser) && !(cur.p2 && key(cur.p2)===key(gcUser))) return;  /* players only */
+    cur.status='done';
+    cur.winner = (key(cur.p1)===key(gcUser)) ? (cur.p2||'') : cur.p1;
+    cur.reason='resign';
+    return cur;
+  }).catch(function(){ toast('resign failed — try again','warn'); });
+}
+
 /* ---------- render: invite card attached to a message ----------
    Reads the game record; while status==='open' it shows the invite UI, and
-   flips itself into the live board the moment the invite is accepted. */
+   flips itself into the live board the moment the invite is accepted. When
+   the LIVE flip open->active happens and I'm a player, the big stage opens
+   too (that's the inviter's side; the acceptor opens it in sfgAcceptInvite).
+   A card that renders already-active (chat reload) just shows the board —
+   no stage spam. */
 function sfgRenderInvite(gid, container){
   if(!db || !gid) return;
-  if(sfgSubs['inv_'+gid]){ try{ sfgSubs['inv_'+gid](); }catch(e){} }
+  if(container.__sfgUn){ try{ container.__sfgUn(); }catch(e){} }
   var ref = db.ref('ttt/'+gid);
   var h = function(snap){
     var g = snap.val();
     if(!g){ container.innerHTML='<div class="sfg-note">invite expired</div>'; return; }
+    var prevStatus = container.__sfgPrevStatus || null;
+    container.__sfgPrevStatus = g.status;
     if(g.status!=='open' && g.status!=='declined'){
       /* accepted: this card becomes the live board. Off THIS invite listener first
          so it never races the board's own listener with stale re-renders. */
       un();                                            /* ref.off('value', h) */
-      delete sfgSubs['inv_'+gid];
       container.innerHTML='';
-      if(g.game==='chess') sfgRenderChess(gid, container);
-      else sfgRenderTtt(gid, container);
+      /* live open->active flip + I'm a player → open the big stage (the inviter) */
+      if(prevStatus==='open' && (key(g.p1)===key(gcUser) || (g.p2 && key(g.p2)===key(gcUser)))){
+        try{ sfgStageOpen(gid); }catch(e){}
+      }
+      sfgRenderBoard(gid, container);
       return;
     }
     var def = GAME_DEFS[g.game] || GAME_DEFS.ttt;
@@ -5050,43 +5109,139 @@ function sfgRenderInvite(gid, container){
     if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
   };
   ref.on('value', h);
-  var un = function(){ try{ ref.off('value', h); }catch(e){} delete sfgSubs['inv_'+gid]; };
-  sfgSubs['inv_'+gid] = un;
+  var un = function(){ try{ ref.off('value', h); }catch(e){} container.__sfgUn=null; };
+  container.__sfgUn = un;
+  sfgTrack('inv_'+gid, un);
 }
 
-/* ═══════════ TIC-TAC-TOE BOARD ═══════════ */
+/* ═══════════ BOARD RENDERING (shared: chat-inline + big stage) ═══════════ */
+function sfgRenderBoard(gid, container){
+  sfgBind(gid, container, function(g){ sfgDrawGame(g, gid, container, {}); });
+}
+/* legacy names kept: msgEl still calls sfgRenderTtt for old tttGameId messages */
+function sfgRenderTtt(gid, container){ sfgRenderBoard(gid, container); }
+function sfgRenderChess(gid, container){ sfgRenderBoard(gid, container); }
+
 function sfgFindTttWinner(b){ for(var i=0;i<TTT_LINES.length;i++){ var L=TTT_LINES[i]; if(b[L[0]]!=='-' && b[L[0]]===b[L[1]] && b[L[1]]===b[L[2]]) return {line:L, sym:b[L[0]]}; } return null; }
-function sfgRenderTtt(gid, container){
-  if(!db || !gid) return;
-  if(sfgSubs[gid]){ try{ sfgSubs[gid](); }catch(e){} }   /* off any previous listener for this game */
-  var ref = db.ref('ttt/'+gid);
-  var h = function(snap){
-    var g = snap.val();
-    if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
-    var board = g.board || '---------';
-    var iAmP1 = key(g.p1)===key(gcUser);
-    var mySym = iAmP1 ? 'x' : 'o';
-    var myTurn = g.status==='active' && g.turn===mySym;
-    var win = sfgFindTttWinner(board);
-    var opp = iAmP1 ? g.p2 : g.p1;
-    var html = '<div class="sfg-wrap"><div class="sfg-status'+(myTurn?' mine':(g.status==='active'?' wait':''))+'">'
-      + '<span class="sfg-turn-dot '+mySym+'"></span><span>';
-    if(g.status==='done'){
-      html = '<div class="sfg-wrap"><div class="sfg-winner '+(g.winner==='draw'?'draw':(key(g.winner)===key(gcUser)?'win':'loss'))+'">'
-        + (g.winner==='draw' ? 'draw — good game' : (key(g.winner)===key(gcUser) ? '<i data-lucide="trophy"></i> you beat '+esc(opp) : 'you lost to '+esc(opp)) ) + '</div>';
-    } else {
-      html += (myTurn ? '<b>your turn</b> — you are '+mySym.toUpperCase() : 'waiting for <b>'+esc(opp)+'</b>…') + '</span></div>';
+
+/* One painter for both games, both views. opts.stage=true renders inside the
+   big overlay (resign button, no expand button, larger cells via CSS vars). */
+function sfgDrawGame(g, gid, container, opts){
+  opts = opts || {};
+  if(!g || !gid || !container) return;
+  var def = GAME_DEFS[g.game] || GAME_DEFS.ttt;
+  var isChess = g.game==='chess';
+  var iAmP1 = key(g.p1)===key(gcUser);
+  var iAmP2 = !!(g.p2 && key(g.p2)===key(gcUser));
+  var iAmPlayer = iAmP1 || iAmP2;                       /* spectators can watch, never move */
+  var opp = iAmP1 ? g.p2 : g.p1;
+  var active = !g.status || g.status==='active';        /* legacy records without status count as active */
+  var st=null, myColor=null, mySym=null, myTurn=false, chk=false, flip=false, board=null, win=null;
+  if(isChess){
+    st = sfgFenToState(g.fen);
+    myColor = iAmP1 ? 'w' : 'b';
+    myTurn = active && iAmPlayer && st.turn===myColor;
+    chk = sfgAttacked(st, sfgKingIdx(st, st.turn), st.turn==='w'?'b':'w');
+    flip = iAmP2 && !iAmP1;                             /* black player sees the board flipped */
+  } else {
+    board = g.board || '---------';
+    mySym = iAmP1 ? 'x' : 'o';
+    myTurn = active && iAmPlayer && g.turn===mySym;
+    win = sfgFindTttWinner(board);
+  }
+  var expandBtn = opts.stage ? '' : '<button type="button" class="sfg-expand" data-xpnd="1" title="open big view" aria-label="open big view">'+SFG_EXPAND_SVG+'</button>';
+  var resignBtn = (opts.stage && iAmPlayer && active) ? '<button type="button" class="sfg-resign" data-rsgn="1">resign</button>' : '';
+
+  var html = '<div class="sfg-wrap">';
+  if(g.status==='done'){
+    var wcls, wtxt;
+    if(g.winner==='draw'){ wcls='draw'; wtxt='draw — '+(g.reason||'good game'); }
+    else if(key(g.winner)===key(gcUser)){ wcls='win'; wtxt='<i data-lucide="trophy"></i> you beat '+esc(opp||'them')+(g.reason?' — '+esc(g.reason):''); }
+    else if(iAmPlayer){ wcls='loss'; wtxt='you lost to '+esc(opp||'them')+(g.reason?' — '+esc(g.reason):''); }
+    else { wcls='watch'; wtxt=esc(g.winner||opp||'?')+' won'+(g.reason?' — '+esc(g.reason):''); }
+    html += '<div class="sfg-winner '+wcls+'">'+wtxt+expandBtn+'</div>';
+  } else {
+    var dot = isChess
+      ? '<span class="sfg-turn-dot" style="'+(st.turn==='w'?'background:#f4f1ff;box-shadow:0 0 8px rgba(244,241,255,.7)':'background:#1a1428;border:1px solid #4b4658')+'"></span>'
+      : '<span class="sfg-turn-dot '+(g.turn||'x')+'"></span>';
+    html += '<div class="sfg-status'+(myTurn?' mine':(active?' wait':''))+'">'+dot+'<span>'
+      + (myTurn
+          ? '<b>your turn</b> — '+(isChess ? (myColor==='w'?'white':'black')+(chk?' — CHECK':'') : 'you are '+mySym.toUpperCase())
+          : (isChess
+              ? '<b>'+esc(opp||'?')+'</b>\u2019s turn'+(chk?' — check':'')
+              : 'waiting for <b>'+esc(opp||'?')+'</b>…'))
+      + '</span>' + expandBtn + resignBtn + '</div>';
+  }
+
+  if(isChess){
+    var last = g.lastMove || null;
+    var sel = container.__sel || null;
+    html += '<div class="sfg-chess'+(flip?' flip':'')+'">';
+    for(var vi=0; vi<64; vi++){
+      var i = flip ? 63-vi : vi;
+      var r=Math.floor(i/8), f=i%8;
+      var p = st.board[i];
+      var cls = 'sq '+(((r+f)%2===0)?'light':'dark');
+      var isSel  = sel && sel.from===i;
+      var isDest = myTurn && sel && sel.moves.some(function(m){ return m.to===i; });
+      var isLast = last && (last.from===i || last.to===i);
+      if(isSel) cls+=' sel';
+      if(isDest) cls+=' dest'+(p?' opp':'');
+      if(isLast) cls+=' last';
+      html += '<div class="'+cls+'" data-sq="'+i+'" role="button" tabindex="-1">'+(p?'<span class="pc '+p[0]+'">'+sfgPieceSVG(p[1])+'</span>':'')+'</div>';
     }
+    html += '</div>';
+  } else {
     html += '<div class="sfg-ttt">';
-    for(var i=0;i<9;i++){
-      var v=board[i];
-      var cls='c'+(v==='x'?' wx':v==='o'?' wo':'')+(win&&win.line.indexOf(i)!==-1?' winline':'')+(myTurn&&v==='-'?' click':'');
-      html += '<div class="'+cls+'" data-cell="'+i+'">'+(v==='-' ? (myTurn?'<span class="ghost">'+TTT_MARK[mySym]+'</span>':'') : TTT_MARK[v])+'</div>';
+    for(var ci=0; ci<9; ci++){
+      var v = board[ci];
+      var ccls = 'c'+(v==='x'?' wx':v==='o'?' wo':'')+(win && win.line.indexOf(ci)!==-1?' winline':'')+(myTurn&&v==='-'?' click':'');
+      html += '<div class="'+ccls+'" data-cell="'+ci+'">'+(v==='-' ? (myTurn?'<span class="ghost">'+TTT_MARK[mySym]+'</span>':'') : TTT_MARK[v])+'</div>';
     }
-    html += '</div></div>';
-    container.innerHTML = html;
-    if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
-    if(!myTurn) return;
+    html += '</div>';
+  }
+  html += '</div>';
+  container.innerHTML = html;
+  if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
+
+  /* ---- wiring ---- */
+  var xp = container.querySelector('[data-xpnd]');
+  if(xp) xp.onclick = function(){ sfgStageOpen(gid); };
+  var rb = container.querySelector('[data-rsgn]');
+  if(rb){
+    var armed = false;
+    rb.onclick = function(){
+      if(!armed){ armed=true; rb.textContent='sure? tap again'; rb.classList.add('armed');
+        setTimeout(function(){ armed=false; if(rb.isConnected){ rb.textContent='resign'; rb.classList.remove('armed'); } }, 2600);
+        return;
+      }
+      sfgResignGame(gid);
+    };
+  }
+  if(!myTurn){ container.__sel = null; return; }
+
+  if(isChess){
+    container.querySelectorAll('.sq').forEach(function(sq){
+      sq.onclick = function(){
+        var idx = parseInt(sq.getAttribute('data-sq'),10);
+        var sel2 = container.__sel;
+        if(sel2 && sel2.moves.some(function(m){ return m.to===idx; })){
+          var mv = sel2.moves.filter(function(m){ return m.to===idx; })[0];
+          var fromSq = sel2.from;
+          container.__sel = null;
+          if(mv.promo){ sfgAskPromotion(gid, fromSq, mv); }
+          else sfgPlayChess(gid, st, idx, { from: fromSq });
+          return;
+        }
+        var pc = st.board[idx];
+        if(pc && pc[0]===myColor){
+          var ms = sfgLegalMoves(st, idx);
+          container.__sel = ms.length ? {from:idx, moves:ms} : null;
+        } else container.__sel = null;
+        sfgDrawGame(g, gid, container, opts);           /* re-render to show selection */
+      };
+    });
+  } else {
     container.querySelectorAll('.c.click').forEach(function(cell){
       cell.onclick = function(){
         var idx = parseInt(cell.getAttribute('data-cell'),10);
@@ -5094,17 +5249,15 @@ function sfgRenderTtt(gid, container){
         var nb = board.substr(0,idx)+mySym+board.substr(idx+1);
         var w = sfgFindTttWinner(nb);
         var updates = { board:nb };
-        if(w){ updates.status='done'; updates.winner=(w.sym==='x')?g.p1:g.p2; }
+        if(w){ updates.status='done'; updates.winner=(w.sym==='x')?g.p1:g.p2; updates.reason='three in a row'; }
         else if(nb.indexOf('-')===-1){ updates.status='done'; updates.winner='draw'; }
         else updates.turn = (mySym==='x')?'o':'x';
         db.ref('ttt/'+gid).update(updates).then(function(){
-          if(w && (w.sym==='x'?g.p1:g.p2)===gcUser) awardBadge(key(gcUser),'ttt_win');
+          if(w && key((w.sym==='x'?g.p1:g.p2))===key(gcUser)) awardBadge(key(gcUser),'ttt_win');
         }).catch(function(){ toast('move failed — try again','warn'); });
       };
     });
-  };
-  ref.on('value', h);
-  sfgSubs[gid] = function(){ try{ ref.off('value',h); }catch(e){} delete sfgSubs[gid]; };
+  }
 }
 
 /* ═══════════ CHESS ENGINE (compact, no dependencies) ═══════════
@@ -5142,7 +5295,7 @@ function sfgStateToFen(st){
 var SFG_KNIGHT_D=[[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
 var SFG_KING_D=[[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1],[-1,0],[-1,1]];
 var SFG_BISHOP_D=[[1,1],[1,-1],[-1,1],[-1,-1]];
-var SFG_ROOK_D=[[0,1],[1,0],[0,-1],[-1,0]];
+var SFG_ROOK_D=[[0,1],[1,0],[-1,0],[0,-1]];
 function sfgInB(r,f){ return r>=0&&r<8&&f>=0&&f<8; }
 function sfgPseudoMoves(st, idx){
   /* moves for piece at idx: [{to, flags}] — flags: 'e' en passant, 'c' castle, 'p'/'P'... promotion handled by to-rank */
@@ -5278,93 +5431,18 @@ function sfgGameStatus(st){
   return {over:false};
 }
 
-/* ═══════════ CHESS BOARD RENDER + PLAY ═══════════ */
-var sfgSel = null;   /* {gid, from, moves:[{to,promo...}]} — one selection at a time */
-function sfgSqName(i){ return String.fromCharCode(97+(i%8)) + (8-Math.floor(i/8)); }
-function sfgRenderChess(gid, container){
-  if(!db || !gid) return;
-  if(sfgSubs[gid]){ try{ sfgSubs[gid](); }catch(e){} }   /* off any previous listener for this game */
-  var ref = db.ref('ttt/'+gid);
-  var h = function(snap){
-    var g = snap.val();
-    if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
-    var st = sfgFenToState(g.fen);
-    var iAmP1 = key(g.p1)===key(gcUser);          /* p1 = white */
-    var myColor = iAmP1 ? 'w' : 'b';
-    var myTurn = g.status==='active' && st.turn===myColor;
-    var opp = iAmP1 ? g.p2 : g.p1;
-    var chk = sfgAttacked(st, sfgKingIdx(st, st.turn), st.turn==='w'?'b':'w');
-    var last = g.lastMove || null;
-    var flip = !iAmP1;                             /* black sees the board flipped */
-    var html = '<div class="sfg-wrap"><div class="sfg-status'+(myTurn?' mine':(g.status==='active'?' wait':''))+'">'
-      + '<span class="sfg-turn-dot" style="'+(st.turn==='w'?'background:#f4f1ff;box-shadow:0 0 8px rgba(244,241,255,.7)':'background:#1a1428;border:1px solid #4b4658')+'"></span><span>';
-    if(g.status==='done'){
-      var wtxt;
-      if(g.winner==='draw') wtxt = 'draw — '+(g.reason||'');
-      else if(key(g.winner)===key(gcUser)) wtxt = 'you beat '+esc(opp)+(g.reason==='checkmate'?' — checkmate':'');
-      else wtxt = 'you lost to '+esc(opp)+(g.reason==='checkmate'?' — checkmate':'');
-      html = '<div class="sfg-wrap"><div class="sfg-winner '+(g.winner==='draw'?'draw':(key(g.winner)===key(gcUser)?'win':'loss'))+'">'+wtxt+'</div>';
-    } else {
-      html += (myTurn ? '<b>your turn</b> — '+(myColor==='w'?'white':'black')+(chk?' — CHECK':'') : '<b>'+esc(opp)+'</b>\u2019s turn'+(chk?' — check':'')) + '</span></div>';
-    }
-    html += '<div class="sfg-chess'+(flip?' flip':'')+'">';
-    for(var vi=0; vi<64; vi++){
-      var i = flip ? 63-vi : vi;
-      var r=Math.floor(i/8), f=i%8;
-      var p = st.board[i];
-      var cls = 'sq '+(((r+f)%2===0)?'light':'dark');
-      var isSel = sfgSel && sfgSel.gid===gid && sfgSel.from===i;
-      var isDest = myTurn && sfgSel && sfgSel.gid===gid && sfgSel.moves.some(function(m){ return m.to===i; });
-      var isLast = last && (last.from===i || last.to===i);
-      if(isSel) cls+=' sel';
-      if(isDest) cls+=' dest'+(p?' opp':'');
-      if(isLast) cls+=' last';
-      var pcHtml = p ? '<span class="pc '+p[0]+'">'+SFG_PIECE_SVG[p[1]]+'</span>' : '';
-      html += '<div class="'+cls+'" data-sq="'+i+'" role="button" tabindex="-1">'+pcHtml+'</div>';
-    }
-    html += '</div></div>';
-    container.innerHTML = html;
-    if(window.lucide && lucide.createIcons){ try{ lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); }catch(e){} }
-    if(!myTurn){ sfgSel=null; return; }
-    container.querySelectorAll('.sq').forEach(function(sq){
-      sq.onclick = function(){
-        var idx = parseInt(sq.getAttribute('data-sq'),10);
-        var pc = st.board[idx];
-        if(sfgSel && sfgSel.gid===gid && sfgSel.moves.some(function(m){ return m.to===idx; })){
-          var mv = sfgSel.moves.filter(function(m){ return m.to===idx; })[0];
-          var fromSq = sfgSel.from;
-          sfgSel = null;
-          if(mv.promo){ sfgAskPromotion(gid, fromSq, mv); }
-          else sfgPlayChess(gid, st, idx, { from: fromSq });
-          return;
-        }
-        if(pc && pc[0]===myColor){
-          var ms = sfgLegalMoves(st, idx);
-          sfgSel = ms.length ? {gid:gid, from:idx, moves:ms} : null;
-          h(snap);                                   /* re-render to show selection */
-        } else {
-          sfgSel=null; h(snap);
-        }
-      };
-    });
-  };
-  ref.on('value', h);
-  sfgSubs[gid] = function(){ try{ ref.off('value',h); }catch(e){} delete sfgSubs[gid]; };
-}
+/* ---------- promotion chooser (uses the same case-safe svg helper) ---------- */
 function sfgAskPromotion(gid, from, mv){
-  /* small inline chooser — reuses toast styling area, appended to body */
   var old = document.getElementById('sfg-promo'); if(old) old.remove();
   var el = document.createElement('div');
   el.id='sfg-promo';
   el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;display:flex;align-items:center;justify-content:center';
   var mk = function(piece){
-    return '<button data-p="'+piece+'" style="width:52px;height:52px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;color:#d8c9ff;display:grid;place-items:center;padding:6px">'+SFG_PIECE_SVG[piece]+'</button>';
+    return '<button data-p="'+piece+'" style="width:52px;height:52px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;color:#d8c9ff;display:grid;place-items:center;padding:6px">'+sfgPieceSVG(piece)+'</button>';
   };
   el.innerHTML = '<div style="display:flex;gap:8px;padding:14px;background:#141021;border:1px solid rgba(139,92,246,.35);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.7)">'
-    + '<div style="position:absolute"></div>'
     + mk('Q')+mk('R')+mk('B')+mk('N')
     + '<button data-p="cancel" style="width:36px;height:52px;border:0;background:transparent;color:#8d84a8;cursor:pointer;font-size:1.1rem">×</button></div>';
-  el.style.position='fixed';
   document.body.appendChild(el);
   el.addEventListener('click', function(ev){
     var b = ev.target.closest('button[data-p]'); if(!b) return;
@@ -5373,6 +5451,8 @@ function sfgAskPromotion(gid, from, mv){
     sfgPlayChess(gid, null, null, { from:from, to:mv.to, promo:true, promoPiece:b.getAttribute('data-p') });
   });
 }
+
+/* ---------- playing a chess move (transaction: players only, my turn only) ---------- */
 function sfgPlayChess(gid, st, to, pre){
   /* pre: {from,to} always supplied by the board's click handler; promo fields for the picker */
   if(!db || !gid || !pre || !pre.from) return;
@@ -5380,6 +5460,7 @@ function sfgPlayChess(gid, st, to, pre){
   if(pre.promo){ to = pre.to; }
   db.ref('ttt/'+gid).transaction(function(cur){
     if(!cur || cur.status!=='active') return;
+    if(key(cur.p1)!==key(gcUser) && !(cur.p2 && key(cur.p2)===key(gcUser))) return;   /* spectators can never move */
     var s = sfgFenToState(cur.fen);
     var iAmP1 = key(cur.p1)===key(gcUser);
     var myColor = iAmP1 ? 'w' : 'b';
@@ -5411,13 +5492,78 @@ function sfgPlayChess(gid, st, to, pre){
   }).catch(function(){ toast('move failed — try again','warn'); });
 }
 
+/* ═══════════ BIG GAME STAGE (the "whole tab" view) ═══════════
+   Fixed overlay above the chat (z 460, under the picker/modal layer so
+   modals still work on top). Opens automatically when an invite is
+   accepted — acceptor: right after the commit; inviter: on the live
+   open->active flip. Reopen any time via the expand button on an inline
+   board. Close with ×, Esc or clicking the backdrop; the inline board in
+   chat keeps living underneath either way. */
+var sfgStage = null;
+function sfgStageBuild(){
+  try{
+    if(sfgStage && sfgStage.root && sfgStage.root.isConnected) return sfgStage;
+    if(!document.body || typeof document.body.appendChild!=='function') return null;
+    var probe = document.createElement('div');
+    if(!probe || typeof probe.querySelector!=='function') return null;   /* no real DOM (test sandbox) */
+    var old = document.getElementById('sfg-stage'); if(old && old.remove) old.remove();
+    var root = document.createElement('div');
+    root.id = 'sfg-stage';
+    root.innerHTML = '<div class="sfg-stage-panel" role="dialog" aria-label="game board">'
+      + '<div class="sfg-stage-head">'
+      + '<span class="sfg-ic"><i data-lucide="crown"></i></span>'
+      + '<div class="sfg-tt"><b class="sfgst-name">game</b><span class="sfgst-vs"></span></div>'
+      + '<button type="button" class="sfg-x" aria-label="close game">×</button>'
+      + '</div>'
+      + '<div class="sfgst-body"></div>'
+      + '</div>';
+    document.body.appendChild(root);
+    var st = {
+      root: root,
+      body: root.querySelector('.sfgst-body'),
+      nameEl: root.querySelector('.sfgst-name'),
+      vsEl: root.querySelector('.sfgst-vs'),
+      icEl: root.querySelector('.sfg-ic'),
+      gid: null
+    };
+    root.querySelector('.sfg-x').onclick = function(){ sfgStageClose(); };
+    root.addEventListener('click', function(e){ if(e.target===root) sfgStageClose(); });
+    if(document.addEventListener) document.addEventListener('keydown', function(e){ if(e && e.key==='Escape') sfgStageClose(); });
+    sfgStage = st;
+    return st;
+  }catch(e){ return null; }
+}
+function sfgStageOpen(gid){
+  if(!db || !gid) return;
+  var st = sfgStageBuild(); if(!st) return;
+  st.gid = gid;
+  st.root.classList.add('on');
+  sfgBind(gid, st.body, function(g){
+    var def = GAME_DEFS[g.game] || GAME_DEFS.ttt;
+    st.nameEl.textContent = def.name;
+    st.icEl.innerHTML = '<i data-lucide="'+def.icon+'"></i>';
+    var iAmP1 = key(g.p1)===key(gcUser);
+    var opp = iAmP1 ? g.p2 : g.p1;
+    st.vsEl.textContent = opp ? ('vs '+opp+(g.status==='done'?' — finished':'')) : 'waiting…';
+    sfgDrawGame(g, gid, st.body, {stage:true});
+  });
+}
+function sfgStageClose(){
+  if(!sfgStage || !sfgStage.root) return;
+  sfgStage.root.classList.remove('on');
+  if(sfgStage.body){
+    if(sfgStage.body.__sfgUn){ try{ sfgStage.body.__sfgUn(); }catch(e){} }
+    sfgStage.body.innerHTML = '';
+  }
+  sfgStage.gid = null;
+}
+
 /* ---------- dispatcher: read the game record, then render the right board ---------- */
 function sfgGameBox(gid, container){
   if(!db || !gid) return;
   db.ref('ttt/'+gid).get().then(function(snap){
     var g = snap.val();
     if(!g){ container.innerHTML='<div class="sfg-note">game no longer exists</div>'; return; }
-    if(g.game==='chess') sfgRenderChess(gid, container);
-    else sfgRenderTtt(gid, container);
+    sfgRenderBoard(gid, container);
   }).catch(function(){ container.innerHTML='<div class="sfg-note">could not load game</div>'; });
 }
