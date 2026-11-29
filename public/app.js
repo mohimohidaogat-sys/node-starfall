@@ -1992,6 +1992,8 @@ var BADGE_DEFS = {
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   reactor:{label:'reactor',icon:'zap',desc:'Used 25 reactions'},
   gamer:{label:'gamer',icon:'gamepad-2',desc:'Played 10 games'}
 };
@@ -4904,15 +4906,58 @@ var SFG_PIECE_SVG = {
 };
 /* the SVGs above carry a {C}/{bd} placeholder replaced with the piece color
    (w|b) at render time so white/black gradient ids never collide */
-/* case-safe lookup (legacy single-arg path, used by tests + promo picker):
-   derives the gradient id from the letter's case (K→w, k→b is WRONG —
-   callers pass only a letter; board types are always resolved through
-   sfgPieceSVG2 with the real color). Default to white skin. */
+/* ═══════════ PIECE ART: chessskins.com community set ═══════════
+     The user picked this art: each piece is a 384×384 transparent PNG at
+       https://chessskins.com/api/v1/community/<id>_pieces/media/r4/<code>
+     where <code> is color letter + piece letter (bb = black bishop, wq =
+     white queen, …). Images load once and the browser caches them, so a
+     full board (32 pieces) is 12 requests max — usually 0 after warm-up.
+     If the CDN is unreachable (offline / blocked network), we fall back to
+     the built-in SVG set so the game always stays playable. */
+var SFG_SKIN_ID = 'c_257aec4e-346a-4a9a-88d3-0859de92812b';
+var SFG_SKIN_BASE = 'https://chessskins.com/api/v1/community/' + SFG_SKIN_ID + '_pieces/media/r4/';
+var SFG_SKIN_EXT = '?thumbnail=1&quality=detail';
+var SFG_SKIN_OK = { v: true };             /* optimistic default; flips false on load error */
+/* preload + cache-fail detection: one shared Image per code, first board
+   paint starts them; if any errors we flip the global flag and re-render
+   boards with the SVG set. */
+var SFG_SKIN_IMG = {};
+function sfgSkinProbe(onDowngrade){
+  if(SFG_SKIN_OK.v === false) return;      /* already known offline */
+  var pending = 12;
+  var done = function(){
+    if(--pending > 0) return;
+    if(SFG_SKIN_OK.v === false && onDowngrade) onDowngrade();   /* redraw boards with SVGs */
+  };
+  ['w','b'].forEach(function(col){
+    ['k','q','r','b','n','p'].forEach(function(t){
+      var code = col + t;
+      var im = new Image();
+      im.onload = function(){ SFG_SKIN_IMG[code] = true; done(); };
+      im.onerror = function(){ SFG_SKIN_OK.v = false; done(); };
+      im.src = SFG_SKIN_BASE + code + SFG_SKIN_EXT;
+    });
+  });
+}
+/* the single piece-art entry point used by the board, drag ghost, promo
+   picker and captured strip: returns an <img> when the skin is available,
+   else the built-in SVG fallback. */
+function sfgPieceArt(t, color){
+  var ty = String(t||'').toLowerCase();
+  ty = {k:'k',q:'q',r:'r',b:'b',n:'n',p:'p'}[ty] || 'p';
+  var c = color==='b' ? 'b' : 'w';
+  if(SFG_SKIN_OK.v){
+    return '<img class="skin" draggable="false" src="' + SFG_SKIN_BASE + c + ty + SFG_SKIN_EXT
+      + '" alt="' + (c==='w'?'white ':'black ') + ({k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'})[ty] + '">';
+  }
+  return sfgPieceSVG2(ty, c);
+}
+/* legacy single-arg helper kept for old callers/tests: white skin */
 function sfgPieceSVG(t){
   var svg = SFG_PIECE_SVG[String(t||'').toLowerCase()] || SFG_PIECE_SVG.p;
   return svg.split('{bd}').join('w').split('{C}').join('w');
 }
-/* explicit-color variant used by the board renderer: sfgPieceSVG2('K','b') */
+/* explicit-color SVG variant (fallback path + tests) */
 function sfgPieceSVG2(t, color){
   var svg = SFG_PIECE_SVG[String(t||'').toLowerCase()] || SFG_PIECE_SVG.p;
   var c = color==='b' ? 'b' : 'w';
@@ -5228,24 +5273,59 @@ function sfgCapHtml(moves){
   }
   var ord = function(a,b){ return SFG_VAL[a[1]]-SFG_VAL[b[1]]; };
   cw.sort(ord); cb.sort(ord);
-  var mini = function(c){ return '<span class="mcap '+c[0]+'">'+sfgPieceSVG2(c[1],c[0])+'</span>'; };
+  var mini = function(c){ return '<span class="mcap '+c[0]+'">'+sfgPieceArt(c[1],c[0])+'</span>'; };
   var adv = function(arr){ var s=0; for(var k=0;k<arr.length;k++) s+=SFG_VAL[arr[k][1]]; return s; };
   var dw = adv(cw)-adv(cb);
   return '<div class="sfg-caps"><span class="capside">'+cw.map(mini).join('')+(dw>0?'<b>+'+dw+'</b>':'')+'</span>'
        + '<span class="capside right">'+cb.map(mini).join('')+(dw<0?'<b>+'+(-dw)+'</b>':'')+'</span></div>';
 }
-function sfgMovesPanel(g){
+function sfgMovesPanel(g, viewPly){
   var moves = g.moves || [];
+  var cur = (viewPly===undefined || viewPly===null) ? moves.length : viewPly;   /* ply currently shown */
   var rows = '', i;
   for(i=0;i<moves.length;i+=2){
     rows += '<div class="mvr"><span class="mvn">'+((i/2)+1)+'</span>'
-      + '<span class="mv'+(i===moves.length-1?' cur':'')+'">'+esc(moves[i].s)+'</span>'
-      + '<span class="mv mvb'+(i+1===moves.length-1?' cur':'')+'">'+(moves[i+1]?esc(moves[i+1].s):'')+'</span></div>';
+      + '<span class="mv'+(i===cur-1?' cur':'')+'" data-ply="'+(i+1)+'">'+esc(moves[i].s)+'</span>'
+      + '<span class="mv mvb'+(i+1===cur-1?' cur':'')+'"'+(moves[i+1]?' data-ply="'+(i+2)+'"':'')+'>'+((i+1<moves.length)?esc(moves[i+1].s):'')+'</span></div>';
   }
   if(!rows) rows = '<div class="mvnone">no moves yet</div>';
+  /* nav bar: ⏮ start ◀ back ▶ forward ⏭ live — disabled at the ends */
+  var atStart = cur<=0, atEnd = cur>=moves.length;
+  var nav = '<div class="sfg-nav">'
+    + '<button type="button" data-nav="start" title="first move"'+(atStart?' disabled':'')+'>⏮</button>'
+    + '<button type="button" data-nav="prev" title="previous move"'+(atStart?' disabled':'')+'>◀</button>'
+    + '<span class="sfg-navpos">'+(moves.length?Math.min(cur,moves.length)+'/'+moves.length:'—')+'</span>'
+    + '<button type="button" data-nav="next" title="next move"'+(atEnd?' disabled':'')+'>▶</button>'
+    + '<button type="button" data-nav="end" title="back to live"'+(atEnd?' disabled':'')+'>⏭</button>'
+    + '</div>';
   return '<div class="sfg-mvbox"><div class="sfg-mvhead"><span class="mvttl">move list</span><b>'+Math.ceil(moves.length/2)+' moves</b></div>'
        + sfgCapHtml(moves)
-       + '<div class="sfg-mvlist">'+rows+'</div></div>';
+       + '<div class="sfg-mvlist">'+rows+'</div>'
+       + nav
+       + (cur<moves.length && moves.length ? '<div class="sfg-viewing">viewing history — board is read-only</div>' : '')
+       + '</div>';
+}
+/* ── replay: reconstruct the position after N plies from the recorded
+   move history (f/t squares + captured codes). Pure function — the same
+   engine calls the UI uses, so tests cover both. Returns a full state. */
+function sfgReplayPosition(startFen, moves, ply){
+  var st = sfgFenToState(startFen);
+  var n = Math.min(ply===undefined||ply===null ? (moves||[]).length : ply, (moves||[]).length);
+  for(var i=0;i<n;i++){
+    var m = moves[i];
+    if(!m || typeof m.f!=='number' || typeof m.t!=='number') break;
+    var legal = sfgLegalMoves(st, m.f).filter(function(x){ return x.to===m.t; });
+    if(!legal.length) break;                       /* corrupt history: stop at last good ply */
+    var mv = legal[0];
+    /* the recorded move might be a promotion: pick the matching piece */
+    if(mv.promo && m.s && m.s.indexOf('=')>-1){
+      var pp = m.s.split('=')[1];
+      if(pp) pp = pp.replace('+','').replace('#','')[0];
+      if(pp && SFG_PIECE_SVG[pp.toLowerCase()]) mv.promoPiece = pp.toUpperCase();
+    }
+    st = sfgApplyMove(st, m.f, mv);
+  }
+  return st;
 }
 /* light-weight selection repaint — no innerHTML rebuild, so selection
    changes never flicker or interrupt animations */
@@ -5258,6 +5338,22 @@ function sfgUpdateSel(container){
     sq.classList.toggle('dest', isDest);
     sq.classList.toggle('opp', isDest && !!sq.querySelector('.pc'));
   });
+}
+/* history-view banner: shown while the user is replaying past moves.
+   Offers "back to live" and auto-switches when the live game advances. */
+function sfgHistBanner(container, g, gid, opts){
+  var old = container.querySelector('.sfg-histbar');
+  if(old) old.remove();
+  var bar = document.createElement('div');
+  bar.className = 'sfg-histbar';
+  bar.innerHTML = '<span>⏱ viewing history — moves are read-only</span>'
+    + '<button type="button" class="sfg-hist-live">back to live</button>';
+  var holder = container.querySelector('.sfg-boardhold');
+  if(holder && holder.parentNode) holder.parentNode.insertBefore(bar, holder);
+  bar.querySelector('.sfg-hist-live').onclick = function(){
+    container.__viewPly = null;
+    sfgDrawGame(g, gid, container, opts);
+  };
 }
 /* slide the piece that just moved (DB update) from its old square.
    Runs right after the board repaint: the moving piece starts translated
@@ -5307,7 +5403,7 @@ function sfgAnimateMove(container, prevBoard, prevLast, last){
   if(capPiece && capSq && capSq!==sqFrom){
     var gh = document.createElement('span');
     gh.className = 'pc '+capPiece[0]+' sfg-capghost';
-    gh.innerHTML = sfgPieceSVG2(capPiece[1], capPiece[0]);
+    gh.innerHTML = sfgPieceArt(capPiece[1], capPiece[0]);
     capSq.insertBefore(gh, capSq.firstChild);
     setTimeout(function(){ if(gh.parentNode) gh.remove(); }, 300);
   }
@@ -5411,10 +5507,22 @@ function sfgDrawGame(g, gid, container, opts){
   var opp = iAmP1 ? g.p2 : g.p1;
   var active = !g.status || g.status==='active';        /* legacy records without status count as active */
   var st=null, myColor=null, mySym=null, myTurn=false, chk=false, flip=false, board=null, win=null;
+  /* view-ply: when the user steps back through history, the board shows the
+     replayed position read-only; null/undefined = live view */
+  var totalPlies = isChess ? ((g.moves||[]).length) : 0;
+  var viewPly = (isChess && container.__viewPly!==undefined && container.__viewPly!==null && container.__viewPly < totalPlies) ? container.__viewPly : null;
+  var liveTurn;
   if(isChess){
-    st = sfgFenToState(g.fen);
+    var liveSt = sfgFenToState(g.fen);
+    liveTurn = liveSt.turn;
+    if(viewPly!==null){
+      st = sfgReplayPosition(SFG_CHESS_START, g.moves, viewPly);   /* history replays from the start position */
+    } else {
+      st = liveSt;
+      container.__viewPly = null;
+    }
     myColor = iAmP1 ? 'w' : 'b';
-    myTurn = active && iAmPlayer && st.turn===myColor;
+    myTurn = viewPly===null && active && iAmPlayer && liveSt.turn===myColor;   /* read-only while viewing history */
     chk = sfgAttacked(st, sfgKingIdx(st, st.turn), st.turn==='w'?'b':'w');
     flip = iAmP2 && !iAmP1;                             /* black player sees the board flipped */
   } else {
@@ -5452,9 +5560,16 @@ function sfgDrawGame(g, gid, container, opts){
      re-renders with the same signature keep the existing DOM untouched so
      animations finish undisturbed. Unchanged chess position → patch the
      status bar + move panel in place, never wipe the wrap. */
-  var sig = isChess ? [g.fen, flip, g.status, myColor, chk].join('|') : null;
+  var sig = isChess ? [viewPly, g.fen, flip, g.status, myColor, chk].join('|') : null;
   var oldBoardEl = container.querySelector('.sfg-chess');
   var posChanged = isChess && (!oldBoardEl || oldBoardEl.getAttribute('data-sig')!==sig);
+  /* stepping through history must always redraw the board (no move anim) */
+  if(viewPly!==null){ container.__prevBoard = null; container.__prevLast = null; }
+  if(isChess){
+    /* start the chessskins probe once; if the CDN is unreachable, redraw
+       this container with the built-in SVG pieces */
+    sfgSkinProbe(function(){ container.__lastFen = null; sfgDrawGame(g, gid, container, opts); });
+  }
   if(posChanged && container.__lastFen){
     container.__prevBoard = sfgFenToState(container.__lastFen).board;   /* pre-move position */
     container.__prevLast  = container.__lastMove || null;
@@ -5503,7 +5618,7 @@ function sfgDrawGame(g, gid, container, opts){
         var isLast = last && (last.from===i || last.to===i);
         if(isLast) cls+=' last';
         if(i===chkSq) cls+=' checksq';
-        bhtml += '<div class="'+cls+'" data-sq="'+i+'" role="button" tabindex="-1">'+(p?'<span class="pc '+p[0]+'">'+sfgPieceSVG2(p[1],p[0])+'</span>':'')+'</div>';
+        bhtml += '<div class="'+cls+'" data-sq="'+i+'" role="button" tabindex="-1">'+(p?'<span class="pc '+p[0]+'">'+sfgPieceArt(p[1],p[0])+'</span>':'')+'</div>';
       }
       bhtml += '</div>';
       container.querySelector('.sfg-boardhold').innerHTML = bhtml;
@@ -5513,8 +5628,31 @@ function sfgDrawGame(g, gid, container, opts){
     /* move list panel: cheap, always fresh */
     var mvp = container.querySelector('.sfg-mvpanel');
     if(mvp){
-      mvp.innerHTML = sfgMovesPanel(g);
+      mvp.innerHTML = sfgMovesPanel(g, viewPly===null ? undefined : viewPly);
       mvp.setAttribute('data-n', String((g.moves||[]).length));
+      /* ── history navigation wiring: buttons + clickable move rows ── */
+      var setPly = function(p){
+        var total = (g.moves||[]).length;
+        p = Math.max(0, Math.min(p, total));
+        container.__viewPly = (p>=total) ? null : p;      /* >= total → live */
+        sfgDrawGame(g, gid, container, opts);
+      };
+      mvp.querySelectorAll('[data-nav]').forEach(function(btn){
+        btn.onclick = function(){
+          var a = btn.getAttribute('data-nav');
+          var cur = container.__viewPly===null||container.__viewPly===undefined ? (g.moves||[]).length : container.__viewPly;
+          if(a==='start') setPly(0);
+          else if(a==='prev') setPly(cur-1);
+          else if(a==='next') setPly(cur+1);
+          else if(a==='end') setPly((g.moves||[]).length);
+        };
+      });
+      mvp.querySelectorAll('[data-ply]').forEach(function(cell){
+        cell.onclick = function(){
+          var p = parseInt(cell.getAttribute('data-ply'),10);
+          if(!isNaN(p)) setPly(p);
+        };
+      });
     }
     /* animate the move that produced this position */
     if(posChanged) sfgAnimateMove(container, container.__prevBoard, container.__prevLast, last);
@@ -5535,7 +5673,13 @@ function sfgDrawGame(g, gid, container, opts){
       sfgResignGame(gid);
     };
   }
-  if(!myTurn){ container.__sel = null; sfgUpdateSel(container); return; }
+  if(!myTurn){
+    container.__sel = null;
+    sfgUpdateSel(container);
+    /* viewing history: banner + auto-jump-back-to-live when a new move lands */
+    if(isChess && viewPly!==null) sfgHistBanner(container, g, gid, opts);
+    return;
+  }
 
   if(isChess){
     var ctx = { st:st, myColor:myColor, myTurn:myTurn, gid:gid, container:container };
@@ -5757,10 +5901,9 @@ function sfgAskPromotion(gid, from, mv, color){
   var el = document.createElement('div');
   el.id='sfg-promo';
   el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:600;display:flex;align-items:center;justify-content:center';
-  var c = color==='b' ? 'b' : 'w';
-  var skin = c==='w' ? 'color:#f5eddc;--rim:#453623;--det:#7a6644' : 'color:#3a2f5f;--rim:#c3b5f0;--det:#a795e0';
+  var skin = c==='b' ? 'b' : 'w';
   var mk = function(piece){
-    return '<button data-p="'+piece+'" style="width:56px;height:56px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;display:grid;place-items:center;padding:5px;'+skin+';transition:background .13s,transform .13s" onmouseover="this.style.background=\'rgba(139,92,246,.25)\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'rgba(20,16,33,.95)\';this.style.transform=\'\'">'+sfgPieceSVG2(piece,c)+'</button>';
+    return '<button data-p="'+piece+'" style="width:56px;height:56px;border:1px solid rgba(139,92,246,.5);background:rgba(20,16,33,.95);border-radius:12px;cursor:pointer;display:grid;place-items:center;padding:5px;transition:background .13s,transform .13s" onmouseover="this.style.background=\'rgba(139,92,246,.25)\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'rgba(20,16,33,.95)\';this.style.transform=\'\'">'+sfgPieceArt(piece, skin)+'</button>';
   };
   el.innerHTML = '<div style="display:flex;gap:8px;padding:14px;background:#141021;border:1px solid rgba(139,92,246,.35);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.7)">'
     + mk('Q')+mk('R')+mk('B')+mk('N')
