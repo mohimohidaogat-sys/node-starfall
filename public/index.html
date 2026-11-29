@@ -1501,7 +1501,12 @@ body.site-open .dock-handle{display:flex}
 .sfg-ttt{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:5px}
 .sfg-ttt .c{position:relative;display:grid;place-items:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:11px;transition:background .15s,border-color .15s,transform .12s;cursor:default}
 .sfg-ttt .c svg{width:24px;height:24px;overflow:visible}
-.sfg-ttt .c .ghost{opacity:.25}
+/* ghost mark: absolute inset fill + grid centering — the mark stays pixel-dead
+   center at every cell size regardless of host fonts/line-height (an inline
+   span rides the text baseline and drifted the mark down/left in the app) */
+.sfg-ttt .c .ghost{position:absolute;inset:0;display:grid;place-items:center;line-height:0;opacity:.25;pointer-events:none}
+.sfg-ttt .c .ghost svg{width:52%;height:52%}
+#sfg-stage .sfg-ttt .c .ghost svg{width:46%;height:46%}
 .sfg-ttt .c.click{cursor:pointer}
 .sfg-ttt .c.click:hover{background:rgba(139,92,246,.16);border-color:rgba(139,92,246,.5);transform:scale(1.05)}
 .sfg-ttt .c.click:hover .ghost{opacity:.55}
@@ -1536,9 +1541,13 @@ body.site-open .dock-handle{display:flex}
 .sfg-chess .sq .pc.w{color:#f5eddc;--rim:#453623;--det:#7a6644}
 .sfg-chess .sq .pc.b{color:#3a2f5f;--rim:#c3b5f0;--det:#a795e0;filter:drop-shadow(0 0 2.5px rgba(0,0,0,.6)) drop-shadow(0 1px 2px rgba(0,0,0,.5))}
 .sfg-chess .sq .pc.w svg,.sfg-chess .sq .pc.b svg{width:84%;height:84%;display:block}
+/* chessskins PNG art: fills the square like the svg, blocked from native
+   dragging (we run our own pointer drag) and image ghosting */
+.sfg-chess .sq .pc img.skin{width:88%;height:88%;display:block;-webkit-user-drag:none;user-select:none;pointer-events:none}
 /* drag: lifted piece follows the pointer; the source square dims */
 .sfg-ghost{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;display:grid;place-items:center;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6));transition:transform .05s linear}
 .sfg-ghost svg{width:100%;height:100%}
+.sfg-ghost img.skin{width:100%;height:100%;-webkit-user-drag:none;user-select:none}
 .sfg-chess .sq .pc.drag-src{opacity:.35}
 /* capture ghost: the taken piece dissolves in place */
 .sfg-chess .sq .pc.sfg-capghost{z-index:0;animation:sfgCapFade .3s ease-out forwards}
@@ -1559,19 +1568,33 @@ body.site-open .dock-handle{display:flex}
 .mvr{display:grid;grid-template-columns:26px 1fr 1fr;align-items:center;padding:2px 6px;border-radius:6px}
 .mvr:nth-child(odd){background:rgba(255,255,255,.025)}
 .mvn{font:700 .62rem var(--font-ui);color:#6f6880}
-.mv{font:600 .72rem var(--font-ui);color:#d6cfee;padding:2px 6px;border-radius:5px}
+.mv{font:600 .72rem var(--font-ui);color:#d6cfee;padding:2px 6px;border-radius:5px;cursor:pointer;transition:background .12s}
+.mv:hover{background:rgba(139,92,246,.18)}
 .mv.cur{background:rgba(139,92,246,.28);color:#f1eaff;box-shadow:inset 0 0 0 1px rgba(139,92,246,.4)}
 .mvnone{font:600 .68rem var(--font-ui);color:#6f6880;text-align:center;padding:10px 0}
+/* history nav: ⏮ ◀ n/n ▶ ⏭ */
+.sfg-nav{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 8px 7px;border-top:1px solid rgba(139,92,246,.2)}
+.sfg-nav button{width:30px;height:26px;border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.12);color:#c4b5fd;border-radius:7px;cursor:pointer;font-size:.72rem;line-height:1;transition:background .13s,opacity .13s}
+.sfg-nav button:hover:not(:disabled){background:rgba(139,92,246,.3);color:#f1eaff}
+.sfg-nav button:disabled{opacity:.3;cursor:default}
+.sfg-navpos{font:700 .64rem var(--font-ui);color:#8d84a8;min-width:44px;text-align:center}
+.sfg-viewing{font:700 .6rem var(--font-ui);color:#fbbf24;text-align:center;padding:4px 0 6px}
+/* history banner above the board */
+.sfg-histbar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:5px 10px;margin-bottom:2px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);border-radius:9px;font:700 .66rem var(--font-ui);color:#fbbf24}
+.sfg-histbar .sfg-hist-live{border:1px solid rgba(251,191,36,.5);background:rgba(251,191,36,.15);color:#fde68a;border-radius:7px;padding:2px 9px;cursor:pointer;font:700 .62rem var(--font-ui);transition:background .13s}
+.sfg-histbar .sfg-hist-live:hover{background:rgba(251,191,36,.3)}
 /* captured material strip */
 .sfg-caps{display:flex;justify-content:space-between;gap:6px;padding:5px 10px;border-bottom:1px solid rgba(139,92,246,.15)}
 .capside{display:flex;align-items:center;gap:1px;min-height:16px}
 .capside b{font:800 .62rem var(--font-ui);color:#34d399;margin-left:4px}
 .mcap{width:15px;height:15px;display:inline-block;position:relative}
 .mcap svg{width:100%;height:100%;display:block}
+.mcap img.skin{width:100%;height:100%;display:block;-webkit-user-drag:none}
 .mcap.w{color:#f5eddc;--rim:#453623;--det:#7a6644}
 .mcap.b{color:#3a2f5f;--rim:#c3b5f0;--det:#a795e0}
 
 /* ---- picker modal ---- */
+#sfg-promo button img.skin{width:100%;height:100%;-webkit-user-drag:none}
 #modal-sfgame .modal{max-width:330px;padding:18px;background:rgba(22,20,32,.98);border:1px solid rgba(139,92,246,.4);box-shadow:0 24px 60px rgba(0,0,0,.8),0 0 40px rgba(139,92,246,.12)}
 #modal-sfgame .modal h3, #modal-sfgame .sfgm-q{color:#e9e4f8}
 .sfgm-game{display:flex;align-items:center;gap:10px;margin-bottom:12px}
@@ -2503,6 +2526,8 @@ body.site-open .dock-handle{display:flex}
     </div>
   </div>
 </div>
+
+
 
 
 
