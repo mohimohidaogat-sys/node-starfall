@@ -105,19 +105,78 @@ var SF_FX = (function(){
   }
 
   /* ---- stars ---- */
+  /* star physics v2 */
+  var PHYS = { radius: 160, strength: 1.25, spring: 0.010, damping: 0.90, drift: 0.14 };
+  var mouse = { x: -9999, y: -9999, px: -9999, py: -9999, active: false, speed: 1 };
   function buildStars() {
     var n = Math.min(190, Math.floor(W * H / 8500)); stars = [];
     for (var i = 0; i < n; i++) {
       var big = Math.random() < 0.07;
-      stars.push({ x: Math.random() * W, y: Math.random() * H * 0.9, r: big ? rnd(1.2, 1.9) : rnd(0.35, 1.05), base: rnd(0.4, 1), ph: Math.random() * 6.283, sp: rnd(0.8, 2.6), c: pick(STAR_COLORS), big: big });
+      var depth = Math.pow(Math.random(), 1.6);          /* 0 far/tiny .. 1 near/bright */
+      var ang = Math.random() * Math.PI * 2, spd = PHYS.drift * (0.35 + depth * 1.1) * (reduce ? 0.25 : 1);
+      stars.push({ hx: Math.random() * W, hy: Math.random() * H * 0.9,       /* home: drifts slowly */
+        ox: 0, oy: 0, vx: 0, vy: 0,                                            /* cursor displacement */
+        bx: Math.cos(ang) * spd, by: Math.sin(ang) * spd,                      /* drift velocity */
+        x: 0, y: 0, r: big ? rnd(1.2, 1.9) : rnd(0.35, 1.05), base: rnd(0.4, 1),
+        ph: Math.random() * 6.283, sp: rnd(0.8, 2.6), c: pick(STAR_COLORS), big: big, depth: depth });
     }
   }
-  function drawStars(t, still) {
+  function trackPointer() {
+    window.addEventListener('pointermove', function (e) {
+      mouse.px = mouse.active ? mouse.x : e.clientX; mouse.py = mouse.active ? mouse.y : e.clientY;
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+    }, { passive: true });
+    window.addEventListener('pointerdown', function (e) {
+      mouse.px = mouse.x = e.clientX; mouse.py = mouse.y = e.clientY; mouse.active = true;
+    }, { passive: true });
+    window.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') { mouse.active = false; mouse.x = mouse.y = -9999; } }, { passive: true });
+    window.addEventListener('pointercancel', function () { mouse.active = false; mouse.x = mouse.y = -9999; }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', function () { mouse.active = false; mouse.x = mouse.y = -9999; });
+    window.addEventListener('blur', function () { mouse.active = false; mouse.x = mouse.y = -9999; });
+  }
+  function drawStars(t, still, k) {
     bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.clearRect(0, 0, W, H);
+    /* soft violet glow that follows the cursor (the star field's halo) */
+    if (mouse.active) {
+      var gg = bctx.createRadialGradient(mouse.x, mouse.y, 0, mouse.x, mouse.y, PHYS.radius);
+      gg.addColorStop(0, 'rgba(139,92,246,0.10)'); gg.addColorStop(1, 'rgba(139,92,246,0)');
+      bctx.fillStyle = gg; bctx.beginPath(); bctx.arc(mouse.x, mouse.y, PHYS.radius, 0, 6.283); bctx.fill();
+    }
+    var R = PHYS.radius, R2 = R * R, damp = Math.pow(PHYS.damping, k || 1), margin = 20;
+    /* how fast the cursor is moving: a quick swipe shoves stars harder */
+    var mdx = mouse.x - mouse.px, mdy = mouse.y - mouse.py;
+    mouse.speed = mouse.active ? Math.min(2.2, 1 + Math.sqrt(mdx * mdx + mdy * mdy) / 38) : 1;
+    mouse.px = mouse.x; mouse.py = mouse.y;
     for (var i = 0; i < stars.length; i++) {
-      var s = stars[i], a = still ? s.base * 0.8 : s.base * (0.5 + 0.5 * Math.sin(t * 0.001 * s.sp + s.ph));
+      var s = stars[i];
+      if (still) {                                        /* paused: freeze in place */
+        s.x = s.hx + s.ox; s.y = s.hy + s.oy;
+      } else {
+        /* 1. the star floats along its own path, wrapping at the edges */
+        s.hx += s.bx * k; s.hy += s.by * k;
+        if (s.hx < -margin) s.hx += W + margin * 2; else if (s.hx > W + margin) s.hx -= W + margin * 2;
+        if (s.hy < -margin) s.hy += H + margin * 2; else if (s.hy > H + margin) s.hy -= H + margin * 2;
+        /* 2. the cursor repels it — like two magnets with the same pole */
+        var x0 = s.hx + s.ox, y0 = s.hy + s.oy;
+        if (mouse.active) {
+          var dx = x0 - mouse.x, dy = y0 - mouse.y, d2 = dx * dx + dy * dy;
+          if (d2 < R2) {
+            var d = Math.sqrt(d2) || 0.001, fall = 1 - d / R;
+            var push = fall * fall * PHYS.strength * (0.55 + s.depth * 0.9) * mouse.speed * 2.1 * k;
+            s.vx += (dx / d) * push; s.vy += (dy / d) * push;
+          }
+        }
+        /* 3. it springs back toward its path, with some glide */
+        s.vx -= s.ox * PHYS.spring * k; s.vy -= s.oy * PHYS.spring * k;
+        s.vx *= damp; s.vy *= damp;
+        s.ox += s.vx * k; s.oy += s.vy * k;
+        s.x = s.hx + s.ox; s.y = s.hy + s.oy;
+      }
+      /* 4. draw: stars glow brighter while they are being pushed */
+      var energy = Math.min(1, Math.sqrt(s.vx * s.vx + s.vy * s.vy) * 0.45);
+      var a = still ? s.base * 0.8 : Math.min(1, s.base * (0.5 + 0.5 * Math.sin(t * 0.001 * s.sp + s.ph)) + energy * 0.55);
       bctx.globalAlpha = a; bctx.fillStyle = s.c;
-      if (s.big) {
+      if (s.big || energy > 0.25) {
         bctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
         bctx.globalAlpha = a * 0.45; bctx.fillRect(s.x - s.r * 4, s.y - 0.4, s.r * 8, 0.8); bctx.fillRect(s.x - 0.4, s.y - s.r * 4, 0.8, s.r * 8);
       } else bctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
@@ -138,9 +197,9 @@ var SF_FX = (function(){
   }
   function bgFrame(t) {
     bgRaf = requestAnimationFrame(bgFrame);
-    if (t - lastBg < 32) return;                      // ~30fps is plenty for twinkling
+    if (t - lastBg < 32) return;                      // ~30fps is plenty for the star field
     var dt = Math.min(3, (t - lastBg) / 16.67); lastBg = t;
-    drawStars(t, false);
+    drawStars(t, false, dt);
     if (t > nextShot && shooters.length < 2) {
       nextShot = t + rnd(2200, 6200);
       var a = rnd(0.35, 0.6);
@@ -149,7 +208,7 @@ var SF_FX = (function(){
     drawShooters(dt);
   }
   function startBg() { if (bgRaf || !prefs.bg || reduce || !active || document.hidden) return; lastBg = 0; bgRaf = requestAnimationFrame(bgFrame); }
-  function stopBg() { if (bgRaf) { cancelAnimationFrame(bgRaf); bgRaf = 0; } shooters.length = 0; drawStars(0, true); }
+  function stopBg() { if (bgRaf) { cancelAnimationFrame(bgRaf); bgRaf = 0; } shooters.length = 0; drawStars(0, true, 1); }
 
   /* ---- click bursts: a star explodes, shards fade into dust ---- */
   function burst(x, y) {
@@ -205,22 +264,37 @@ var SF_FX = (function(){
 
   /* ---- lifecycle ---- */
   function resize() {
+    var oldW = W, oldH = H;
     W = window.innerWidth; H = window.innerHeight;
     size(bg); size(fx); drawPlanet(); buildStars();
-    if (bgRaf) drawStars(performance.now(), false); else drawStars(0, true);
+    if (oldW && oldH) stars.forEach(function (s) { s.hx *= W / oldW; s.hy *= H / oldH; });
+    if (bgRaf) drawStars(performance.now(), false, 1); else drawStars(0, true, 1);
     startBg();
   }
   window.addEventListener('resize', function () { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 160); }, { passive: true });
   document.addEventListener('visibilitychange', function () { if (document.hidden) { if (bgRaf) { cancelAnimationFrame(bgRaf); bgRaf = 0; } } else startBg(); });
   window.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse' && e.button !== 0) return; burst(e.clientX, e.clientY); }, { passive: true, capture: true });
+  trackPointer();
   resize();
 
   return {
+    config: PHYS,
+    /* read-only physics probe for tests: aggregate star stats */
+    probe: function () {
+      var on = 0, moved = 0, maxOff = 0;
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        var off = Math.sqrt(s.ox * s.ox + s.oy * s.oy);
+        if (off > 1) { moved++; if (off > maxOff) maxOff = off; }
+        on++;
+      }
+      return { stars: on, moved: moved, maxOffset: Math.round(maxOff), mouse: { x: mouse.x, y: mouse.y, active: mouse.active } };
+    },                                    /* tweak from console: SF_FX.config.radius = 250 */
     setActive: function (flag) { active = !!flag; if (active) startBg(); else if (bgRaf) stopBg(); },
     set: function (name, value) {
       prefs[name] = !!value;
       try { localStorage.setItem('sf_fx_v1', JSON.stringify(prefs)); } catch (e) {}
-      if (name === 'bg') { if (prefs.bg) startBg(); else if (bgRaf) stopBg(); else drawStars(0, true); }
+      if (name === 'bg') { if (prefs.bg) startBg(); else if (bgRaf) stopBg(); else drawStars(0, true, 1); }
     },
     get: function (name) { return prefs[name]; }
   };
@@ -1983,6 +2057,10 @@ var BADGE_DEFS = {
   chatterbox:{label:'chatterbox',icon:'message-circle',desc:'Sent 100 messages'},
   social:{label:'social',icon:'users',desc:'Made a friend'},
   ttt_win:{label:'tictactoe',icon:'trophy',desc:'Won tic-tac-toe'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
+  chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
   chess_win:{label:'checkmate',icon:'crown',desc:'Won a chess game'},
@@ -4964,6 +5042,30 @@ function sfgPieceSVG2(t, color){
   return svg.split('{bd}').join(c).split('{C}').join(c);
 }
 var SFG_EXPAND_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+var SFG_FS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+
+/* ── stage fullscreen: requestFullscreen on the stage root, with the wide
+      arena layout driven by the .fs class (also granted on wide windows so
+      the move list spans the bottom even without the fullscreen API). ── */
+function sfgStageFs(){
+  if(!sfgStage || !sfgStage.root) return;
+  var root = sfgStage.root, want = !root.classList.contains('fs');
+  root.classList.toggle('fs', want);
+  if(want && root.requestFullscreen){
+    var p = root.requestFullscreen();
+    if(p && p.catch) p.catch(function(){});
+  } else if(!want && document.fullscreenElement && document.exitFullscreen){
+    var q = document.exitFullscreen();
+    if(q && q.catch) q.catch(function(){});
+  }
+}
+function sfgStageFsSync(){
+  /* Esc exits browser fullscreen without our click — keep .fs honest */
+  if(sfgStage && sfgStage.root){
+    var inFs = !!(document.fullscreenElement && document.fullscreenElement===sfgStage.root);
+    sfgStage.root.classList.toggle('fs', inFs);
+  }
+}
 var TTT_MARK = {
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   o:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="7.5"/></svg>'
@@ -5987,6 +6089,7 @@ function sfgStageBuild(){
       + '<div class="sfg-stage-head">'
       + '<span class="sfg-ic"><i data-lucide="crown"></i></span>'
       + '<div class="sfg-tt"><b class="sfgst-name">game</b><span class="sfgst-vs"></span></div>'
+      + '<button type="button" class="sfg-fs" aria-label="full screen" title="full screen">'+SFG_FS_SVG+'</button>'
       + '<button type="button" class="sfg-x" aria-label="close game">×</button>'
       + '</div>'
       + '<div class="sfgst-body"></div>'
@@ -6001,8 +6104,14 @@ function sfgStageBuild(){
       gid: null
     };
     root.querySelector('.sfg-x').onclick = function(){ sfgStageClose(); };
+    root.querySelector('.sfg-fs').onclick = function(){ sfgStageFs(); };
     root.addEventListener('click', function(e){ if(e.target===root) sfgStageClose(); });
-    if(document.addEventListener) document.addEventListener('keydown', function(e){ if(e && e.key==='Escape') sfgStageClose(); });
+    if(document.addEventListener){
+      document.addEventListener('keydown', function(e){ if(e && e.key==='Escape') sfgStageClose(); });
+      ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){
+        document.addEventListener(ev, sfgStageFsSync);
+      });
+    }
     sfgStage = st;
     return st;
   }catch(e){ return null; }
@@ -6026,6 +6135,13 @@ function sfgStageOpen(gid){
 function sfgStageClose(){
   if(!sfgStage || !sfgStage.root) return;
   sfgStage.root.classList.remove('on');
+  if(sfgStage.root.classList.contains('fs')){
+    sfgStage.root.classList.remove('fs');
+    if(document.fullscreenElement && document.exitFullscreen){
+      var q = document.exitFullscreen();
+      if(q && q.catch) q.catch(function(){});
+    }
+  }
   if(sfgStage.body){
     if(sfgStage.body.__sfgUn){ try{ sfgStage.body.__sfgUn(); }catch(e){} }
     sfgStage.body.innerHTML = '';
