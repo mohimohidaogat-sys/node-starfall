@@ -1671,6 +1671,52 @@ body.site-open .dock-handle{display:flex}
   #sfg-stage .sfg-chess{grid-template-columns:repeat(8,10.6vw);grid-template-rows:repeat(8,10.6vw)}
 }
 
+/* ---- fullscreen button in the stage head ---- */
+#sfg-stage .sfg-fs{width:32px;height:32px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#cfc6e8;border-radius:9px;cursor:pointer;transition:background .14s,color .14s}
+#sfg-stage .sfg-fs svg{width:16px;height:16px;stroke-width:2.2}
+#sfg-stage .sfg-fs:hover{background:rgba(139,92,246,.3);color:#fff}
+
+/* ═══════════ FULLSCREEN ARENA — the .fs layout ═══════════
+   The stage root goes true browser-fullscreen (or wide) and the panel
+   becomes a full-viewport arena: board centered on top, move list
+   FILLING THE ENTIRE BOTTOM ROW — full width, tall, multi-column,
+   bigger text. This is the "fill out the whole bottom row" layout. */
+#sfg-stage.fs{padding:0;background:rgba(6,4,12,.96)}
+#sfg-stage.fs .sfg-stage-panel{width:100%;height:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;border-radius:0;border:none;box-shadow:none;animation:none;padding:14px 18px 16px;background:linear-gradient(180deg,#1b1433 0%,#120d24 60%,#0c0918 100%)}
+#sfg-stage.fs .sfg-stage-head{flex-shrink:0}
+#sfg-stage.fs .sfgst-body{margin-top:10px;flex:1;min-height:0;display:flex;flex-direction:column}
+#sfg-stage.fs .sfg-wrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:transparent;border:none;padding:0}
+#sfg-stage.fs .sfg-status{align-self:center}
+/* board centered above; move list owns the whole bottom row */
+#sfg-stage.fs .sfg-boardhold{flex:0 1 auto;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:0}
+#sfg-stage.fs .sfg-ttt{grid-template-columns:repeat(3,min(19vh,120px));grid-template-rows:repeat(3,min(19vh,120px));gap:8px}
+#sfg-stage.fs .sfg-chess{grid-template-columns:repeat(8,min(8.6vh,68px));grid-template-rows:repeat(8,min(8.6vh,68px));border-radius:12px}
+/* THE BOTTOM ROW: move panel spans the full width, fixed tall strip */
+#sfg-stage.fs .sfg-mvpanel{width:100%;max-width:none;flex:1 1 auto;min-height:0;align-self:stretch;display:flex;margin-top:10px}
+#sfg-stage.fs .sfg-mvbox{display:flex;flex-direction:column;width:100%;min-height:0;flex:1}
+#sfg-stage.fs .sfg-mvhead{flex-shrink:0;padding:7px 12px}
+#sfg-stage.fs .sfg-mvhead .mvttl{font-size:.72rem}
+#sfg-stage.fs .sfg-mvhead b{font-size:.7rem}
+#sfg-stage.fs .sfg-caps{flex-shrink:0;padding:6px 12px;justify-content:center;gap:24px}
+#sfg-stage.fs .sfg-caps .mcap{width:18px;height:18px}
+#sfg-stage.fs .sfg-mvlist{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding:6px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-flow:column;grid-template-rows:repeat(auto-fill,minmax(30px,1fr));grid-auto-columns:minmax(150px,1fr);gap:2px 6px;align-content:start;justify-content:start}
+#sfg-stage.fs .mvr{grid-template-columns:34px 1fr 1fr;padding:4px 8px;font-size:.92rem}
+#sfg-stage.fs .mvr .mvn{font-size:.72rem}
+#sfg-stage.fs .mvr .mv{font-size:.92rem;padding:3px 8px}
+#sfg-stage.fs .sfg-nav{flex-shrink:0;padding:8px}
+#sfg-stage.fs .sfg-nav button{width:38px;height:32px;font-size:.86rem}
+#sfg-stage.fs .sfg-navpos{font-size:.72rem;min-width:56px}
+#sfg-stage.fs .sfg-viewing{font-size:.66rem}
+#sfg-stage.fs .sfg-histbar{flex-shrink:0}
+/* fullscreen on a narrow screen: board row first, panel still full-width */
+@media (max-width:560px){
+  #sfg-stage.fs .sfg-boardhold{flex-direction:column;gap:8px}
+  #sfg-stage.fs .sfg-chess{grid-template-columns:repeat(8,min(11vw,52px));grid-template-rows:repeat(8,min(11vw,52px))}
+  #sfg-stage.fs .sfg-mvlist{grid-template-columns:1fr}
+  #sfg-stage.fs .mvr{font-size:.84rem}
+  #sfg-stage.fs .mvr .mv{font-size:.84rem}
+}
+
 
 
 </style>
@@ -2526,6 +2572,10 @@ body.site-open .dock-handle{display:flex}
     </div>
   </div>
 </div>
+
+
+
+
 
 
 
