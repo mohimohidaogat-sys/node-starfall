@@ -1563,7 +1563,7 @@ body.site-open .dock-handle{display:flex}
 /* ---- chess layout: board + move panel side by side ---- */
 .sfg-boardhold{display:flex;flex-direction:column;align-items:center;gap:8px}
 .sfg-mvpanel{width:100%;max-width:280px}
-.sfg-mvbox{background:rgba(0,0,0,.3);border:1px solid rgba(139,92,246,.25);border-radius:10px;overflow:hidden}
+.sfg-mvbox{position:relative;background:rgba(0,0,0,.3);border:1px solid rgba(139,92,246,.25);border-radius:10px;overflow:hidden}
 .sfg-mvhead{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:rgba(139,92,246,.12);border-bottom:1px solid rgba(139,92,246,.25)}
 .sfg-mvhead .mvttl{font:800 .64rem var(--font-ui);color:#c4b5fd;letter-spacing:.04em;text-transform:uppercase}
 .sfg-mvhead b{font:700 .62rem var(--font-ui);color:#8d84a8}
@@ -1578,14 +1578,14 @@ body.site-open .dock-handle{display:flex}
 .mv.cur{background:rgba(139,92,246,.28);color:#f1eaff;box-shadow:inset 0 0 0 1px rgba(139,92,246,.4)}
 .mvnone{font:600 .68rem var(--font-ui);color:#6f6880;text-align:center;padding:10px 0}
 /* history nav: ⏮ ◀ n/n ▶ ⏭ */
-.sfg-nav{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 8px 7px;border-top:1px solid rgba(139,92,246,.2)}
+.sfg-nav{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 8px 7px;background:rgba(15,11,27,.96);border-top:1px solid rgba(139,92,246,.2)}
 .sfg-nav button{width:30px;height:26px;border:1px solid rgba(139,92,246,.35);background:rgba(139,92,246,.12);color:#c4b5fd;border-radius:7px;cursor:pointer;font-size:.72rem;line-height:1;transition:background .13s,opacity .13s}
 .sfg-nav button:hover:not(:disabled){background:rgba(139,92,246,.3);color:#f1eaff}
 .sfg-nav button:disabled{opacity:.3;cursor:default}
 .sfg-navpos{font:700 .64rem var(--font-ui);color:#8d84a8;min-width:44px;text-align:center}
-.sfg-viewing{font:700 .6rem var(--font-ui);color:#fbbf24;text-align:center;padding:4px 0 6px}
+.sfg-viewing{flex-shrink:0;font:700 .6rem var(--font-ui);color:#fbbf24;text-align:center;padding:4px 0 6px}
 /* history banner above the board */
-.sfg-histbar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:5px 10px;margin-bottom:2px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);border-radius:9px;font:700 .66rem var(--font-ui);color:#fbbf24}
+.sfg-histbar{position:relative;z-index:2;display:flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;width:100%;padding:5px 10px;margin-bottom:2px;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.45);border-radius:9px;font:700 .66rem var(--font-ui);color:#fbbf24}
 .sfg-histbar .sfg-hist-live{border:1px solid rgba(251,191,36,.5);background:rgba(251,191,36,.15);color:#fde68a;border-radius:7px;padding:2px 9px;cursor:pointer;font:700 .62rem var(--font-ui);transition:background .13s}
 .sfg-histbar .sfg-hist-live:hover{background:rgba(251,191,36,.3)}
 /* captured material strip */
@@ -1689,25 +1689,25 @@ body.site-open .dock-handle{display:flex}
 /* v4: the arena now ALSO opens inside the normal page (accept → arena,
    no true fullscreen), so the stage respects the dynamic viewport height
    (mobile browser bars) and the panel keeps inside it */
-#sfg-stage.fs{padding:0;background:rgba(6,4,12,.96);height:100dvh}
-#sfg-stage.fs .sfg-stage-panel{width:100%;height:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden;border-radius:0;border:none;box-shadow:none;animation:none;padding:14px 18px 16px;background:linear-gradient(180deg,#1b1433 0%,#120d24 60%,#0c0918 100%)}
+#sfg-stage.fs{padding:0;background:rgba(6,4,12,.96);height:100vh;height:100dvh}
+#sfg-stage.fs .sfg-stage-panel{box-sizing:border-box;width:100%;height:100%;min-height:0;max-height:100%;display:flex;flex-direction:column;overflow:hidden;border-radius:0;border:none;box-shadow:none;animation:none;padding:14px 18px 16px;background:linear-gradient(180deg,#1b1433 0%,#120d24 60%,#0c0918 100%)}
 #sfg-stage.fs .sfg-stage-head{flex-shrink:0}
 #sfg-stage.fs .sfgst-body{margin-top:10px;flex:1;min-height:0;display:flex;flex-direction:column}
-#sfg-stage.fs .sfg-wrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:transparent;border:none;padding:0}
+#sfg-stage.fs .sfg-wrap{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;background:transparent;border:none;padding:0}
 #sfg-stage.fs .sfg-status{align-self:center}
 /* board centered above; move list owns the whole bottom row */
-#sfg-stage.fs .sfg-boardhold{flex:0 1 auto;flex-direction:row;align-items:center;justify-content:center;gap:0;min-height:0}
+#sfg-stage.fs .sfg-boardhold{flex:0 0 auto;flex-direction:row;align-items:center;justify-content:center;gap:0;min-width:0;max-width:100%;min-height:0}
 #sfg-stage.fs .sfg-ttt{grid-template-columns:repeat(3,min(19vh,120px));grid-template-rows:repeat(3,min(19vh,120px));gap:8px}
-#sfg-stage.fs .sfg-chess{grid-template-columns:repeat(8,min(8.6vh,68px));grid-template-rows:repeat(8,min(8.6vh,68px));border-radius:12px}
+#sfg-stage.fs .sfg-chess{grid-template-columns:repeat(8,min(6.2vh,8.6vw,68px));grid-template-rows:repeat(8,min(6.2vh,8.6vw,68px));border-radius:12px}
 /* THE BOTTOM ROW: move panel spans the full width, fixed tall strip */
-#sfg-stage.fs .sfg-mvpanel{width:100%;max-width:none;flex:1 1 auto;min-height:0;align-self:stretch;display:flex;margin-top:10px}
+#sfg-stage.fs .sfg-mvpanel{width:100%;max-width:none;flex:1 1 auto;min-height:0;align-self:stretch;display:flex;margin-top:2px}
 #sfg-stage.fs .sfg-mvbox{display:flex;flex-direction:column;width:100%;min-height:0;flex:1}
 #sfg-stage.fs .sfg-mvhead{flex-shrink:0;padding:7px 12px}
 #sfg-stage.fs .sfg-mvhead .mvttl{font-size:.72rem}
 #sfg-stage.fs .sfg-mvhead b{font-size:.7rem}
 #sfg-stage.fs .sfg-caps{flex-shrink:0;padding:6px 12px;justify-content:center;gap:24px}
 #sfg-stage.fs .sfg-caps .mcap{width:18px;height:18px}
-#sfg-stage.fs .sfg-mvlist{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding:6px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-flow:column;grid-template-rows:repeat(auto-fill,minmax(30px,1fr));grid-auto-columns:minmax(150px,1fr);gap:2px 6px;align-content:start;justify-content:start}
+#sfg-stage.fs .sfg-mvlist{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding:6px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));grid-template-rows:none;grid-auto-flow:row;grid-auto-rows:minmax(30px,auto);gap:2px 6px;align-content:start;justify-content:start}
 #sfg-stage.fs .mvr{grid-template-columns:34px 1fr 1fr;padding:4px 8px;font-size:.92rem}
 #sfg-stage.fs .mvr .mvn{font-size:.72rem}
 #sfg-stage.fs .mvr .mv{font-size:.92rem;padding:3px 8px}
@@ -1719,10 +1719,23 @@ body.site-open .dock-handle{display:flex}
 /* fullscreen on a narrow screen: board row first, panel still full-width */
 @media (max-width:560px){
   #sfg-stage.fs .sfg-boardhold{flex-direction:column;gap:8px}
-  #sfg-stage.fs .sfg-chess{grid-template-columns:repeat(8,min(11vw,52px));grid-template-rows:repeat(8,min(11vw,52px))}
+  #sfg-stage.fs .sfg-chess{grid-template-columns:repeat(8,min(11vw,7.2vh,52px));grid-template-rows:repeat(8,min(11vw,7.2vh,52px))}
   #sfg-stage.fs .sfg-mvlist{grid-template-columns:1fr}
   #sfg-stage.fs .mvr{font-size:.84rem}
   #sfg-stage.fs .mvr .mv{font-size:.84rem}
+}
+@media (max-height:520px) and (min-width:561px){
+  #sfg-stage.fs .sfg-stage-panel{padding:8px 12px}
+  #sfg-stage.fs .sfgst-body{margin-top:5px}
+  #sfg-stage.fs .sfg-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:12px;row-gap:5px;align-items:stretch}
+  #sfg-stage.fs .sfg-status,#sfg-stage.fs .sfg-histbar{grid-column:1/-1}
+  #sfg-stage.fs .sfg-boardhold{grid-column:1;grid-row:3;align-self:center;justify-self:center}
+  #sfg-stage.fs .sfg-mvpanel{grid-column:2;grid-row:3;width:100%;margin-top:0}
+  #sfg-stage.fs .sfg-caps{display:none}
+  #sfg-stage.fs .sfg-chess{grid-template-columns:repeat(8,min(8.6vh,7.4vw,50px));grid-template-rows:repeat(8,min(8.6vh,7.4vw,50px))}
+  #sfg-stage.fs .sfg-mvlist{grid-template-columns:repeat(auto-fill,minmax(min(120px,100%),1fr))}
+  #sfg-stage.fs .sfg-nav{padding:3px}
+  #sfg-stage.fs .sfg-viewing{padding:2px 0}
 }
 
 

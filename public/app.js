@@ -53,40 +53,35 @@ function withTimeout(promise, ms, label){
 
 /* ============ EXTRA STYLES ============ */
 
-/* ============ STAR FIELD v4 — smooth, optimized, always-on ============
-   What changed vs v3 (benchmark-driven: v3 spent its budget on PAINT, not
-   math — hard square stars, a fresh createRadialGradient every frame, and
-   a 30fps cap made it feel "laggy" and rough):
-     • 60fps: the 32ms throttle is gone; motion is dt-scaled so speed is
-       identical on any refresh rate (120Hz monitors included).
-     • Sprites: every star is pre-rendered ONCE into a tiny offscreen
-       canvas (soft radial glow, round, anti-aliased). Per frame the loop
-       only does drawImage — no gradients, no path fills, far less GC.
-     • The cursor halo is a cached sprite too (position only per frame).
-     • More stars: ~2× count (density 8500 → 5200 px/star, cap 340).
-     • Adaptive quality: the loop measures its own frame cost; if the
-       average exceeds the budget it steps down (halve the stars, cap the
-       sprite size, drop the halo) and says so in StarField.stats().
+/* ============ STAR FIELD v5 — round, adaptive, low-power ============
+   Stars use cached round sprites, with no cross-flare or enlarged glow
+   blits. The renderer caps its frame rate and canvas resolution, starts
+   with fewer stars, and selects a lighter profile on low-power devices.
+   Frame cost can still step quality down; StarField.stats() reports it.
    Same public API: StarField.stats() / why() / start() / config / set().
    ============================================================================ */
 var SF_FX = (function(){
   var bg = document.getElementById('stars'), pl = document.getElementById('planet'), fx = document.getElementById('fx');
   if (!bg || !pl || !fx) return null;
   var bctx = bg.getContext('2d'), pctx = pl.getContext('2d'), fctx = fx.getContext('2d');
-  var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  var DPR = Math.min(window.devicePixelRatio || 1, 1.25);
   var W = 0, H = 0, stars = [], shooters = [], sparks = [], flashes = [];
   var prefs = { bg: true, bursts: true };
   try { var saved = JSON.parse(localStorage.getItem('sf_fx_v1') || 'null'); if (saved) { prefs.bg = saved.bg !== false; prefs.bursts = saved.bursts !== false; } } catch (e) {}
   var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var lowPower = (navigator.hardwareConcurrency || 8) <= 4
+    || (navigator.deviceMemory && navigator.deviceMemory <= 4)
+    || !!(navigator.connection && navigator.connection.saveData);
+  var frameInterval = lowPower ? 1000 / 30 : 1000 / 45;
   var active = true, bgRaf = 0, fxRaf = 0, lastBg = 0, lastFx = 0, nextShot = 0, resizeTimer = 0;
   var frames = 0, fps = 0, fpsT0 = 0, fpsN = 0;              /* v3: telemetry */
-  /* v4: adaptive quality + sprite cache */
-  var QUALITY = 2;                                           /* 2 high, 1 medium, 0 low */
+  /* adaptive quality + sprite cache */
+  var QUALITY = lowPower ? 0 : 1;                            /* 2 high, 1 medium, 0 low */
   var costAvg = 0;                                           /* smoothed per-frame JS cost (ms) */
   var SPRITE = {};                                           /* color → {img, size} cached glow sprite */
   var haloSprite = null;                                     /* cached cursor-halo sprite */
-  var STAR_DENSITY = [11000, 7200, 5200];                    /* px per star at each quality */
-  var STAR_CAP = [120, 220, 340];                            /* max stars at each quality */
+  var STAR_DENSITY = [12500, 9000, 7000];                    /* px per star at each quality */
+  var STAR_CAP = [100, 170, 260];                            /* max stars at each quality */
   var DENSITY = STAR_DENSITY[2];                             /* current (config-visible) */
   var STAR_COLORS = ['#ffffff', '#ffffff', '#ddd6fe', '#c7d2fe', '#fde9ff'];
   var SPARK_COLORS = ['#ffffff', '#ddd6fe', '#c4b5fd', '#a5b4fc', '#f5d0fe', '#fde68a'];
@@ -95,17 +90,16 @@ var SF_FX = (function(){
   function pick(list) { return list[(Math.random() * list.length) | 0]; }
   function size(canvas) { canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR); }
 
-  /* ---- v4: sprite cache ----
+  /* ---- sprite cache ----
      A star is a tiny canvas pre-rendered once (round core + soft radial
-     glow, anti-aliased). Drawing per frame is one drawImage call — no
-     gradients, no paths. Big stars get a cross-flare baked into the sprite. */
+     glow, anti-aliased). Drawing per frame is one drawImage call. */
   function buildSprite(color, radius, flare) {
-    /* v4.1: tight sprites, built at DPR resolution so they stay crisp on
+    /* Tight sprites are built at DPR resolution so they stay crisp on
        retina screens; the glow pad is what gets composited every frame,
        so keep it minimal: plain round core for tiny stars, short halo for
-       mid, flare only for the rare big ones */
+       the larger dots. */
     var big = radius >= 1.3;
-    var pad = Math.ceil(radius * (flare ? 3.0 : big ? 1.8 : 0.6));
+    var pad = Math.ceil(radius * (flare ? 3.0 : big ? 0.8 : 0.6));
     var cssSize = Math.ceil(radius * 2 + pad);                 /* intended on-screen size */
     var s = Math.max(2, Math.ceil(cssSize * DPR)), c = document.createElement('canvas');
     c.width = c.height = s;
@@ -180,21 +174,21 @@ var SF_FX = (function(){
   var PHYS = { radius: 160, strength: 1.25, spring: 0.010, damping: 0.90, drift: 0.14 };
   var mouse = { x: -9999, y: -9999, px: -9999, py: -9999, active: false, speed: 1 };
   function buildStars() {
-    /* v4: ~2× the stars of v3 (sprites make them cheap); quality-aware */
+    /* Quality-aware star count keeps the background light on older devices. */
     DENSITY = STAR_DENSITY[QUALITY];
     var n = Math.min(STAR_CAP[QUALITY], Math.floor(W * H / DENSITY)); stars = [];
     for (var i = 0; i < n; i++) {
       var big = Math.random() < 0.09;
       var depth = Math.pow(Math.random(), 1.6);          /* 0 far/tiny .. 1 near/bright */
       var ang = Math.random() * Math.PI * 2, spd = PHYS.drift * (0.35 + depth * 1.1) * (reduce ? 0.25 : 1);
-      var r = big ? rnd(1.3, 2.1) : rnd(0.45, 1.15);
+      var r = big ? rnd(1.25, 1.5) : rnd(0.55, 0.8);
       var col = pick(STAR_COLORS);                        /* one color drives core + sprite */
       stars.push({ hx: Math.random() * W, hy: Math.random() * H * 0.9,       /* home: drifts slowly */
         ox: 0, oy: 0, vx: 0, vy: 0,                                            /* cursor displacement */
         bx: Math.cos(ang) * spd, by: Math.sin(ang) * spd,                      /* drift velocity */
         x: 0, y: 0, r: r, base: rnd(0.4, 1),
         ph: Math.random() * 6.283, sp: rnd(0.8, 2.6), c: col, big: big, depth: depth,
-        spr: spriteFor(col, r, big) });                                        /* v4: cached sprite */
+        spr: spriteFor(col, r, false) });                                      /* round cached sprite */
     }
   }
   function trackPointer() {
@@ -255,10 +249,6 @@ var SF_FX = (function(){
       var spr = s.spr, sz = spr.css;
       bctx.globalAlpha = a;
       bctx.drawImage(spr.img, s.x - sz / 2, s.y - sz / 2, sz, sz);  /* DPR-sized sprite at css size = crisp + smooth */
-      if (energy > 0.3 && QUALITY > 0) {                  /* hot star: extra flare blit */
-        bctx.globalAlpha = a * 0.5 * energy;
-        bctx.drawImage(spr.img, s.x - sz, s.y - sz, sz * 2, sz * 2);
-      }
     }
     bctx.globalAlpha = 1;
   }
@@ -276,8 +266,7 @@ var SF_FX = (function(){
   }
   function bgFrame(t) {
     bgRaf = requestAnimationFrame(bgFrame);
-    /* v4: no 32ms cap — the loop runs at the display's refresh rate and
-       motion is dt-scaled, so 60Hz/120Hz look identical, just smoother */
+    if (lastBg && t - lastBg < frameInterval - 1) return;
     var t0 = performance.now();
     var dt = lastBg ? Math.min(4, (t - lastBg) / 16.67) : 1; lastBg = t;
     frames++; fpsN++;                                  /* v3: telemetry */
@@ -294,7 +283,7 @@ var SF_FX = (function(){
        quality ladder down if we can't keep up (and report it in stats()) */
     costAvg = costAvg ? costAvg * 0.95 + (performance.now() - t0) * 0.05 : (performance.now() - t0);
     if (QUALITY > 0 && frames % 60 === 0) {             /* check once a second */
-      if (costAvg > 4 && fps && fps < 45) stepQuality(-1);
+      if (costAvg > 3 && fps && fps < 40) stepQuality(-1);
     }
   }
   function stepQuality(dir) {
@@ -387,12 +376,12 @@ var SF_FX = (function(){
   }
   function stats() {
     return {
-      version: '4.0',
+      version: '5.0',
       animating: !!bgRaf,
       reason: bgRaf ? 'animating' : why(),
       fps: fps, frames: frames, stars: stars.length,
-      quality: ['low', 'medium', 'high'][QUALITY],       /* v4: adaptive quality */
-      frameCostMs: +costAvg.toFixed(2),                  /* v4: live perf telemetry */
+      quality: ['low', 'medium', 'high'][QUALITY],
+      frameCostMs: +costAvg.toFixed(2),
       physics: { radius: PHYS.radius, strength: PHYS.strength, drift: PHYS.drift },
       prefs: { bg: prefs.bg, bursts: prefs.bursts },
       reducedMotion: reduce,
@@ -416,12 +405,12 @@ var SF_FX = (function(){
     get: function (n) { return SF_FX.get(n); }
   };
   try {
-    console.log('%c★ Starfall star field v4%c ' + why(),
+    console.log('%c★ Starfall star field v5%c ' + why(),
       'background:#8b5cf6;color:#fff;padding:2px 7px;border-radius:4px;font-weight:700', 'color:#a78bfa');
   } catch (e) {}
 
   return {
-    version: '4.0',
+    version: '5.0',
     config: PHYS,
     /* read-only physics probe for tests: aggregate star stats */
     probe: function () {
