@@ -56,10 +56,17 @@ different port will prevent its local proxy modules from loading.
    equipped cosmetics, reward claims, and grant audit records are stored in
    Firestore transactions. One cosmetic per category may be equipped at a time;
    equipping or buying an item replaces only the equipped item in that category.
-   Existing owned items can be equipped or removed from the shop. Profile
-   banners and avatar decorations/frames appear on profiles, name tags and
-   themes appear in chat, and nameplates style a member's row in the chat
-   sidebar. Members can also upload a custom profile-card banner from Settings.
+   Existing owned items can be equipped or removed from the shop. The 42
+   animated avatar decorations from the public
+   [Starfall artwork repository](https://github.com/neineikjhj-wq/starfall-shop-stuff)
+   appear in their own category and play directly from APNG assets. The
+   repository's profile-effect artwork is static, so it is intentionally
+   excluded until animated versions are available. Profile banners and
+   frames appear on profiles, name tags and themes appear in chat, and
+   nameplates style a member's row in the chat sidebar. Members can also
+   upload a custom profile-card banner from Settings. Retired legacy
+   decorations are removed from inventory and unequipped once on the next
+   authenticated shop request.
    The signed
    shop session refreshes alongside a remembered chat session, and expired
    sessions offer a password recheck without signing the user out of chat.

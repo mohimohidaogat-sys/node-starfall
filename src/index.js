@@ -33,10 +33,10 @@ const shopCatalog = [
   { id: "violet-scratches-nameplate", name: "Violet Scratches", category: "nameplate", price: 250, description: "Violet Scratches nameplate for your row in the member list.", color: "#a78bfa", style: "violet-scratches", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/scratch_marks/1556808071609712640/static.png" },
   { id: "teal-scratches-nameplate", name: "Teal Scratches", category: "nameplate", price: 250, description: "Teal Scratches nameplate for your row in the member list.", color: "#2dd4bf", style: "teal-scratches", asset: "https://cdn.discordapp.com/assets/collectibles/nameplates/scratch_marks/1556807932140851240/static.png" },
 ];
-// Animated cosmetic art is loaded from the starfall-shop-stuff repo (folders avatar-decorations and profile-decorations).
+// The repository's profile WebPs are static, so only animated avatar art is cataloged.
 // Set SHOP_ASSET_BASE to host the same folders somewhere else, for example "" to serve them from this site's own public folder.
 const shopAssetBase = (
-  process.env.SHOP_ASSET_BASE ?? "https://raw.githubusercontent.com/neineikjhj-wq/starfall-shop-stuff/refs/heads/main"
+  process.env.SHOP_ASSET_BASE ?? "https://raw.githubusercontent.com/neineikjhj-wq/starfall-shop-stuff/main"
 ).replace(/\/+$/, "");
 const avatarDecorationArt = [
   ["airforce", "Air Force"],
@@ -82,64 +82,23 @@ const avatarDecorationArt = [
   ["witchinghour", "Witching Hour"],
   ["witchinghour2", "Witching Hour II"],
 ];
-const profileEffectArt = [
-  ["alwayswatching", "Always Watching"],
-  ["aurora", "Aurora"],
-  ["bluemoon", "Blue Moon"],
-  ["bonsaieternity", "Bonsai Eternity"],
-  ["candlelight", "Candlelight"],
-  ["celestial", "Celestial"],
-  ["comet", "Comet"],
-  ["doves", "Doves"],
-  ["duck", "Duck"],
-  ["fallfoliage", "Fall Foliage"],
-  ["fog", "Fog"],
-  ["glitch", "Glitch"],
-  ["greengoo", "Green Goo"],
-  ["hallelujamountains", "Hallelujah Mountains"],
-  ["hellokitty", "Hello Kitty"],
-  ["leaves", "Leaves"],
-  ["lonewolf", "Lone Wolf"],
-  ["mists", "Mists"],
-  ["pinkflowers", "Pink Flowers"],
-  ["purplemists", "Purple Mists"],
-  ["samurai", "Samurai"],
-  ["slidingpenguins", "Sliding Penguins"],
-  ["snowangel", "Snow Angel"],
-  ["snowman", "Snowman"],
-  ["starstruck", "Starstruck"],
-  ["starwaves", "Starwaves"],
-  ["unlimitedvoid", "Unlimited Void"],
-  ["whiteroses", "White Roses"],
-  ["witchinghour", "Witching Hour"],
-];
 shopCatalog.push(
   ...avatarDecorationArt.map(([file, name]) => ({
     id: `avatar-${file}-decoration`,
     name,
-    category: "decoration",
+    category: "avatar_decoration",
     price: 160,
     description: `Animated avatar decoration: ${name}.`,
     color: "#a78bfa",
     style: file,
     asset: `${shopAssetBase}/avatar-decorations/${file}.png`,
   })),
-  ...profileEffectArt.map(([file, name]) => ({
-    id: `profile-${file}-effect`,
-    name,
-    category: "effect",
-    price: 260,
-    description: `Animated full-card profile effect: ${name}.`,
-    color: "#818cf8",
-    style: file,
-           asset: `${shopAssetBase}/profile-decorations/${file}.png`,
-  })),
 );
 shopCatalog.push(
   {
     id: "avatar-dark-moon-decoration",
     name: "Dark Moon",
-    category: "decoration",
+    category: "avatar_decoration",
     price: 160,
     description: "Animated avatar decoration: Dark Moon.",
     color: "#a78bfa",
@@ -149,7 +108,7 @@ shopCatalog.push(
   {
     id: "avatar-red-moon-decoration",
     name: "Red Moon",
-    category: "decoration",
+    category: "avatar_decoration",
     price: 160,
     description: "Animated avatar decoration: Red Moon.",
     color: "#ef4444",
@@ -293,6 +252,61 @@ function getShopSessionUsername(cookieHeader) {
 
 function getShopAccountRef(usernameKey) {
   return shopFirestore.collection("starEconomy").doc(usernameKey);
+}
+
+const retiredShopDecorationIds = new Set([
+  "foliage-decoration",
+  "maple-decoration",
+  "leaf-loaf-decoration",
+  "borealis-decoration",
+  "starwaves-decoration",
+]);
+let shopDecorationMigration;
+
+async function removeRetiredShopDecorations() {
+  if (!shopDecorationMigration) {
+    shopDecorationMigration = (async () => {
+      const migrationRef = shopFirestore.collection("starShopMigrations").doc("remove-retired-decorations-v1");
+      if ((await migrationRef.get()).exists) return;
+
+      const snapshots = await shopFirestore.collection("starEconomy").get();
+      let batch = shopFirestore.batch();
+      let pendingWrites = 0;
+      for (const snapshot of snapshots.docs) {
+        const account = snapshot.data() ?? {};
+        const owned = Array.isArray(account.owned) ? account.owned : [];
+        const nextOwned = owned.filter((itemId) => !retiredShopDecorationIds.has(itemId));
+        const equipped = account.equipped && typeof account.equipped === "object" && !Array.isArray(account.equipped)
+          ? { ...account.equipped }
+          : {};
+        const hadOldEquippedDecorations = Object.hasOwn(equipped, "decoration") || Object.hasOwn(equipped, "effect");
+        delete equipped.decoration;
+        delete equipped.effect;
+        if (nextOwned.length === owned.length && !hadOldEquippedDecorations) continue;
+
+        batch.update(snapshot.ref, {
+          owned: nextOwned,
+          equipped,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        pendingWrites += 1;
+        if (pendingWrites === 450) {
+          await batch.commit();
+          batch = shopFirestore.batch();
+          pendingWrites = 0;
+        }
+      }
+      if (pendingWrites) await batch.commit();
+      await migrationRef.set({
+        completedAt: FieldValue.serverTimestamp(),
+        accountsScanned: snapshots.size,
+      });
+    })().catch((error) => {
+      shopDecorationMigration = null;
+      throw error;
+    });
+  }
+  await shopDecorationMigration;
 }
 
 function getValidEquipped(equipped, owned) {
@@ -602,6 +616,7 @@ fastify.get("/api/shop/state", async (request, reply) => {
   const usernameKey = await requireShopUser(request, reply);
   if (!usernameKey) return;
   try {
+    await removeRetiredShopDecorations();
     const snapshot = await firebaseDatabase.ref(`users/${usernameKey}/username`).get();
     const username = snapshot.val();
     if (!username) return reply.code(401).send({ error: "Your Starfall account could not be found." });
@@ -740,7 +755,7 @@ fastify.post("/api/shop/equip", async (request, reply) => {
   const item = itemId ? getShopItem(itemId) : null;
   const category = typeof request.body?.category === "string" ? request.body.category : "";
   const unequip = request.body?.unequip === true;
-  if ((!item && !unequip) || (item && item.category !== category) || !["decoration", "effect", "nameplate"].includes(category)) {
+  if ((!item && !unequip) || (item && item.category !== category) || !["avatar_decoration", "profile_effect", "nameplate"].includes(category)) {
     return reply.code(400).send({ error: "Choose a valid cosmetic to equip." });
   }
   try {
@@ -809,6 +824,7 @@ fastify.get("/api/shop/cosmetics", async (request, reply) => {
   const userKeys = [...new Set(requested.map((value) => value.toLowerCase()).filter((value) => /^[a-z0-9_]{2,20}$/.test(value)))].slice(0, 40);
   if (!userKeys.length) return { cosmetics: {} };
   try {
+    await removeRetiredShopDecorations();
     const refs = userKeys.map((key) => getShopAccountRef(key));
     const snapshots = await shopFirestore.getAll(...refs);
     const cosmetics = {};

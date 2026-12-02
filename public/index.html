@@ -645,7 +645,7 @@ body.pfs-active #pfs-exit{display:flex}
 .settings-profile-card.has-saved-gradient>.sf-profile-gradient{display:none}
 .settings-profile-card>.settings-profile-banner,.settings-profile-card>.settings-profile-body{position:relative;z-index:1}
 /* --- Decoration Preview --- */
-.shop-card-preview--decoration{
+.shop-card-preview--avatar_decoration{
   height:auto;
   aspect-ratio:141.77/77.78;
   padding:0;
@@ -702,7 +702,7 @@ body.pfs-active #pfs-exit{display:flex}
 }
 
 /* --- Effect Preview (Debugger Settings) --- */
-.shop-card-preview--effect {
+.shop-card-preview--profile_effect {
   height: 240px;
   display: flex;
   align-items: center;
@@ -717,8 +717,6 @@ body.pfs-active #pfs-exit{display:flex}
   border-radius: 16px;
   background-color: #07070a;
   background-repeat: no-repeat;
-  background-size: 100% auto;
-  background-position: center 5%; /* The exact vertical position from your screenshot */
   position: relative;
   overflow: hidden;
   margin: 0 auto;
@@ -727,9 +725,14 @@ body.pfs-active #pfs-exit{display:flex}
   box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
 
-/* Hide the old img tag since we are using the background-image trick now */
-.shop-preview-profile .shop-effect-img {
-  display: none;
+.shop-preview-profile-art{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center top;
+  pointer-events:none;
 }
 
 /* ── Shop: effect preview overlay ── */
