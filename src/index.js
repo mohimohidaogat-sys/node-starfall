@@ -6,10 +6,8 @@ import fastifyStatic from "@fastify/static";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getDatabase } from "firebase-admin/database";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { bootstrap as bootstrapScramjet } from "@mercuryworkshop/proxy-bootstrap";
 import { server as wisp, logging } from "@mercuryworkshop/wisp-js/server";
-import { scramjetPath } from "@mercuryworkshop/scramjet/path";
-import { epoxyPath } from "@mercuryworkshop/epoxy-transport";
-import { baremuxPath } from "@mercuryworkshop/bare-mux/node";
 
 const publicPath = fileURLToPath(new URL("../public/", import.meta.url));
 const isProduction = process.env.NODE_ENV === "production";
@@ -453,6 +451,7 @@ function isSameOriginRequest(request) {
 
 logging.set_level(logging.NONE);
 Object.assign(wisp.options, {
+  wisp_version: 2,
   allow_udp_streams: false,
   hostname_blacklist: [
     /^localhost$/i,
@@ -467,6 +466,18 @@ Object.assign(wisp.options, {
   ],
 });
 
+let routeScramjetRequest;
+try {
+  ({ routeRequest: routeScramjetRequest } = await bootstrapScramjet({
+    transport: "libcurl",
+    swPath: "/sw.js?v=2",
+    wispPath: "/wisp/",
+  }));
+} catch (error) {
+  console.error("[Starfall] Scramjet v2 bootstrap failed:", error);
+  throw error;
+}
+
 const fastify = Fastify({
   trustProxy: isProduction,
   serverFactory: (handler) =>
@@ -478,6 +489,7 @@ const fastify = Fastify({
           return;
         }
         response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+        if (routeScramjetRequest(request, response)) return;
         handler(request, response);
       })
       .on("upgrade", (request, socket, head) => {
@@ -857,24 +869,6 @@ fastify.register(fastifyStatic, {
       response.setHeader("Cache-Control", "public, max-age=604800");
     }
   },
-});
-fastify.register(fastifyStatic, {
-  root: scramjetPath,
-  prefix: "/scram/",
-  maxAge: "1h",
-  decorateReply: false,
-});
-fastify.register(fastifyStatic, {
-  root: epoxyPath,
-  prefix: "/epoxy/",
-  maxAge: "1h",
-  decorateReply: false,
-});
-fastify.register(fastifyStatic, {
-  root: baremuxPath,
-  prefix: "/baremux/",
-  maxAge: "1h",
-  decorateReply: false,
 });
 
 fastify.setNotFoundHandler((request, reply) =>

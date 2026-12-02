@@ -11,10 +11,8 @@
   },
   "dependencies": {
     "@fastify/static": "^10.1.8",
-    "@mercuryworkshop/bare-mux": "^2.1.9",
-    "@mercuryworkshop/epoxy-transport": "^2.1.29",
-    "@mercuryworkshop/scramjet": "https://github.com/MercuryWorkshop/scramjet/releases/download/v1.1.0/mercuryworkshop-scramjet-1.1.0.tgz",
-    "@mercuryworkshop/wisp-js": "^0.4.1",
+    "@mercuryworkshop/proxy-bootstrap": "0.0.5",
+    "@mercuryworkshop/wisp-js": "0.5.4",
     "fastify": "^5.7.4",
     "firebase-admin": "^14.5.0"
   }

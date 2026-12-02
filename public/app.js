@@ -514,13 +514,13 @@ function setAppRoute(route){
   if(address) address.value='starfall://'+route;
 }
 var proxyController=null;
-var proxyConnection=null;
 var proxyFrame=null;
 var proxyInitPromise=null;
 var proxyTabs=[{id:1,title:'Home',url:'',isHome:true,frame:null,requestId:0,statusMessage:'',loading:false}];
 var activeProxyTabId=1;
 var nextProxyTabId=2;
 var WEBSITE_SHORTCUTS_KEY='starfall_website_shortcuts';
+var SCRAMJET_V2_WORKER_MIGRATION_KEY='starfall_scramjet_v2_worker_migration';
 
 function showProxyStatus(message, visible){
   var status=$('proxy-status');
@@ -528,28 +528,35 @@ function showProxyStatus(message, visible){
   status.textContent=message;
   status.style.display=visible?'flex':'none';
 }
+async function prepareScramjetV2Worker(){
+  if(!navigator.serviceWorker) throw new Error('This browser does not support service workers required by the proxy.');
+  var registration=await navigator.serviceWorker.getRegistration('/');
+  var worker=registration&&(registration.active||registration.waiting||registration.installing);
+  if(!worker) return true;
+  var scriptUrl=new URL(worker.scriptURL);
+  if(scriptUrl.origin!==location.origin||scriptUrl.pathname!=='/sw.js'||scriptUrl.searchParams.get('v')==='2') return true;
+  if(sessionStorage.getItem(SCRAMJET_V2_WORKER_MIGRATION_KEY)==='1'){
+    throw new Error('The old proxy service worker is still active. Close other Starfall tabs and refresh the page.');
+  }
+  if(!await registration.unregister()) throw new Error('Could not remove the old proxy service worker. Refresh the page and try again.');
+  sessionStorage.setItem(SCRAMJET_V2_WORKER_MIGRATION_KEY,'1');
+  location.reload();
+  return false;
+}
 function initializeProxy(){
   if(!proxyInitPromise){
     proxyInitPromise=(async function(){
-      if(typeof window.$scramjetLoadController!=='function') throw new Error('Scramjet assets did not load. Restart Starfall with npm start and open http://127.0.0.1:8082.');
-      if(!window.BareMux || typeof window.BareMux.BareMuxConnection!=='function') throw new Error('BareMux assets did not load. Restart Starfall with npm start and refresh http://127.0.0.1:8082.');
-      if(typeof window.registerSW!=='function') throw new Error('The proxy service-worker setup script did not load.');
-      var loaded=window.$scramjetLoadController();
-      var ScramjetController=loaded.ScramjetController;
-      if(typeof ScramjetController!=='function') throw new Error('Could not load the Scramjet controller.');
-      proxyController=new ScramjetController({files:{wasm:'/scram/scramjet.wasm.wasm',all:'/scram/scramjet.all.js',sync:'/scram/scramjet.sync.js'}});
-      proxyConnection=new window.BareMux.BareMuxConnection('/baremux/worker.js');
-      await proxyController.init();
-      await window.registerSW();
-      var websocketProtocol=location.protocol==='https:'?'wss':'ws';
-      var websocketUrl=websocketProtocol+'://'+location.host+'/wisp/';
-      if((await proxyConnection.getTransport())!=='/epoxy/index.mjs'){
-        await proxyConnection.setTransport('/epoxy/index.mjs',[{wisp:websocketUrl}]);
-      }
+      if(typeof window.initBootstrap!=='function') throw new Error('Scramjet v2 bootstrap did not load. Refresh Starfall and try again.');
+      if(!await prepareScramjetV2Worker()) return false;
+      proxyController=await window.initBootstrap();
+      if(!proxyController||typeof proxyController.createFrame!=='function') throw new Error('Could not initialize the Scramjet v2 controller.');
+      await proxyController.wait();
+      try { sessionStorage.removeItem(SCRAMJET_V2_WORKER_MIGRATION_KEY); }
+      catch(error) { console.error('[Starfall] Could not clear proxy migration state:',error); }
+      return true;
     })().catch(function(error){
       proxyInitPromise=null;
       proxyController=null;
-      proxyConnection=null;
       throw error;
     });
   }
@@ -610,7 +617,7 @@ function activateProxyTab(tab,focusHome){
   if(home) home.style.display='none';
   if(wrap) wrap.classList.add('is-open');
   proxyTabs.forEach(function(item){
-    if(item.frame) item.frame.frame.style.display=item.id===tab.id?'block':'none';
+    if(item.frame) item.frame.element.style.display=item.id===tab.id?'block':'none';
   });
   showProxyStatus(tab.statusMessage,Boolean(tab.statusMessage));
   dockSync();
@@ -624,7 +631,7 @@ function closeProxyTab(id){
   var index=proxyTabs.findIndex(function(tab){ return tab.id===id; });
   if(index<0) return;
   var tab=proxyTabs[index];
-  if(tab.frame && tab.frame.frame.parentNode) tab.frame.frame.remove();
+  if(tab.frame && tab.frame.element.parentNode) tab.frame.element.remove();
   proxyTabs.splice(index,1);
   if(!proxyTabs.length){
     var homeTab={id:nextProxyTabId++,title:'Home',url:'',isHome:true,frame:null,requestId:0,statusMessage:'',loading:false};
@@ -658,31 +665,33 @@ async function openProxy(value){
   activateProxyTab(tab);
   showProxyStatus(tab.statusMessage,true);
   try {
-    await initializeProxy();
+    if(!await initializeProxy()) return;
     if(tab.requestId!==requestId) return;
     if(!tab.frame){
-      tab.frame=proxyController.createFrame();
-      tab.frame.frame.id='proxy-frame-'+tab.id;
-      tab.frame.frame.classList.add('proxy-tab-frame');
-      tab.frame.frame.setAttribute('allow','autoplay; fullscreen; clipboard-read; clipboard-write');
-      tab.frame.frame.addEventListener('load',function(){
+      var frameElement=document.createElement('iframe');
+      frameElement.id='proxy-frame-'+tab.id;
+      frameElement.classList.add('proxy-tab-frame');
+      frameElement.setAttribute('allow','autoplay; fullscreen; clipboard-read; clipboard-write');
+      frameElement.addEventListener('load',function(){
         tab.loading=false;
         tab.statusMessage='';
         if(tab.id===activeProxyTabId) showProxyStatus('',false);
       });
-      tab.frame.addEventListener('urlchange',function(event){
-        tab.url=event.url;
-        tab.title=browserTitleForUrl(event.url);
+      if(typeof $scramjetUtils==='undefined'||typeof $scramjetUtils.UrlWatcherPlugin!=='function') throw new Error('The Scramjet v2 URL watcher plugin did not load.');
+      var urlWatcher=new $scramjetUtils.UrlWatcherPlugin(function(url){
+        tab.url=url;
+        tab.title=browserTitleForUrl(url);
         if(tab.id===activeProxyTabId){
-          $('proxy-address').value=event.url;
+          $('proxy-address').value=url;
           var homeAddress=$('proxy-home-address');
-          if(homeAddress) homeAddress.value=event.url;
+          if(homeAddress) homeAddress.value=url;
         }
         renderProxyTabs();
       });
-      $('proxy-wrap').appendChild(tab.frame.frame);
+      tab.frame=proxyController.createFrame(frameElement,{plugins:[urlWatcher]});
+      $('proxy-wrap').appendChild(tab.frame.element);
     }
-    tab.frame.frame.style.display=tab.id===activeProxyTabId?'block':'none';
+    tab.frame.element.style.display=tab.id===activeProxyTabId?'block':'none';
     proxyFrame=tab.id===activeProxyTabId?tab.frame:proxyFrame;
     tab.frame.go(url);
     tab.statusMessage='Loading '+url+'...';

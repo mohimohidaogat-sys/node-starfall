@@ -19,9 +19,12 @@ there is no access-code prompt.
 4. Enter a web address or search terms in the home search or address bar. Use
    the back, forward, reload, and fullscreen controls to navigate.
 
-The Proxy tab loads Scramjet and Epoxy from this server. Keep it running at the
-same origin while browsing; opening the HTML directly or serving it from a
-different port will prevent its local proxy modules from loading.
+The Proxy tab uses the Scramjet v2 bootstrap and Libcurl transport. On startup,
+the bootstrap retrieves the current compatible v2 browser assets from npm and
+caches them with the bootstrap package. Keep Starfall running at the same origin
+while browsing; opening the HTML directly or serving it from a different port
+will prevent its proxy modules from loading. Existing tabs may reload once after
+the upgrade to replace the previous proxy service worker.
 
 ## Deploy to Render
 
