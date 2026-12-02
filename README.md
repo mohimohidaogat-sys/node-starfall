@@ -25,6 +25,8 @@ caches them with the bootstrap package. Keep Starfall running at the same origin
 while browsing; opening the HTML directly or serving it from a different port
 will prevent its proxy modules from loading. Existing tabs may reload once after
 the upgrade to replace the previous proxy service worker.
+YouTube frames also use Scramjet's temporary workaround for Chromium's
+`Document.startViewTransition()` bug.
 
 ## Deploy to Render
 

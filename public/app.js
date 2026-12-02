@@ -562,6 +562,23 @@ function initializeProxy(){
   }
   return proxyInitPromise;
 }
+function createYoutubeViewTransitionPlugin(){
+  if(typeof $scramjetUtils==='undefined'||typeof $scramjetUtils.ManagedPlugin!=='function') throw new Error('The Scramjet v2 plugin API did not load.');
+  return new (class extends $scramjetUtils.ManagedPlugin{
+    constructor(){ super('skip-view-transitions',[]); }
+    install(frame){
+      super.install(frame);
+      this.tap(frame.hooks.init.post,function(context){
+        var hostname=context.client.url.hostname;
+        if(hostname==='youtube.com'||hostname.endsWith('.youtube.com')){
+          context.client.Proxy('Document.prototype.startViewTransition',{
+            apply:function(proxyContext){ proxyContext.call().skipTransition(); }
+          });
+        }
+      });
+    }
+  })();
+}
 function getActiveProxyTab(){
   return proxyTabs.find(function(tab){ return tab.id===activeProxyTabId; })||proxyTabs[0];
 }
@@ -688,7 +705,7 @@ async function openProxy(value){
         }
         renderProxyTabs();
       });
-      tab.frame=proxyController.createFrame(frameElement,{plugins:[urlWatcher]});
+      tab.frame=proxyController.createFrame(frameElement,{plugins:[urlWatcher,createYoutubeViewTransitionPlugin()]});
       $('proxy-wrap').appendChild(tab.frame.element);
     }
     tab.frame.element.style.display=tab.id===activeProxyTabId?'block':'none';
