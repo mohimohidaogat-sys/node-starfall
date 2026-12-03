@@ -521,7 +521,7 @@ var activeProxyTabId=1;
 var nextProxyTabId=2;
 var WEBSITE_SHORTCUTS_KEY='starfall_website_shortcuts';
 var SCRAMJET_V2_WORKER_MIGRATION_KEY='starfall_scramjet_v2_worker_migration';
-var INVIDIOUS_ORIGIN='https://inv.nadeko.net';
+var INVIDIOUS_ORIGIN='https://yt.chocolatemoo53.com';
 
 function redirectYoutubeUrl(value){
   try{
@@ -531,7 +531,7 @@ function redirectYoutubeUrl(value){
     url.protocol='https:';
     url.hostname=new URL(INVIDIOUS_ORIGIN).hostname;
     url.port='';
-    if(url.pathname==='/'||!url.pathname) url.pathname='/feed/popular';
+    if(url.pathname==='/'||!url.pathname) url.pathname='/feed/search';
     return url.href;
   }catch(error){
     return null;
