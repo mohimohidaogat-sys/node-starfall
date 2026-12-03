@@ -1740,6 +1740,68 @@ body.site-open .dock-handle{display:flex}
 
 
 
+
+/* ═════════════════════ STARFALL MOVIES ═════════════════════ */
+#movies.tab.active{display:flex!important;flex-direction:column;flex:1 1 auto;min-height:0;width:100%;margin:0;padding:0;overflow:hidden}
+.sf-movies-app{width:100%;height:100%;min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:clamp(18px,3vw,34px);scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+.sf-movies-app::-webkit-scrollbar{width:8px}.sf-movies-app::-webkit-scrollbar-thumb{background:rgba(255,255,255,.11);border-radius:8px}
+.sf-movies-header{display:flex;align-items:center;justify-content:space-between;gap:18px;max-width:1500px;margin:0 auto 24px}
+.sf-movies-header h1{margin:2px 0 3px;font-size:clamp(1.8rem,4vw,2.55rem);font-weight:760;letter-spacing:-.045em;color:#fff}
+.sf-movies-eyebrow{margin:0;color:#b9a0ff;font-size:.62rem;font-weight:850;letter-spacing:.19em;text-transform:uppercase}
+.sf-movies-subtitle{margin:0;color:var(--text-3);font-size:.86rem}
+.sf-movies-key-button{flex-shrink:0;gap:8px}.sf-movies-key-button svg{width:15px;height:15px}
+.sf-movies-browser{max-width:1500px;margin:0 auto}
+.sf-movies-search{height:48px;display:flex;align-items:center;gap:10px;padding:5px 6px 5px 15px;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:rgba(17,17,23,.88);box-shadow:0 9px 26px rgba(0,0,0,.18)}
+.sf-movies-search>svg{width:17px;height:17px;flex:0 0 auto;color:#9388a9}
+.sf-movies-search input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;background:transparent;color:#fff;font:500 .88rem var(--font-ui)}
+.sf-movies-search input::placeholder{color:#777482}.sf-movies-search .btn{height:36px;padding:0 17px}
+.sf-movies-controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:17px 0 24px}
+.sf-movies-type-switch,.sf-movies-filters{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.sf-movies-type-switch{padding:4px;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(255,255,255,.025)}
+.sf-movies-type-switch button,.sf-movies-filters button{border:1px solid transparent;border-radius:7px;background:transparent;color:#96929f;padding:8px 12px;font:650 .74rem var(--font-ui);cursor:pointer;transition:all .16s ease}
+.sf-movies-type-switch button.active,.sf-movies-filters button.active{background:rgba(139,92,246,.18);border-color:rgba(167,139,250,.25);color:#e7ddff}
+.sf-movies-type-switch button:hover,.sf-movies-filters button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.sf-movies-results-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 15px}
+.sf-movies-results-heading h2{margin:2px 0 0;font-size:1.18rem;font-weight:720;letter-spacing:-.02em;color:#f7f5fb}
+.sf-movies-results-heading>span{color:var(--text-3);font-size:.72rem}
+.sf-movies-status{display:none;margin:12px 0;padding:12px 14px;border:1px solid rgba(255,255,255,.09);border-radius:9px;color:#c5bdcf;background:rgba(255,255,255,.035);font-size:.8rem}
+.sf-movies-status.show{display:block}.sf-movies-status.error{border-color:rgba(248,113,113,.3);color:#fecaca;background:rgba(248,113,113,.06)}
+.sf-movies-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:20px 15px;padding-bottom:18px}
+.sf-movie-card{min-width:0;padding:0;border:0;border-radius:11px;background:transparent;color:inherit;text-align:left;cursor:pointer;transition:transform .2s ease}
+.sf-movie-card:hover{transform:translateY(-4px)}
+.sf-movie-poster{position:relative;display:block;aspect-ratio:2/3;overflow:hidden;border:1px solid rgba(255,255,255,.10);border-radius:10px;background:linear-gradient(145deg,#191522,#09090e);box-shadow:0 9px 24px rgba(0,0,0,.3)}
+.sf-movie-poster img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.sf-movie-card:hover .sf-movie-poster img{transform:scale(1.045)}
+.sf-movie-poster-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a78b5}
+.sf-movie-poster-fallback svg{width:30px;height:30px}
+.sf-movie-score{position:absolute;right:7px;top:7px;padding:4px 7px;border:1px solid rgba(255,255,255,.13);border-radius:7px;background:rgba(0,0,0,.72);color:#f5e5a8;font-size:.66rem;font-weight:800;backdrop-filter:blur(8px)}
+.sf-movie-copy{display:block;padding:9px 2px 0}.sf-movie-copy strong{display:block;overflow:hidden;color:#f4f1f8;font-size:.79rem;line-height:1.35;font-weight:680;text-overflow:ellipsis;white-space:nowrap}
+.sf-movie-copy small{display:block;margin-top:4px;color:#817d8b;font-size:.68rem}
+.sf-movies-empty{grid-column:1/-1;padding:38px 20px;border:1px dashed rgba(255,255,255,.11);border-radius:12px;color:var(--text-3);text-align:center;font-size:.84rem}
+.sf-movies-setup{max-width:620px;margin:8vh auto;padding:clamp(22px,4vw,36px);border:1px solid rgba(167,139,250,.22);border-radius:17px;background:radial-gradient(450px 220px at 50% 0%,rgba(139,92,246,.12),transparent 72%),rgba(13,13,19,.92);text-align:center;box-shadow:0 22px 70px rgba(0,0,0,.28)}
+.sf-movies-setup-icon{width:52px;height:52px;margin:0 auto 16px;display:grid;place-items:center;border:1px solid rgba(167,139,250,.25);border-radius:15px;background:rgba(139,92,246,.13);color:#c4b5fd}
+.sf-movies-setup-icon svg{width:24px;height:24px}.sf-movies-setup h2{margin:0 0 9px;color:#fff;font-size:1.3rem}.sf-movies-setup>p{max-width:485px;margin:0 auto 18px;color:var(--text-3);font-size:.82rem;line-height:1.7}
+.sf-movies-key-form{display:flex;gap:8px;max-width:500px;margin:0 auto}.sf-movies-key-form .inp{min-width:0;flex:1}.sf-movies-key-form .btn{flex-shrink:0}
+.sf-movies-setup-help{margin:15px 0 0!important;font-size:.72rem!important}.sf-movies-setup-help a{color:#c4b5fd;text-decoration:none}.sf-movies-setup-help a:hover{text-decoration:underline}
+.sf-movies-footer{padding:22px 0 8px;border-top:1px solid rgba(255,255,255,.07);color:#777482;font-size:.65rem;line-height:1.6;text-align:center}
+.sf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.sf-movies-modal{position:fixed;inset:0;z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px}
+.sf-movies-modal[hidden],.sf-movies-browser[hidden],.sf-movies-setup[hidden]{display:none!important}
+.sf-movies-modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.82);backdrop-filter:blur(9px)}
+.sf-movies-detail-card,.sf-movies-key-dialog{position:relative;z-index:1;width:min(900px,100%);max-height:min(88vh,900px);overflow-y:auto;border:1px solid rgba(255,255,255,.13);border-radius:16px;background:#0e0d13;box-shadow:0 28px 100px rgba(0,0,0,.7)}
+.sf-movies-detail-card{padding:0}.sf-movies-detail-content{position:relative;min-height:250px}
+.sf-movies-backdrop{position:relative;min-height:235px;display:flex;align-items:end;padding:24px;background-size:cover;background-position:center 25%;isolation:isolate}
+.sf-movies-backdrop::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(7,7,10,.95),rgba(7,7,10,.48)),linear-gradient(0deg,#0e0d13,transparent 82%)}
+.sf-movies-detail-main{display:flex;align-items:end;gap:20px;width:100%}.sf-movies-detail-poster{width:118px;flex:0 0 118px;aspect-ratio:2/3;object-fit:cover;border:1px solid rgba(255,255,255,.18);border-radius:9px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.sf-movies-detail-heading{min-width:0}.sf-movies-detail-heading h2{margin:0 0 6px;color:#fff;font-size:clamp(1.3rem,3vw,2rem);line-height:1.15;letter-spacing:-.03em}.sf-movies-detail-meta{color:#c0bacb;font-size:.75rem}
+.sf-movies-detail-body{padding:22px 24px 26px}.sf-movies-detail-body h3{margin:0 0 8px;color:#f4f1fa;font-size:.9rem}.sf-movies-overview{max-width:760px;margin:0 0 20px;color:#b6b0bf;font-size:.83rem;line-height:1.7}
+.sf-movies-genre-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 19px}.sf-movies-genre-list span,.sf-movies-provider{padding:5px 9px;border:1px solid rgba(255,255,255,.10);border-radius:999px;color:#c9c2d4;background:rgba(255,255,255,.04);font-size:.67rem}
+.sf-movies-detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 19px}.sf-movies-detail-actions a{display:inline-flex;align-items:center;gap:7px;text-decoration:none}.sf-movies-providers{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 7px}.sf-movies-provider{display:inline-flex;align-items:center;gap:7px;border-radius:8px}.sf-movies-provider img{width:22px;height:22px;border-radius:5px;object-fit:cover}.sf-movies-provider-note{margin:8px 0 0;color:#777482;font-size:.68rem;line-height:1.55}
+.sf-movies-modal-close{position:absolute;right:12px;top:12px;z-index:5;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.17);border-radius:9px;background:rgba(0,0,0,.58);color:#fff;cursor:pointer}.sf-movies-modal-close svg{width:17px;height:17px}
+.sf-movies-key-dialog{width:min(500px,100%);padding:30px 26px}.sf-movies-key-dialog h2{margin:4px 0 8px;color:#fff;font-size:1.35rem}.sf-movies-key-dialog>p:not(.sf-movies-eyebrow){margin:0 0 18px;color:var(--text-3);font-size:.8rem;line-height:1.6}.sf-movies-remove-key{display:block;margin:14px auto 0;padding:5px;border:0;background:transparent;color:#fca5a5;font:600 .72rem var(--font-ui);cursor:pointer}
+@media(max-width:700px){.sf-movies-app{padding:18px 13px}.sf-movies-controls{align-items:flex-start}.sf-movies-filters{width:100%;gap:3px}.sf-movies-filters button{padding:7px 8px;font-size:.68rem}.sf-movies-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 10px}.sf-movies-search{height:44px}.sf-movies-search .btn{padding:0 12px}.sf-movies-setup{margin:5vh auto}.sf-movies-detail-main{align-items:end;gap:13px}.sf-movies-detail-poster{width:88px;flex-basis:88px}.sf-movies-backdrop{min-height:190px;padding:18px}.sf-movies-detail-body{padding:18px}.sf-movies-key-form{flex-direction:column}.sf-movies-key-form .btn{min-height:40px}}
+@media(max-width:390px){.sf-movies-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-movies-header h1{font-size:1.75rem}}
+
 </style>
 
 <canvas id="stars"></canvas>
@@ -2294,12 +2356,83 @@ body.site-open .dock-handle{display:flex}
     </section>
 
     <section id="movies" class="tab">
-      <div class="sf-movies-soon">
-        <div class="sf-movies-veil"></div>
-        <div class="sf-movies-inner">
-          <i data-lucide="clapperboard" aria-hidden="true"></i>
-          <h2>Coming Soon</h2>
-          <p>Movies are on the way. Watch this space.</p>
+      <div class="sf-movies-app">
+        <header class="sf-movies-header">
+          <div>
+            <p class="sf-movies-eyebrow">STARFALL CINEMA</p>
+            <h1>Movies &amp; Shows</h1>
+            <p class="sf-movies-subtitle">Find something good to watch.</p>
+          </div>
+          <button class="btn sf-movies-key-button" type="button" onclick="sfMoviesOpenKey()">
+            <i data-lucide="key-round" aria-hidden="true"></i><span>API key</span>
+          </button>
+        </header>
+
+        <div id="sf-movies-setup" class="sf-movies-setup" hidden>
+          <div class="sf-movies-setup-icon"><i data-lucide="clapperboard" aria-hidden="true"></i></div>
+          <h2>Connect movie search</h2>
+          <p>Starfall uses TMDB for movie and TV information, posters, trailers, and official watch-provider listings. Add a TMDB v3 API key to load the catalogue.</p>
+          <form class="sf-movies-key-form" onsubmit="sfMoviesSaveKey(event)">
+            <label class="sf-sr-only" for="sf-movies-key-input">TMDB API key</label>
+            <input id="sf-movies-key-input" class="inp" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your TMDB v3 API key" required>
+            <button class="btn primary" type="submit"><i data-lucide="plug-zap" aria-hidden="true"></i>Connect</button>
+          </form>
+          <p class="sf-movies-setup-help">Get a key from <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">TMDB API settings</a>. The key is saved only in this browser.</p>
+        </div>
+
+        <div id="sf-movies-browser" class="sf-movies-browser" hidden>
+          <form class="sf-movies-search" onsubmit="sfMoviesSearch(event)">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <input id="sf-movies-search-input" type="search" placeholder="Search movies and shows..." aria-label="Search movies and shows">
+            <button class="btn primary" type="submit">Search</button>
+          </form>
+
+          <div class="sf-movies-controls">
+            <div class="sf-movies-type-switch" role="group" aria-label="Media type">
+              <button type="button" class="active" data-sf-movie-type="movie" onclick="sfMoviesSetType('movie')">Movies</button>
+              <button type="button" data-sf-movie-type="tv" onclick="sfMoviesSetType('tv')">TV Shows</button>
+            </div>
+            <div class="sf-movies-filters" role="group" aria-label="Browse categories">
+              <button type="button" class="active" data-sf-movie-filter="trending" onclick="sfMoviesBrowse('trending')">Trending</button>
+              <button type="button" data-sf-movie-filter="popular" onclick="sfMoviesBrowse('popular')">Popular</button>
+              <button type="button" data-sf-movie-filter="top_rated" onclick="sfMoviesBrowse('top_rated')">Top Rated</button>
+              <button type="button" data-sf-movie-filter="now_playing" onclick="sfMoviesBrowse('now_playing')">Now Playing</button>
+              <button type="button" data-sf-movie-filter="upcoming" onclick="sfMoviesBrowse('upcoming')">Upcoming</button>
+            </div>
+          </div>
+
+          <div class="sf-movies-results-heading">
+            <div><p class="sf-movies-eyebrow">YOUR NEXT WATCH</p><h2 id="sf-movies-results-title">Trending movies</h2></div>
+            <span id="sf-movies-result-count" aria-live="polite"></span>
+          </div>
+          <div id="sf-movies-status" class="sf-movies-status" role="status" aria-live="polite"></div>
+          <div id="sf-movies-grid" class="sf-movies-grid"></div>
+          <div class="sf-movies-footer">Movie information and images provided by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Watch links point to provider information; availability varies by country.</div>
+        </div>
+      </div>
+
+      <div id="sf-movies-detail" class="sf-movies-modal" role="dialog" aria-modal="true" aria-label="Movie details" hidden>
+        <div class="sf-movies-modal-backdrop" onclick="sfMoviesCloseDetails()"></div>
+        <div class="sf-movies-detail-card">
+          <button class="sf-movies-modal-close" type="button" onclick="sfMoviesCloseDetails()" aria-label="Close details"><i data-lucide="x"></i></button>
+          <div id="sf-movies-detail-content" class="sf-movies-detail-content"></div>
+        </div>
+      </div>
+
+      <div id="sf-movies-key-modal" class="sf-movies-modal" role="dialog" aria-modal="true" aria-label="TMDB API key" hidden>
+        <div class="sf-movies-modal-backdrop" onclick="sfMoviesCloseKey()"></div>
+        <div class="sf-movies-key-dialog">
+          <button class="sf-movies-modal-close" type="button" onclick="sfMoviesCloseKey()" aria-label="Close API key settings"><i data-lucide="x"></i></button>
+          <p class="sf-movies-eyebrow">STARFALL SETTINGS</p>
+          <h2>TMDB API key</h2>
+          <p>Enter your TMDB v3 API key. It stays in this browser's local storage and is used for catalogue requests.</p>
+          <form class="sf-movies-key-form" onsubmit="sfMoviesSaveKey(event)">
+            <label class="sf-sr-only" for="sf-movies-key-modal-input">TMDB API key</label>
+            <input id="sf-movies-key-modal-input" class="inp" type="password" autocomplete="off" spellcheck="false" placeholder="TMDB v3 API key" required>
+            <button class="btn primary" type="submit">Save key</button>
+          </form>
+          <button class="sf-movies-remove-key" type="button" onclick="sfMoviesRemoveKey()">Remove saved key</button>
+          <p class="sf-movies-setup-help"><a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Open TMDB API settings</a></p>
         </div>
       </div>
     </section>
