@@ -521,7 +521,7 @@ var activeProxyTabId=1;
 var nextProxyTabId=2;
 var WEBSITE_SHORTCUTS_KEY='starfall_website_shortcuts';
 var SCRAMJET_V2_WORKER_MIGRATION_KEY='starfall_scramjet_v2_worker_migration';
-var INVIDIOUS_ORIGIN='https://eu.yt.chocolatemoo53.com';
+var INVIDIOUS_ORIGIN='https://yewtu.be';
 
 function redirectYoutubeUrl(value){
   try{
