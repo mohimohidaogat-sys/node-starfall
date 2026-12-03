@@ -521,7 +521,22 @@ var activeProxyTabId=1;
 var nextProxyTabId=2;
 var WEBSITE_SHORTCUTS_KEY='starfall_website_shortcuts';
 var SCRAMJET_V2_WORKER_MIGRATION_KEY='starfall_scramjet_v2_worker_migration';
+var INVIDIOUS_ORIGIN='https://inv.nadeko.net';
 
+function redirectYoutubeUrl(value){
+  try{
+    var url=new URL(value);
+    var hostname=url.hostname.toLowerCase();
+    if(hostname!=='youtube.com'&&!hostname.endsWith('.youtube.com')) return null;
+    url.protocol='https:';
+    url.hostname=new URL(INVIDIOUS_ORIGIN).hostname;
+    url.port='';
+    if(url.pathname==='/'||!url.pathname) url.pathname='/feed/popular';
+    return url.href;
+  }catch(error){
+    return null;
+  }
+}
 function showProxyStatus(message, visible){
   var status=$('proxy-status');
   if(!status) return;
@@ -696,6 +711,11 @@ async function openProxy(value){
       });
       if(typeof $scramjetUtils==='undefined'||typeof $scramjetUtils.UrlWatcherPlugin!=='function') throw new Error('The Scramjet v2 URL watcher plugin did not load.');
       var urlWatcher=new $scramjetUtils.UrlWatcherPlugin(function(url){
+        var invidiousUrl=redirectYoutubeUrl(url);
+        if(invidiousUrl){
+          tab.frame.go(invidiousUrl);
+          return;
+        }
         tab.url=url;
         tab.title=browserTitleForUrl(url);
         if(tab.id===activeProxyTabId){
@@ -4114,7 +4134,7 @@ function resolveProxyAddress(raw){
   }
   if(url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Only http:// and https:// web addresses are supported.');
   if(url.username || url.password) throw new Error('Web addresses cannot include a username or password.');
-  return url.href;
+  return redirectYoutubeUrl(url.href)||url.href;
 };
 window.resolveProxyAddress = resolveProxyAddress;
 
