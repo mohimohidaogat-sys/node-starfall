@@ -27,7 +27,7 @@ will prevent its proxy modules from loading. Existing tabs may reload once after
 the upgrade to replace the previous proxy service worker.
 YouTube frames also use Scramjet's temporary workaround for Chromium's
 `Document.startViewTransition()` bug.
-Top-level YouTube navigations are redirected to the `yt.chocolatemoo53.com`
+Top-level YouTube navigations are redirected to the `eu.yt.chocolatemoo53.com`
 Invidious frontend. The home page opens its search interface, while video and
 other paths are preserved when possible. This third-party instance may be
 unavailable or impose its own restrictions, including human-verification
