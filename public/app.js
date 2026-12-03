@@ -521,22 +521,7 @@ var activeProxyTabId=1;
 var nextProxyTabId=2;
 var WEBSITE_SHORTCUTS_KEY='starfall_website_shortcuts';
 var SCRAMJET_V2_WORKER_MIGRATION_KEY='starfall_scramjet_v2_worker_migration';
-var INVIDIOUS_ORIGIN='https://yewtu.be';
 
-function redirectYoutubeUrl(value){
-  try{
-    var url=new URL(value);
-    var hostname=url.hostname.toLowerCase();
-    if(hostname!=='youtube.com'&&!hostname.endsWith('.youtube.com')) return null;
-    url.protocol='https:';
-    url.hostname=new URL(INVIDIOUS_ORIGIN).hostname;
-    url.port='';
-    if(url.pathname==='/'||!url.pathname) url.pathname='/';
-    return url.href;
-  }catch(error){
-    return null;
-  }
-}
 function showProxyStatus(message, visible){
   var status=$('proxy-status');
   if(!status) return;
@@ -711,11 +696,6 @@ async function openProxy(value){
       });
       if(typeof $scramjetUtils==='undefined'||typeof $scramjetUtils.UrlWatcherPlugin!=='function') throw new Error('The Scramjet v2 URL watcher plugin did not load.');
       var urlWatcher=new $scramjetUtils.UrlWatcherPlugin(function(url){
-        var invidiousUrl=redirectYoutubeUrl(url);
-        if(invidiousUrl){
-          tab.frame.go(invidiousUrl);
-          return;
-        }
         tab.url=url;
         tab.title=browserTitleForUrl(url);
         if(tab.id===activeProxyTabId){
@@ -4134,7 +4114,7 @@ function resolveProxyAddress(raw){
   }
   if(url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Only http:// and https:// web addresses are supported.');
   if(url.username || url.password) throw new Error('Web addresses cannot include a username or password.');
-  return redirectYoutubeUrl(url.href)||url.href;
+  return url.href;
 };
 window.resolveProxyAddress = resolveProxyAddress;
 
@@ -4828,6 +4808,7 @@ function goTab(id, el) {
   setAppRoute(id === 'chat' && !gcUser ? 'login' : (STARFALL_APP_ROUTES[id] || id));
   if (SF_FX) SF_FX.setActive(true);   /* v3: star field animates on EVERY tab — was id==='proxy' */
   if (id === 'ai') aiEnsureRendered();
+  if (id === 'movies') sfMoviesOnOpen();
   if (id === 'shop') loadStarShop();
   if (id === 'proxy') { loadProxyTab(); if (window.sfReplay) window.sfReplay(); }   /* custom signing effect: called when returning to Home */
   dockSync();
@@ -6351,3 +6332,298 @@ function sfgGameBox(gid, container){
     sfgRenderBoard(gid, container);
   }).catch(function(){ container.innerHTML='<div class="sfg-note">could not load game</div>'; });
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   STARFALL MOVIES — TMDB catalogue, details, trailers and legal
+   watch-provider discovery. This intentionally does not embed scraped
+   third-party movie streams. Playback stays with the listed providers.
+   ═══════════════════════════════════════════════════════════════════ */
+var SF_MOVIES_KEY = 'starfall_tmdb_v3_key_v1';
+var sfMoviesState = {
+  type: 'movie',
+  filter: 'trending',
+  query: '',
+  loaded: false,
+  loading: false,
+  lastItems: []
+};
+
+function sfMoviesGetKey() {
+  try { return String(localStorage.getItem(SF_MOVIES_KEY) || '').trim(); }
+  catch (e) { return ''; }
+}
+function sfMoviesSetStatus(message, kind) {
+  var el = $('sf-movies-status');
+  if (!el) return;
+  el.textContent = message || '';
+  el.className = 'sf-movies-status' + (message ? ' show' : '') + (kind === 'error' ? ' error' : '');
+}
+function sfMoviesShowConnect(show) {
+  var setup = $('sf-movies-setup'), browser = $('sf-movies-browser');
+  if (setup) setup.hidden = !show;
+  if (browser) browser.hidden = !!show;
+}
+function sfMoviesOnOpen() {
+  if (!sfMoviesGetKey()) {
+    sfMoviesShowConnect(true);
+    var input = $('sf-movies-key-input');
+    if (input && !input.value) input.value = '';
+    return;
+  }
+  sfMoviesShowConnect(false);
+  if (!sfMoviesState.loaded && !sfMoviesState.loading) sfMoviesLoad();
+}
+function sfMoviesOpenKey() {
+  var modal = $('sf-movies-key-modal'), input = $('sf-movies-key-modal-input');
+  if (!modal) return;
+  if (input) input.value = '';
+  modal.hidden = false;
+  if (input) setTimeout(function () { input.focus({preventScroll:true}); }, 30);
+}
+function sfMoviesCloseKey() {
+  var modal = $('sf-movies-key-modal');
+  if (modal) modal.hidden = true;
+}
+function sfMoviesSaveKey(event) {
+  if (event) event.preventDefault();
+  var first = $('sf-movies-key-input'), second = $('sf-movies-key-modal-input');
+  var input = second && second.value.trim() ? second : first;
+  var key = input ? input.value.trim() : '';
+  if (!key) { toast('Enter your TMDB v3 API key first.', 'warn'); return; }
+  sfMoviesSetStatus('Checking your TMDB key…');
+  sfMoviesFetchWithKey('/trending/movie/day', {}, key).then(function () {
+    try { localStorage.setItem(SF_MOVIES_KEY, key); }
+    catch (e) { throw new Error('This browser could not save the key. Check its storage settings.'); }
+    sfMoviesState.loaded = false;
+    sfMoviesCloseKey();
+    sfMoviesShowConnect(false);
+    sfMoviesSetStatus('Connected to TMDB. Loading movies…');
+    sfMoviesLoad();
+    toast('TMDB connected.');
+  }).catch(function (error) {
+    sfMoviesSetStatus(error.message || 'Could not verify that API key.', 'error');
+    toast(error.message || 'Could not verify that API key.', 'warn');
+  });
+}
+function sfMoviesRemoveKey() {
+  try { localStorage.removeItem(SF_MOVIES_KEY); } catch (e) {}
+  sfMoviesState.loaded = false;
+  sfMoviesState.lastItems = [];
+  sfMoviesCloseKey();
+  sfMoviesShowConnect(true);
+  var grid = $('sf-movies-grid');
+  if (grid) grid.innerHTML = '';
+  sfMoviesSetStatus('Saved API key removed.');
+  toast('TMDB key removed.');
+}
+function sfMoviesFetchWithKey(path, params, key) {
+  var query = new URLSearchParams();
+  query.set('api_key', key);
+  query.set('language', 'en-US');
+  Object.keys(params || {}).forEach(function (name) {
+    if (params[name] !== undefined && params[name] !== null && params[name] !== '') query.set(name, String(params[name]));
+  });
+  var cleanPath = String(path || '').replace(/^\/+/, '');
+  return fetch('https://api.themoviedb.org/3/' + cleanPath + '?' + query.toString(), {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' }
+  }).then(function (response) {
+    return response.json().catch(function () { return {}; }).then(function (data) {
+      if (!response.ok) {
+        var message = data && data.status_message ? data.status_message : 'TMDB returned an error (' + response.status + ').';
+        if (response.status === 401) message = 'TMDB did not accept that key. Check the v3 API key and try again.';
+        throw new Error(message);
+      }
+      return data;
+    });
+  });
+}
+function sfMoviesApi(path, params) {
+  var key = sfMoviesGetKey();
+  if (!key) return Promise.reject(new Error('Add your TMDB API key to load movies.'));
+  return sfMoviesFetchWithKey(path, params, key);
+}
+function sfMoviesSafeExternalUrl(value) {
+  try {
+    var parsed = new URL(String(value || ''), window.location.href);
+    return parsed.protocol === 'https:' ? parsed.href : '';
+  } catch (e) { return ''; }
+}
+function sfMoviesSetType(type) {
+  sfMoviesState.type = type === 'tv' ? 'tv' : 'movie';
+  sfMoviesState.query = '';
+  var search = $('sf-movies-search-input');
+  if (search) search.value = '';
+  $$('[data-sf-movie-type]').forEach(function (button) {
+    button.classList.toggle('active', button.getAttribute('data-sf-movie-type') === sfMoviesState.type);
+  });
+  var unsupported = sfMoviesState.type === 'tv';
+  $$('[data-sf-movie-filter="now_playing"], [data-sf-movie-filter="upcoming"]').forEach(function (button) {
+    button.hidden = unsupported;
+  });
+  sfMoviesBrowse('trending');
+}
+function sfMoviesBrowse(filter) {
+  sfMoviesState.filter = filter || 'trending';
+  sfMoviesState.query = '';
+  var search = $('sf-movies-search-input');
+  if (search) search.value = '';
+  $$('[data-sf-movie-filter]').forEach(function (button) {
+    button.classList.toggle('active', button.getAttribute('data-sf-movie-filter') === sfMoviesState.filter);
+  });
+  sfMoviesLoad();
+}
+function sfMoviesSearch(event) {
+  if (event) event.preventDefault();
+  var input = $('sf-movies-search-input');
+  var query = input ? input.value.trim() : '';
+  if (!query) { sfMoviesBrowse('trending'); return; }
+  sfMoviesState.query = query;
+  sfMoviesLoad();
+}
+function sfMoviesLoad() {
+  if (sfMoviesState.loading) return;
+  if (!sfMoviesGetKey()) { sfMoviesShowConnect(true); return; }
+  sfMoviesState.loading = true;
+  sfMoviesShowConnect(false);
+  var type = sfMoviesState.type;
+  var filter = sfMoviesState.filter;
+  var path;
+  var title;
+  if (sfMoviesState.query) {
+    path = 'search/' + type;
+    title = 'Results for “' + sfMoviesState.query + '”';
+  } else if (filter === 'trending') {
+    path = 'trending/' + type + '/week'; title = 'Trending ' + (type === 'movie' ? 'movies' : 'shows');
+  } else {
+    var available = type === 'tv' ? ['popular', 'top_rated'] : ['popular', 'top_rated', 'now_playing', 'upcoming'];
+    if (available.indexOf(filter) === -1) filter = 'popular';
+    path = type + '/' + filter;
+    var labels = {popular:'Popular',top_rated:'Top Rated',now_playing:'Now Playing',upcoming:'Upcoming'};
+    title = labels[filter] + ' ' + (type === 'movie' ? 'movies' : 'shows');
+  }
+  var heading = $('sf-movies-results-title');
+  if (heading) heading.textContent = title;
+  var count = $('sf-movies-result-count');
+  if (count) count.textContent = '';
+  var grid = $('sf-movies-grid');
+  if (grid) grid.innerHTML = '<div class="sf-movies-empty">Loading titles…</div>';
+  sfMoviesSetStatus('');
+  var params = { page: 1, include_adult: false, region: 'US' };
+  if (sfMoviesState.query) params.query = sfMoviesState.query;
+  sfMoviesApi(path, params).then(function (data) {
+    var items = Array.isArray(data.results) ? data.results : [];
+    sfMoviesState.lastItems = items;
+    sfMoviesState.loaded = true;
+    sfMoviesRenderGrid(items);
+    if (count) count.textContent = items.length ? items.length + ' titles' : '';
+    if (!items.length) sfMoviesSetStatus('No titles found. Try another search.');
+  }).catch(function (error) {
+    sfMoviesState.loaded = false;
+    if (grid) grid.innerHTML = '';
+    sfMoviesSetStatus(error.message || 'Could not load the movie catalogue.', 'error');
+  }).finally(function () {
+    sfMoviesState.loading = false;
+  });
+}
+function sfMoviesRenderGrid(items) {
+  var grid = $('sf-movies-grid');
+  if (!grid) return;
+  if (!items || !items.length) {
+    grid.innerHTML = '<div class="sf-movies-empty">No titles found.</div>';
+    return;
+  }
+  grid.innerHTML = items.map(function (item) {
+    var id = Number(item.id) || 0;
+    var name = item.title || item.name || 'Untitled';
+    var date = item.release_date || item.first_air_date || '';
+    var year = date ? date.slice(0, 4) : 'Release date unavailable';
+    var poster = item.poster_path ? 'https://image.tmdb.org/t/p/w500' + item.poster_path : '';
+    var score = typeof item.vote_average === 'number' && item.vote_average > 0 ? item.vote_average.toFixed(1) : '—';
+    return '<button class="sf-movie-card" type="button" onclick="sfMoviesDetails(' + id + ')" aria-label="View details for ' + esc(name) + '">' +
+      '<span class="sf-movie-poster">' +
+        (poster ? '<img src="' + escAttr(poster) + '" alt="' + esc(name) + ' poster" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="sf-movie-poster-fallback"><i data-lucide="clapperboard"></i></span>') +
+        '<span class="sf-movie-score">★ ' + score + '</span>' +
+      '</span>' +
+      '<span class="sf-movie-copy"><strong>' + esc(name) + '</strong><small>' + esc(year) + '</small></span>' +
+    '</button>';
+  }).join('');
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    try { window.lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); } catch (e) {}
+  }
+}
+function sfMoviesCloseDetails() {
+  var modal = $('sf-movies-detail');
+  if (modal) modal.hidden = true;
+}
+function sfMoviesDetails(id) {
+  var modal = $('sf-movies-detail'), content = $('sf-movies-detail-content');
+  if (!modal || !content || !id) return;
+  modal.hidden = false;
+  content.innerHTML = '<div class="sf-movies-empty">Loading details…</div>';
+  var type = sfMoviesState.type;
+  var base = type + '/' + encodeURIComponent(id);
+  Promise.all([
+    sfMoviesApi(base, {}),
+    sfMoviesApi(base + '/videos', {}).catch(function () { return {results:[]}; }),
+    sfMoviesApi(base + '/watch/providers', {}).catch(function () { return {results:{}}; })
+  ]).then(function (responses) {
+    if (modal.hidden) return;
+    sfMoviesRenderDetails(responses[0], responses[1], responses[2]);
+  }).catch(function (error) {
+    content.innerHTML = '<div class="sf-movies-empty">' + esc(error.message || 'Could not load details.') + '</div>';
+  });
+}
+function sfMoviesRenderDetails(item, videoData, providerData) {
+  var content = $('sf-movies-detail-content');
+  if (!content) return;
+  var name = item.title || item.name || 'Untitled';
+  var release = item.release_date || item.first_air_date || '';
+  var runtime = item.runtime || (Array.isArray(item.episode_run_time) && item.episode_run_time[0]) || 0;
+  var runtimeText = runtime ? runtime + ' min' : (item.number_of_seasons ? item.number_of_seasons + ' season' + (item.number_of_seasons === 1 ? '' : 's') : '');
+  var genres = (item.genres || []).map(function (g) { return '<span>' + esc(g.name) + '</span>'; }).join('');
+  var poster = item.poster_path ? 'https://image.tmdb.org/t/p/w500' + item.poster_path : '';
+  var backdrop = item.backdrop_path ? 'https://image.tmdb.org/t/p/w1280' + item.backdrop_path : '';
+  var score = typeof item.vote_average === 'number' && item.vote_average > 0 ? item.vote_average.toFixed(1) + '/10' : 'Not rated';
+  var trailer = ((videoData && videoData.results) || []).filter(function (v) { return v.site === 'YouTube' && v.key && v.type === 'Trailer'; }).sort(function (a,b) { return Number(!!b.official) - Number(!!a.official); })[0];
+  var us = providerData && providerData.results ? providerData.results.US : null;
+  var providerGroups = us ? ['flatrate','free','ads','rent','buy'] : [];
+  var providers = [], seen = {};
+  providerGroups.forEach(function (group) {
+    (us[group] || []).forEach(function (provider) {
+      if (!seen[provider.provider_id]) { seen[provider.provider_id] = true; providers.push(provider); }
+    });
+  });
+  var watchLink = us && us.link ? sfMoviesSafeExternalUrl(us.link) : '';
+  var backdropStyle = backdrop ? ' style="background-image:url(&quot;' + escAttr(backdrop) + '&quot;)"' : '';
+  var actionHtml = '';
+  if (trailer) actionHtml += '<a class="btn primary" href="https://www.youtube.com/watch?v=' + encodeURIComponent(trailer.key) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="play"></i>Watch trailer</a>';
+  if (watchLink) actionHtml += '<a class="btn" href="' + escAttr(watchLink) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i>Where to watch</a>';
+  var providerHtml = providers.length ? providers.map(function (provider) {
+    var logo = provider.logo_path ? 'https://image.tmdb.org/t/p/w92' + provider.logo_path : '';
+    return '<span class="sf-movies-provider">' + (logo ? '<img src="' + escAttr(logo) + '" alt="" loading="lazy">' : '') + esc(provider.provider_name) + '</span>';
+  }).join('') : '<span class="sf-movies-provider">No US provider data listed</span>';
+  content.innerHTML =
+    '<div class="sf-movies-backdrop"' + backdropStyle + '><div class="sf-movies-detail-main">' +
+      (poster ? '<img class="sf-movies-detail-poster" src="' + escAttr(poster) + '" alt="' + esc(name) + ' poster">' : '') +
+      '<div class="sf-movies-detail-heading"><h2>' + esc(name) + '</h2><div class="sf-movies-detail-meta">' + esc(release ? release.slice(0,4) : 'Year unavailable') + (runtimeText ? ' · ' + esc(runtimeText) : '') + ' · ★ ' + esc(score) + '</div></div>' +
+    '</div></div>' +
+    '<div class="sf-movies-detail-body">' +
+      (genres ? '<div class="sf-movies-genre-list">' + genres + '</div>' : '') +
+      '<h3>Overview</h3><p class="sf-movies-overview">' + esc(item.overview || 'No overview is available for this title.') + '</p>' +
+      (actionHtml ? '<div class="sf-movies-detail-actions">' + actionHtml + '</div>' : '') +
+      '<h3>Where to watch in the United States</h3><div class="sf-movies-providers">' + providerHtml + '</div>' +
+      '<p class="sf-movies-provider-note">Provider availability can change and may require a subscription, rental, or purchase. Select “Where to watch” for the provider information supplied by TMDB. Starfall does not host or stream these titles.</p>' +
+    '</div>';
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    try { window.lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); } catch (e) {}
+  }
+}
+
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  sfMoviesCloseDetails();
+  sfMoviesCloseKey();
+});
+
