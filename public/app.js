@@ -531,7 +531,7 @@ function redirectYoutubeUrl(value){
     url.protocol='https:';
     url.hostname=new URL(INVIDIOUS_ORIGIN).hostname;
     url.port='';
-    if(url.pathname==='/'||!url.pathname) url.pathname='/feed/search';
+    if(url.pathname==='/'||!url.pathname) url.pathname='/';
     return url.href;
   }catch(error){
     return null;
