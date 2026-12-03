@@ -2930,7 +2930,11 @@ body.site-open .dock-handle{display:flex}
       startHomeTyping();
     }
   }
-  startApp();
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded',startApp,{once:true});
+  }else{
+    startApp();
+  }
 })();
 </script>
 </body>
