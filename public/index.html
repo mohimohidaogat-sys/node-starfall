@@ -1784,6 +1784,36 @@ body.site-open .dock-handle{display:flex}
 .sf-movies-key-form{display:flex;gap:8px;max-width:500px;margin:0 auto}.sf-movies-key-form .inp{min-width:0;flex:1}.sf-movies-key-form .btn{flex-shrink:0}
 .sf-movies-setup-help{margin:15px 0 0!important;font-size:.72rem!important}.sf-movies-setup-help a{color:#c4b5fd;text-decoration:none}.sf-movies-setup-help a:hover{text-decoration:underline}
 .sf-movies-footer{padding:22px 0 8px;border-top:1px solid rgba(255,255,255,.07);color:#777482;font-size:.65rem;line-height:1.6;text-align:center}
+
+/* Included films: real full-length classics played in the Starfall Movies tab. */
+.sf-movies-classics{max-width:1500px;margin:0 auto 30px;padding:18px;border:1px solid rgba(167,139,250,.18);border-radius:14px;background:linear-gradient(145deg,rgba(139,92,246,.075),rgba(16,16,22,.86) 42%);}
+.sf-movies-classics-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:14px}
+.sf-movies-classics-head h2{margin:3px 0 4px;color:#f7f5fb;font-size:1.2rem;letter-spacing:-.025em}
+.sf-movies-classics-head p{margin:0;color:var(--text-3);font-size:.75rem;line-height:1.55}
+.sf-movies-classic-tools{display:flex;flex-direction:column;gap:12px;margin:14px 0 16px}
+.sf-movies-classic-search{height:42px;display:flex;align-items:center;gap:9px;padding:0 12px;border:1px solid rgba(255,255,255,.10);border-radius:9px;background:rgba(0,0,0,.22)}
+.sf-movies-classic-search svg{width:16px;height:16px;color:#9286a6;flex:0 0 auto}
+.sf-movies-classic-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:500 .8rem var(--font-ui)}
+.sf-movies-classic-search input::placeholder{color:#777482}
+.sf-movies-classic-filters{display:flex;flex-wrap:wrap;gap:6px}
+.sf-movies-classic-filters button{padding:7px 11px;border:1px solid rgba(255,255,255,.09);border-radius:999px;background:rgba(255,255,255,.025);color:#a9a3b3;font:650 .68rem var(--font-ui);cursor:pointer}
+.sf-movies-classic-filters button.active,.sf-movies-classic-filters button:hover{border-color:rgba(167,139,250,.35);background:rgba(139,92,246,.16);color:#e7ddff}
+.sf-movies-classics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:18px 14px}
+.sf-movie-classic-tag{position:absolute;left:7px;top:7px;padding:4px 7px;border:1px solid rgba(167,139,250,.35);border-radius:7px;background:rgba(22,13,40,.86);color:#e6dcff;font-size:.59rem;font-weight:850;letter-spacing:.06em}
+.sf-movie-classic-meta{display:block;margin-top:4px;color:#817d8b;font-size:.65rem;line-height:1.4}
+.sf-movies-classics-note{margin:17px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);color:#777482;font-size:.65rem;line-height:1.6}
+.sf-movies-player-modal{position:fixed;inset:0;z-index:100020;display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vw,22px)}
+.sf-movies-player-modal[hidden]{display:none!important}
+.sf-movies-player-dialog{position:relative;z-index:1;width:min(1120px,100%);max-height:94vh;overflow:auto;border:1px solid rgba(167,139,250,.24);border-radius:15px;background:#09090d;box-shadow:0 28px 100px rgba(0,0,0,.82)}
+.sf-movies-player-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sf-movies-player-title{min-width:0;color:#fff;font-size:.9rem;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-movies-player-screen{width:100%;aspect-ratio:16/9;background:#000}
+.sf-movies-player-screen iframe{display:block;width:100%;height:100%;border:0;background:#000}
+.sf-movies-player-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;color:#777482;font-size:.67rem;line-height:1.5}
+.sf-movies-player-foot a{color:#c4b5fd;text-decoration:none;white-space:nowrap}
+.sf-movies-player-foot a:hover{text-decoration:underline}
+@media(max-width:700px){.sf-movies-classics{padding:13px}.sf-movies-classics-head{align-items:flex-start;flex-direction:column}.sf-movies-classics-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 9px}.sf-movies-player-foot{align-items:flex-start;flex-direction:column}}
+
 .sf-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .sf-movies-modal{position:fixed;inset:0;z-index:100010;display:flex;align-items:center;justify-content:center;padding:20px}
 .sf-movies-modal[hidden],.sf-movies-browser[hidden],.sf-movies-setup[hidden]{display:none!important}
@@ -1796,7 +1826,7 @@ body.site-open .dock-handle{display:flex}
 .sf-movies-detail-heading{min-width:0}.sf-movies-detail-heading h2{margin:0 0 6px;color:#fff;font-size:clamp(1.3rem,3vw,2rem);line-height:1.15;letter-spacing:-.03em}.sf-movies-detail-meta{color:#c0bacb;font-size:.75rem}
 .sf-movies-detail-body{padding:22px 24px 26px}.sf-movies-detail-body h3{margin:0 0 8px;color:#f4f1fa;font-size:.9rem}.sf-movies-overview{max-width:760px;margin:0 0 20px;color:#b6b0bf;font-size:.83rem;line-height:1.7}
 .sf-movies-genre-list{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 19px}.sf-movies-genre-list span,.sf-movies-provider{padding:5px 9px;border:1px solid rgba(255,255,255,.10);border-radius:999px;color:#c9c2d4;background:rgba(255,255,255,.04);font-size:.67rem}
-.sf-movies-detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 19px}.sf-movies-detail-actions a{display:inline-flex;align-items:center;gap:7px;text-decoration:none}.sf-movies-providers{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 7px}.sf-movies-provider{display:inline-flex;align-items:center;gap:7px;border-radius:8px}.sf-movies-provider img{width:22px;height:22px;border-radius:5px;object-fit:cover}.sf-movies-provider-note{margin:8px 0 0;color:#777482;font-size:.68rem;line-height:1.55}
+.sf-movies-detail-actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 19px}.sf-movies-detail-actions button{display:inline-flex;align-items:center;gap:7px}.sf-movies-providers{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 7px}.sf-movies-provider{display:inline-flex;align-items:center;gap:7px;border-radius:8px}.sf-movies-provider img{width:22px;height:22px;border-radius:5px;object-fit:cover}.sf-movies-provider-note{margin:8px 0 0;color:#777482;font-size:.68rem;line-height:1.55}.sf-movies-provider-group{margin:13px 0 0}.sf-movies-provider-group:first-child{margin-top:0}.sf-movies-provider-group h4{margin:0 0 7px;color:#aaa1bb;font-size:.67rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}.sf-movies-trailer-dialog{position:relative;z-index:1;width:min(940px,100%);overflow:hidden;border:1px solid rgba(255,255,255,.14);border-radius:15px;background:#0e0d13;box-shadow:0 28px 100px rgba(0,0,0,.75)}.sf-movies-trailer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;color:#fff;font-size:.86rem;font-weight:700}.sf-movies-trailer-screen{aspect-ratio:16/9;background:#000}.sf-movies-trailer-screen iframe{display:block;width:100%;height:100%;border:0}
 .sf-movies-modal-close{position:absolute;right:12px;top:12px;z-index:5;width:34px;height:34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.17);border-radius:9px;background:rgba(0,0,0,.58);color:#fff;cursor:pointer}.sf-movies-modal-close svg{width:17px;height:17px}
 .sf-movies-key-dialog{width:min(500px,100%);padding:30px 26px}.sf-movies-key-dialog h2{margin:4px 0 8px;color:#fff;font-size:1.35rem}.sf-movies-key-dialog>p:not(.sf-movies-eyebrow){margin:0 0 18px;color:var(--text-3);font-size:.8rem;line-height:1.6}.sf-movies-remove-key{display:block;margin:14px auto 0;padding:5px;border:0;background:transparent;color:#fca5a5;font:600 .72rem var(--font-ui);cursor:pointer}
 @media(max-width:700px){.sf-movies-app{padding:18px 13px}.sf-movies-controls{align-items:flex-start}.sf-movies-filters{width:100%;gap:3px}.sf-movies-filters button{padding:7px 8px;font-size:.68rem}.sf-movies-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 10px}.sf-movies-search{height:44px}.sf-movies-search .btn{padding:0 12px}.sf-movies-setup{margin:5vh auto}.sf-movies-detail-main{align-items:end;gap:13px}.sf-movies-detail-poster{width:88px;flex-basis:88px}.sf-movies-backdrop{min-height:190px;padding:18px}.sf-movies-detail-body{padding:18px}.sf-movies-key-form{flex-direction:column}.sf-movies-key-form .btn{min-height:40px}}
@@ -2360,18 +2390,44 @@ body.site-open .dock-handle{display:flex}
         <header class="sf-movies-header">
           <div>
             <p class="sf-movies-eyebrow">STARFALL CINEMA</p>
-            <h1>Movies &amp; Shows</h1>
-            <p class="sf-movies-subtitle">Find something good to watch.</p>
+            <h1>Movies</h1>
+            <p class="sf-movies-subtitle">Full-length classics you can play inside Starfall.</p>
           </div>
           <button class="btn sf-movies-key-button" type="button" onclick="sfMoviesOpenKey()">
             <i data-lucide="key-round" aria-hidden="true"></i><span>API key</span>
           </button>
         </header>
 
+        <section class="sf-movies-classics" aria-labelledby="sf-movies-classics-title">
+          <div class="sf-movies-classics-head">
+            <div>
+              <p class="sf-movies-eyebrow">READY TO PLAY · NO API KEY NEEDED</p>
+              <h2 id="sf-movies-classics-title">Free Full-Length Movies</h2>
+              <p>Pick a classic and watch it right here in Starfall.</p>
+            </div>
+            <span class="sf-movies-subtitle">10 films to start</span>
+          </div>
+          <div class="sf-movies-classic-tools">
+            <label class="sf-movies-classic-search">
+              <i data-lucide="search" aria-hidden="true"></i>
+              <input id="sf-movies-classic-search" type="search" placeholder="Search these movies..." aria-label="Search free classic movies" oninput="sfMoviesFilterClassics()">
+            </label>
+            <div class="sf-movies-classic-filters" role="group" aria-label="Filter classic movies">
+              <button type="button" class="active" data-sf-classic-filter="all" onclick="sfMoviesSetClassicFilter('all',this)">All Movies</button>
+              <button type="button" data-sf-classic-filter="comedy" onclick="sfMoviesSetClassicFilter('comedy',this)">Comedy</button>
+              <button type="button" data-sf-classic-filter="adventure" onclick="sfMoviesSetClassicFilter('adventure',this)">Adventure</button>
+              <button type="button" data-sf-classic-filter="fantasy" onclick="sfMoviesSetClassicFilter('fantasy',this)">Fantasy</button>
+              <button type="button" data-sf-classic-filter="sci-fi" onclick="sfMoviesSetClassicFilter('sci-fi',this)">Sci-Fi</button>
+            </div>
+          </div>
+          <div id="sf-movies-classics-grid" class="sf-movies-classics-grid" aria-live="polite"></div>
+          <p class="sf-movies-classics-note">These early films are listed as U.S. public-domain classics. Playback loads the Internet Archive's embedded player; Starfall does not host or store the movie files. Rights can vary by country, film version, restoration, or added soundtrack.</p>
+        </section>
+
         <div id="sf-movies-setup" class="sf-movies-setup" hidden>
           <div class="sf-movies-setup-icon"><i data-lucide="clapperboard" aria-hidden="true"></i></div>
-          <h2>Connect movie search</h2>
-          <p>Starfall uses TMDB for movie and TV information, posters, trailers, and official watch-provider listings. Add a TMDB v3 API key to load the catalogue.</p>
+          <h2>Explore more movies and shows</h2>
+          <p>The free full-length classics above already play without a key. Connect TMDB to browse additional movie and TV information, posters, trailers, and watch-provider listings.</p>
           <form class="sf-movies-key-form" onsubmit="sfMoviesSaveKey(event)">
             <label class="sf-sr-only" for="sf-movies-key-input">TMDB API key</label>
             <input id="sf-movies-key-input" class="inp" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your TMDB v3 API key" required>
@@ -2416,6 +2472,36 @@ body.site-open .dock-handle{display:flex}
         <div class="sf-movies-detail-card">
           <button class="sf-movies-modal-close" type="button" onclick="sfMoviesCloseDetails()" aria-label="Close details"><i data-lucide="x"></i></button>
           <div id="sf-movies-detail-content" class="sf-movies-detail-content"></div>
+        </div>
+      </div>
+
+      <div id="sf-movies-trailer-modal" class="sf-movies-modal" role="dialog" aria-modal="true" aria-label="Movie trailer" hidden>
+        <div class="sf-movies-modal-backdrop" onclick="sfMoviesCloseTrailer()"></div>
+        <div class="sf-movies-trailer-dialog">
+          <div class="sf-movies-trailer-head">
+            <span id="sf-movies-trailer-title">Movie trailer</span>
+            <button class="sf-movies-modal-close" type="button" onclick="sfMoviesCloseTrailer()" aria-label="Close trailer"><i data-lucide="x"></i></button>
+          </div>
+          <div class="sf-movies-trailer-screen">
+            <iframe id="sf-movies-trailer-frame" title="Movie trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          </div>
+        </div>
+      </div>
+
+      <div id="sf-movies-player-modal" class="sf-movies-player-modal" role="dialog" aria-modal="true" aria-label="Full movie player" hidden>
+        <div class="sf-movies-modal-backdrop" onclick="sfMoviesCloseClassicPlayer()"></div>
+        <div class="sf-movies-player-dialog">
+          <div class="sf-movies-player-head">
+            <span id="sf-movies-player-title" class="sf-movies-player-title">Now playing</span>
+            <button class="sf-movies-modal-close" type="button" onclick="sfMoviesCloseClassicPlayer()" aria-label="Close movie player"><i data-lucide="x"></i></button>
+          </div>
+          <div class="sf-movies-player-screen">
+            <iframe id="sf-movies-player-frame" title="Full-length classic movie" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          </div>
+          <div class="sf-movies-player-foot">
+            <span>Video playback is provided by the Internet Archive's embedded player.</span>
+            <a id="sf-movies-player-source" href="https://archive.org/" target="_blank" rel="noopener noreferrer">View source record ↗</a>
+          </div>
         </div>
       </div>
 
@@ -2930,11 +3016,7 @@ body.site-open .dock-handle{display:flex}
       startHomeTyping();
     }
   }
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded',startApp,{once:true});
-  }else{
-    startApp();
-  }
+  startApp();
 })();
 </script>
 </body>
