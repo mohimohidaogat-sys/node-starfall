@@ -6626,4 +6626,3 @@ document.addEventListener('keydown', function (event) {
   sfMoviesCloseDetails();
   sfMoviesCloseKey();
 });
-
