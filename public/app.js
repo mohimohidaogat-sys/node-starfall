@@ -4801,6 +4801,7 @@ function goTab(id, el) {
   var nav = el || document.querySelector('.nav-link[data-tab="' + id + '"]');
   if (nav) nav.classList.add('active');
   if (id !== 'proxy') proxyExitFs();
+  if (id !== 'movies') { sfMoviesCloseTrailer(); sfMoviesCloseClassicPlayer(); }
   var main = $('main-area');
   if (main) main.classList.toggle('route-visible', id !== 'proxy');
   if (main) main.classList.toggle('chat-active', id === 'chat');
@@ -6349,6 +6350,83 @@ var sfMoviesState = {
   lastItems: []
 };
 
+
+/* Full-length U.S. public-domain-era classics. The IDs point to Internet
+   Archive item records; playback uses the Archive's official embedded player.
+   The list intentionally uses fixed, reviewed IDs rather than arbitrary URLs. */
+var SF_CLASSIC_MOVIES = [
+  {id:'The_General_Buster_Keaton',title:'The General',year:1926,genre:'Comedy',tags:['comedy','adventure'],description:'A train engineer races to recover his beloved locomotive in a fast-moving silent comedy.'},
+  {id:'MyMovie_20190318',title:'Sherlock Jr.',year:1924,genre:'Comedy',tags:['comedy'],description:'A movie-theater projectionist dreams himself into the mystery playing on the screen.'},
+  {id:'steamboat_bill_ipod',title:'Steamboat Bill Jr.',year:1928,genre:'Comedy',tags:['comedy','adventure'],description:'A young man tries to impress his tough riverboat-captain father.'},
+  {id:'silent-safety-last',title:'Safety Last!',year:1923,genre:'Comedy',tags:['comedy','adventure'],description:'A department-store clerk tries to make good in the big city in a classic silent comedy.'},
+  {id:'vidzo',title:'The Mark of Zorro',year:1920,genre:'Adventure',tags:['adventure'],description:'A masked hero uses wit and swordplay to stand up for the people of California.'},
+  {id:'FairbanksRobinHood1922',title:'Robin Hood',year:1922,genre:'Adventure',tags:['adventure'],description:'Douglas Fairbanks stars in a swashbuckling take on the legendary outlaw.'},
+  {id:'vidtb',title:'The Thief of Bagdad',year:1924,genre:'Fantasy',tags:['fantasy','adventure'],description:'A fantasy adventure filled with daring escapes, elaborate sets, and magical spectacle.'},
+  {id:'lost_world',title:'The Lost World',year:1925,genre:'Adventure',tags:['adventure','sci-fi'],description:'An expedition discovers a remote land where prehistoric creatures still survive.'},
+  {id:'metropolis-1927-english-titles',title:'Metropolis',year:1927,genre:'Sci-Fi',tags:['sci-fi','fantasy'],description:'A landmark science-fiction story about a divided futuristic city.'},
+  {id:'sunrise_1927',title:'Sunrise: A Song of Two Humans',year:1927,genre:'Drama',tags:['drama','romance'],description:'A visually inventive silent-era drama about trust, choices, and reconciliation.'}
+];
+var sfClassicFilter = 'all';
+function sfMoviesRenderClassics() {
+  var grid = $('sf-movies-classics-grid');
+  if (!grid) return;
+  var input = $('sf-movies-classic-search');
+  var query = input ? input.value.trim().toLowerCase() : '';
+  var visible = SF_CLASSIC_MOVIES.filter(function (movie) {
+    var categoryMatch = sfClassicFilter === 'all' || movie.tags.indexOf(sfClassicFilter) !== -1;
+    var haystack = (movie.title + ' ' + movie.year + ' ' + movie.genre + ' ' + movie.description).toLowerCase();
+    return categoryMatch && (!query || haystack.indexOf(query) !== -1);
+  });
+  if (!visible.length) {
+    grid.innerHTML = '<div class="sf-movies-empty">No classics match that search. Try another title or category.</div>';
+    return;
+  }
+  grid.innerHTML = visible.map(function (movie) {
+    var poster = 'https://archive.org/services/img/' + encodeURIComponent(movie.id);
+    return '<button class="sf-movie-card" type="button" onclick="sfMoviesPlayClassic(\'' + escAttr(movie.id) + '\')" aria-label="Play ' + escAttr(movie.title) + '">' +
+      '<span class="sf-movie-poster">' +
+        '<img src="' + escAttr(poster) + '" alt="' + escAttr(movie.title) + ' cover" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">' +
+        '<span class="sf-movie-poster-fallback" style="display:none"><i data-lucide="clapperboard"></i></span>' +
+        '<span class="sf-movie-classic-tag">PLAY</span>' +
+      '</span>' +
+      '<span class="sf-movie-copy"><strong>' + esc(movie.title) + '</strong><small>' + movie.year + ' · ' + esc(movie.genre) + '</small>' +
+      '<span class="sf-movie-classic-meta">Full movie · Internet Archive</span></span>' +
+    '</button>';
+  }).join('');
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    try { window.lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); } catch (e) {}
+  }
+}
+function sfMoviesSetClassicFilter(filter, button) {
+  sfClassicFilter = ['comedy','adventure','fantasy','sci-fi'].indexOf(filter) !== -1 ? filter : 'all';
+  $$('[data-sf-classic-filter]').forEach(function (item) {
+    item.classList.toggle('active', item.getAttribute('data-sf-classic-filter') === sfClassicFilter);
+  });
+  sfMoviesRenderClassics();
+}
+function sfMoviesFilterClassics() {
+  sfMoviesRenderClassics();
+}
+function sfMoviesPlayClassic(id) {
+  var movie = SF_CLASSIC_MOVIES.find(function (item) { return item.id === id; });
+  var modal = $('sf-movies-player-modal');
+  var frame = $('sf-movies-player-frame');
+  var title = $('sf-movies-player-title');
+  var source = $('sf-movies-player-source');
+  if (!movie || !modal || !frame) return;
+  if (title) title.textContent = movie.title + ' (' + movie.year + ')';
+  if (source) source.href = 'https://archive.org/details/' + encodeURIComponent(movie.id);
+  modal.hidden = false;
+  /* This is the Internet Archive's official embedded item player, not a scraped stream. */
+  frame.src = 'https://archive.org/embed/' + encodeURIComponent(movie.id);
+}
+function sfMoviesCloseClassicPlayer() {
+  var modal = $('sf-movies-player-modal');
+  var frame = $('sf-movies-player-frame');
+  if (frame) frame.src = 'about:blank';
+  if (modal) modal.hidden = true;
+}
+
 function sfMoviesGetKey() {
   try { return String(localStorage.getItem(SF_MOVIES_KEY) || '').trim(); }
   catch (e) { return ''; }
@@ -6365,6 +6443,7 @@ function sfMoviesShowConnect(show) {
   if (browser) browser.hidden = !!show;
 }
 function sfMoviesOnOpen() {
+  sfMoviesRenderClassics();
   if (!sfMoviesGetKey()) {
     sfMoviesShowConnect(true);
     var input = $('sf-movies-key-input');
@@ -6557,6 +6636,25 @@ function sfMoviesCloseDetails() {
   var modal = $('sf-movies-detail');
   if (modal) modal.hidden = true;
 }
+function sfMoviesPlayTrailer(key) {
+  key = String(key || '').trim();
+  /* TMDB's YouTube key is treated as an opaque ID, never as a URL. */
+  if (!/^[A-Za-z0-9_-]{6,20}$/.test(key)) {
+    toast('This trailer has an invalid video ID.', 'warn');
+    return;
+  }
+  var modal = $('sf-movies-trailer-modal');
+  var frame = $('sf-movies-trailer-frame');
+  if (!modal || !frame) return;
+  frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(key) + '?autoplay=1&rel=0';
+  modal.hidden = false;
+}
+function sfMoviesCloseTrailer() {
+  var modal = $('sf-movies-trailer-modal');
+  var frame = $('sf-movies-trailer-frame');
+  if (frame) frame.src = 'about:blank';
+  if (modal) modal.hidden = true;
+}
 function sfMoviesDetails(id) {
   var modal = $('sf-movies-detail'), content = $('sf-movies-detail-content');
   if (!modal || !content || !id) return;
@@ -6595,15 +6693,23 @@ function sfMoviesRenderDetails(item, videoData, providerData) {
       if (!seen[provider.provider_id]) { seen[provider.provider_id] = true; providers.push(provider); }
     });
   });
-  var watchLink = us && us.link ? sfMoviesSafeExternalUrl(us.link) : '';
   var backdropStyle = backdrop ? ' style="background-image:url(&quot;' + escAttr(backdrop) + '&quot;)"' : '';
   var actionHtml = '';
-  if (trailer) actionHtml += '<a class="btn primary" href="https://www.youtube.com/watch?v=' + encodeURIComponent(trailer.key) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="play"></i>Watch trailer</a>';
-  if (watchLink) actionHtml += '<a class="btn" href="' + escAttr(watchLink) + '" target="_blank" rel="noopener noreferrer"><i data-lucide="external-link"></i>Where to watch</a>';
-  var providerHtml = providers.length ? providers.map(function (provider) {
-    var logo = provider.logo_path ? 'https://image.tmdb.org/t/p/w92' + provider.logo_path : '';
-    return '<span class="sf-movies-provider">' + (logo ? '<img src="' + escAttr(logo) + '" alt="" loading="lazy">' : '') + esc(provider.provider_name) + '</span>';
-  }).join('') : '<span class="sf-movies-provider">No US provider data listed</span>';
+  if (trailer && /^[A-Za-z0-9_-]{6,20}$/.test(String(trailer.key || ''))) {
+    actionHtml += '<button class="btn primary" type="button" onclick="sfMoviesPlayTrailer(\'' + escAttr(trailer.key) + '\')"><i data-lucide="play"></i>Play trailer here</button>';
+  }
+  var providerLabels = { flatrate: 'Subscription', free: 'Free', ads: 'Free with ads', rent: 'Rent', buy: 'Buy' };
+  var providerHtml = '';
+  providerGroups.forEach(function (group) {
+    var groupProviders = us && Array.isArray(us[group]) ? us[group] : [];
+    if (!groupProviders.length) return;
+    var chips = groupProviders.map(function (provider) {
+      var logo = provider.logo_path ? 'https://image.tmdb.org/t/p/w92' + provider.logo_path : '';
+      return '<span class="sf-movies-provider">' + (logo ? '<img src="' + escAttr(logo) + '" alt="" loading="lazy">' : '') + esc(provider.provider_name) + '</span>';
+    }).join('');
+    providerHtml += '<div class="sf-movies-provider-group"><h4>' + esc(providerLabels[group] || group) + '</h4><div class="sf-movies-providers">' + chips + '</div></div>';
+  });
+  if (!providerHtml) providerHtml = '<span class="sf-movies-provider">No US provider data listed</span>';
   content.innerHTML =
     '<div class="sf-movies-backdrop"' + backdropStyle + '><div class="sf-movies-detail-main">' +
       (poster ? '<img class="sf-movies-detail-poster" src="' + escAttr(poster) + '" alt="' + esc(name) + ' poster">' : '') +
@@ -6613,8 +6719,8 @@ function sfMoviesRenderDetails(item, videoData, providerData) {
       (genres ? '<div class="sf-movies-genre-list">' + genres + '</div>' : '') +
       '<h3>Overview</h3><p class="sf-movies-overview">' + esc(item.overview || 'No overview is available for this title.') + '</p>' +
       (actionHtml ? '<div class="sf-movies-detail-actions">' + actionHtml + '</div>' : '') +
-      '<h3>Where to watch in the United States</h3><div class="sf-movies-providers">' + providerHtml + '</div>' +
-      '<p class="sf-movies-provider-note">Provider availability can change and may require a subscription, rental, or purchase. Select “Where to watch” for the provider information supplied by TMDB. Starfall does not host or stream these titles.</p>' +
+      '<h3>Available on</h3>' + providerHtml +
+      '<p class="sf-movies-provider-note">These are availability listings, not playback buttons. Provider apps control access and may require an account, subscription, rental, or purchase. To watch a title, use a service you already have access to. Starfall does not host or stream full movies.</p>' +
     '</div>';
   if (window.lucide && typeof window.lucide.createIcons === 'function') {
     try { window.lucide.createIcons({attrs:{'stroke-width':2,width:18,height:18}}); } catch (e) {}
@@ -6624,5 +6730,8 @@ function sfMoviesRenderDetails(item, videoData, providerData) {
 document.addEventListener('keydown', function (event) {
   if (event.key !== 'Escape') return;
   sfMoviesCloseDetails();
+  sfMoviesCloseTrailer();
+  sfMoviesCloseClassicPlayer();
   sfMoviesCloseKey();
 });
+
