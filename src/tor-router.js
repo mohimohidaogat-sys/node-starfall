@@ -43,17 +43,6 @@ const TOR_DATA_DIR =
 const TOR_BIN =
   process.env.TOR_BIN || "tor";
 
-// Graceful degradation: when the Tor daemon is down or still bootstrapping,
-// routed hosts (YouTube stack) fall back to the server's direct connection
-// instead of hard-failing with a broken TLS stream (client error 35).
-const TOR_FALLBACK_DIRECT = process.env.TOR_FALLBACK_DIRECT !== "0";
-let lastFallbackLogAt = 0;
-
-// Stall watchdog: Google tarpits TLS for flagged Tor exits (circuit opens,
-// client hello is written, but NO bytes ever come back and the browser spins
-// forever). If the destination stays silent this long, retry direct.
-const TOR_STALL_TIMEOUT_MS = Number(process.env.TOR_STALL_TIMEOUT_MS) || 8000;
-
 const DEFAULT_ROUTE_SUFFIXES = [
   "youtube.com",
   "youtu.be",
@@ -154,34 +143,24 @@ class TorTCPSocket {
     this.paused = false;
     this.connected = false;
     this.data_queue = new AsyncQueue(this.recv_buffer_size);
-    this.stallTimer = null;
-    this.torWaiting = false;   // true between SOCKS-OK and first inbound byte
-    this.torPendingOut = [];   // client bytes held while the circuit is unproven
   }
 
   async connect(ip_override = null) {
-    if (isTorRoutedHost(this.hostname)) {
+    if (torReady && isTorRoutedHost(this.hostname)) {
       try {
         await this.#connectTor();
+        return;
       } catch (err) {
-        // Tor daemon down / still bootstrapping / SOCKS refused: without this
-        // fallback the wisp stream dies mid-TLS and the client shows
-        // "Request failed with error code 35: SSL connect error". Falling
-        // back to the direct route keeps YouTube loading (the server's own
-        // IP is used, so the bot-check may appear until Tor is healthy —
-        // the probe watchdog then re-validates and Tor takes over again).
-        // Disable with TOR_FALLBACK_DIRECT=0 for strict Tor-only routing.
-        if (!TOR_FALLBACK_DIRECT) throw err;
-        if (Date.now() - lastFallbackLogAt > 15000) {
-          lastFallbackLogAt = Date.now();
-          log(`tor unavailable (${err}) - falling back to DIRECT for ${this.hostname}:${this.port}`);
-        }
-        this.#resetForFallback();
-        await this.#connectDirect(ip_override);
+        // Tor is configured but this particular circuit failed (flagged exit,
+        // handshake timeout, etc). Fall back to a direct connection rather
+        // than failing the whole stream -- the page should still load, even
+        // if it hits the bot-check screen until a clean exit is pinned.
+        log(
+          `tor circuit failed for ${this.hostname}:${this.port} (${err?.message ?? err}); falling back to a direct connection`,
+        );
       }
-    } else {
-      await this.#connectDirect(ip_override);
     }
+    await this.#connectDirect(ip_override);
   }
 
   // Direct path: byte-for-byte the behavior of wisp-js's NodeTCPSocket.
@@ -213,13 +192,6 @@ class TorTCPSocket {
       this.socket = sock;
       sock.connect({ host: ip, port: this.port });
     });
-    // Replay any client bytes held during a failed Tor attempt (e.g. the TLS
-    // ClientHello) so the direct connection starts correctly.
-    if (this.torPendingOut.length && this.socket) {
-      const pending = this.torPendingOut;
-      this.torPendingOut = [];
-      for (const item of pending) this.socket.write(item);
-    }
   }
 
   // Tor path: SOCKS5 handshake against the local daemon with REMOTE hostname
@@ -268,11 +240,6 @@ class TorTCPSocket {
       sock.on("connect", () => sock.write(Buffer.from([5, 1, 2]))); // offer user/pass auth
       sock.on("error", (err) => {
         clearTimeout(timer);
-        if (this.torWaiting) {
-          this.torWaiting = false;
-          clearTimeout(this.stallTimer);
-          this.connected = false;
-        }
         fail(err.code || err.message);
       });
       sock.on("close", () => {
@@ -281,24 +248,10 @@ class TorTCPSocket {
         else {
           this.socket = null;
           this.data_queue.close();
-          if (this.torWaiting) {
-            this.torWaiting = false;
-            clearTimeout(this.stallTimer);
-            this.connected = false;
-            fail("socks socket closed before destination answered");
-          }
         }
       });
       sock.on("data", (chunk) => {
         if (this.connected) {
-          if (this.torWaiting) {
-            this.torWaiting = false;
-            clearTimeout(this.stallTimer);
-            const pending = this.torPendingOut;
-            this.torPendingOut = [];
-            for (const item of pending) this.socket.write(item);
-            resolve();
-          }
           this.data_queue.put(chunk);
           return;
         }
@@ -343,41 +296,11 @@ class TorTCPSocket {
           hs = Buffer.alloc(0);
           phase = 4;
           log(`circuit ready -> ${this.hostname}:${this.port} epoch=${e} (${Date.now() - started}ms)`);
-          if (leftover.length) {
-            this.data_queue.put(leftover);
-            resolve();
-          } else {
-            // Hold resolve() until the destination proves it will answer.
-            // A tarpitted exit accepts the circuit and then never sends a
-            // byte — without this gate the wisp stream would resolve into a
-            // dead socket and the browser would spin forever.
-            this.torWaiting = true;
-            this.stallTimer = setTimeout(() => {
-              if (!this.torWaiting) return;
-              this.torWaiting = false;
-              this.connected = false;
-              fail(`circuit stalled: no data from ${this.hostname}:${this.port} in ${TOR_STALL_TIMEOUT_MS}ms`);
-            }, TOR_STALL_TIMEOUT_MS);
-          }
+          resolve();
+          if (leftover.length) this.data_queue.put(leftover);
         }
       });
     });
-  }
-
-  // Undo any half-open Tor attempt before reusing this socket object for the
-  // direct fallback (fresh queue so buffered Tor data never leaks through).
-  #resetForFallback() {
-    if (this.stallTimer) {
-      clearTimeout(this.stallTimer);
-      this.stallTimer = null;
-    }
-    this.torWaiting = false;
-    this.connected = false;
-    try {
-      this.socket?.destroy();
-    } catch {}
-    this.socket = null;
-    this.data_queue = new AsyncQueue(this.recv_buffer_size);
   }
 
   async recv() {
@@ -385,24 +308,12 @@ class TorTCPSocket {
   }
 
   async send(data) {
-    if (this.torWaiting) {
-      // Circuit not proven yet: hold the client's bytes (e.g. the TLS
-      // ClientHello) and replay them once data flows or on the direct
-      // fallback, so the handshake is not lost.
-      this.torPendingOut.push(data);
-      return;
-    }
     await new Promise((resolve) => {
       this.socket.write(data, resolve);
     });
   }
 
   async close() {
-    if (this.stallTimer) {
-      clearTimeout(this.stallTimer);
-      this.stallTimer = null;
-    }
-    this.torWaiting = false;
     if (!this.socket) return;
     this.socket.end();
     this.socket = null;
@@ -438,6 +349,7 @@ function lookupHostname(hostname) {
 // ---------------------------------------------------------------------------
 let torProc = null;
 let torReady = false;
+let torBinaryMissing = false;
 
 function socksProbe() {
   return new Promise((resolve) => {
@@ -486,10 +398,21 @@ function spawnTor() {
   torProc.on("exit", (code) => {
     torProc = null;
     torReady = false;
+    if (torBinaryMissing) return; // already logged and given up below
     log(`tor daemon exited (code=${code}), respawning in 3s`);
     setTimeout(spawnTor, 3000);
   });
   torProc.on("error", (err) => {
+    if (err.code === "ENOENT") {
+      torBinaryMissing = true;
+      log(
+        `tor binary "${TOR_BIN}" not found. Giving up on Tor for this process -- ` +
+          `YouTube hosts will use direct connections and may show the bot-check screen. ` +
+          `On Render, deploy this project's Docker runtime (the Dockerfile installs tor) ` +
+          `instead of the auto-detected Node runtime, or set TOR_BIN to a tor binary path.`,
+      );
+      return;
+    }
     log(`tor spawn error: ${err.message} (set TOR_BIN to your tor binary path)`);
   });
 }
@@ -660,7 +583,6 @@ export function torStatus() {
       validatedEpoch,
       validating,
       socks: `${TOR_SOCKS_HOST}:${TOR_SOCKS_PORT}`,
-      fallbackDirect: TOR_FALLBACK_DIRECT,
     },
     routedSuffixes: ROUTE_SUFFIXES.length ? ROUTE_SUFFIXES : DEFAULT_ROUTE_SUFFIXES,
   };
