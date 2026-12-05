@@ -49,6 +49,11 @@ const TOR_BIN =
 const TOR_FALLBACK_DIRECT = process.env.TOR_FALLBACK_DIRECT !== "0";
 let lastFallbackLogAt = 0;
 
+// Stall watchdog: Google tarpits TLS for flagged Tor exits (circuit opens,
+// client hello is written, but NO bytes ever come back and the browser spins
+// forever). If the destination stays silent this long, retry direct.
+const TOR_STALL_TIMEOUT_MS = Number(process.env.TOR_STALL_TIMEOUT_MS) || 8000;
+
 const DEFAULT_ROUTE_SUFFIXES = [
   "youtube.com",
   "youtu.be",
@@ -149,6 +154,9 @@ class TorTCPSocket {
     this.paused = false;
     this.connected = false;
     this.data_queue = new AsyncQueue(this.recv_buffer_size);
+    this.stallTimer = null;
+    this.torWaiting = false;   // true between SOCKS-OK and first inbound byte
+    this.torPendingOut = [];   // client bytes held while the circuit is unproven
   }
 
   async connect(ip_override = null) {
@@ -168,6 +176,7 @@ class TorTCPSocket {
           lastFallbackLogAt = Date.now();
           log(`tor unavailable (${err}) - falling back to DIRECT for ${this.hostname}:${this.port}`);
         }
+        this.#resetForFallback();
         await this.#connectDirect(ip_override);
       }
     } else {
@@ -204,6 +213,13 @@ class TorTCPSocket {
       this.socket = sock;
       sock.connect({ host: ip, port: this.port });
     });
+    // Replay any client bytes held during a failed Tor attempt (e.g. the TLS
+    // ClientHello) so the direct connection starts correctly.
+    if (this.torPendingOut.length && this.socket) {
+      const pending = this.torPendingOut;
+      this.torPendingOut = [];
+      for (const item of pending) this.socket.write(item);
+    }
   }
 
   // Tor path: SOCKS5 handshake against the local daemon with REMOTE hostname
@@ -252,6 +268,11 @@ class TorTCPSocket {
       sock.on("connect", () => sock.write(Buffer.from([5, 1, 2]))); // offer user/pass auth
       sock.on("error", (err) => {
         clearTimeout(timer);
+        if (this.torWaiting) {
+          this.torWaiting = false;
+          clearTimeout(this.stallTimer);
+          this.connected = false;
+        }
         fail(err.code || err.message);
       });
       sock.on("close", () => {
@@ -260,10 +281,24 @@ class TorTCPSocket {
         else {
           this.socket = null;
           this.data_queue.close();
+          if (this.torWaiting) {
+            this.torWaiting = false;
+            clearTimeout(this.stallTimer);
+            this.connected = false;
+            fail("socks socket closed before destination answered");
+          }
         }
       });
       sock.on("data", (chunk) => {
         if (this.connected) {
+          if (this.torWaiting) {
+            this.torWaiting = false;
+            clearTimeout(this.stallTimer);
+            const pending = this.torPendingOut;
+            this.torPendingOut = [];
+            for (const item of pending) this.socket.write(item);
+            resolve();
+          }
           this.data_queue.put(chunk);
           return;
         }
@@ -308,11 +343,41 @@ class TorTCPSocket {
           hs = Buffer.alloc(0);
           phase = 4;
           log(`circuit ready -> ${this.hostname}:${this.port} epoch=${e} (${Date.now() - started}ms)`);
-          resolve();
-          if (leftover.length) this.data_queue.put(leftover);
+          if (leftover.length) {
+            this.data_queue.put(leftover);
+            resolve();
+          } else {
+            // Hold resolve() until the destination proves it will answer.
+            // A tarpitted exit accepts the circuit and then never sends a
+            // byte — without this gate the wisp stream would resolve into a
+            // dead socket and the browser would spin forever.
+            this.torWaiting = true;
+            this.stallTimer = setTimeout(() => {
+              if (!this.torWaiting) return;
+              this.torWaiting = false;
+              this.connected = false;
+              fail(`circuit stalled: no data from ${this.hostname}:${this.port} in ${TOR_STALL_TIMEOUT_MS}ms`);
+            }, TOR_STALL_TIMEOUT_MS);
+          }
         }
       });
     });
+  }
+
+  // Undo any half-open Tor attempt before reusing this socket object for the
+  // direct fallback (fresh queue so buffered Tor data never leaks through).
+  #resetForFallback() {
+    if (this.stallTimer) {
+      clearTimeout(this.stallTimer);
+      this.stallTimer = null;
+    }
+    this.torWaiting = false;
+    this.connected = false;
+    try {
+      this.socket?.destroy();
+    } catch {}
+    this.socket = null;
+    this.data_queue = new AsyncQueue(this.recv_buffer_size);
   }
 
   async recv() {
@@ -320,12 +385,24 @@ class TorTCPSocket {
   }
 
   async send(data) {
+    if (this.torWaiting) {
+      // Circuit not proven yet: hold the client's bytes (e.g. the TLS
+      // ClientHello) and replay them once data flows or on the direct
+      // fallback, so the handshake is not lost.
+      this.torPendingOut.push(data);
+      return;
+    }
     await new Promise((resolve) => {
       this.socket.write(data, resolve);
     });
   }
 
   async close() {
+    if (this.stallTimer) {
+      clearTimeout(this.stallTimer);
+      this.stallTimer = null;
+    }
+    this.torWaiting = false;
     if (!this.socket) return;
     this.socket.end();
     this.socket = null;
