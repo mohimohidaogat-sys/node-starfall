@@ -437,8 +437,17 @@ function sendShopApiError(reply, error, message) {
 }
 
 function isSameOriginRequest(request) {
+  if (!isAllowedAuthority(request.headers.host)) return false;
+
+  // Browsers omit the Origin header on plain same-origin GET/HEAD fetches
+  // (e.g. the /api/proxy/tor-status check), but modern browsers always send
+  // Fetch Metadata's Sec-Fetch-Site header, which the page's own script
+  // cannot forge. Trust it when present instead of requiring Origin.
+  const secFetchSite = request.headers["sec-fetch-site"];
+  if (secFetchSite === "same-origin" || secFetchSite === "none") return true;
+
   const origin = request.headers.origin;
-  if (typeof origin !== "string" || !isAllowedAuthority(request.headers.host)) {
+  if (typeof origin !== "string") {
     return false;
   }
 
