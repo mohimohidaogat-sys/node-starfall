@@ -43,6 +43,12 @@ const TOR_DATA_DIR =
 const TOR_BIN =
   process.env.TOR_BIN || "tor";
 
+// Graceful degradation: when the Tor daemon is down or still bootstrapping,
+// routed hosts (YouTube stack) fall back to the server's direct connection
+// instead of hard-failing with a broken TLS stream (client error 35).
+const TOR_FALLBACK_DIRECT = process.env.TOR_FALLBACK_DIRECT !== "0";
+let lastFallbackLogAt = 0;
+
 const DEFAULT_ROUTE_SUFFIXES = [
   "youtube.com",
   "youtu.be",
@@ -147,7 +153,23 @@ class TorTCPSocket {
 
   async connect(ip_override = null) {
     if (isTorRoutedHost(this.hostname)) {
-      await this.#connectTor();
+      try {
+        await this.#connectTor();
+      } catch (err) {
+        // Tor daemon down / still bootstrapping / SOCKS refused: without this
+        // fallback the wisp stream dies mid-TLS and the client shows
+        // "Request failed with error code 35: SSL connect error". Falling
+        // back to the direct route keeps YouTube loading (the server's own
+        // IP is used, so the bot-check may appear until Tor is healthy —
+        // the probe watchdog then re-validates and Tor takes over again).
+        // Disable with TOR_FALLBACK_DIRECT=0 for strict Tor-only routing.
+        if (!TOR_FALLBACK_DIRECT) throw err;
+        if (Date.now() - lastFallbackLogAt > 15000) {
+          lastFallbackLogAt = Date.now();
+          log(`tor unavailable (${err}) - falling back to DIRECT for ${this.hostname}:${this.port}`);
+        }
+        await this.#connectDirect(ip_override);
+      }
     } else {
       await this.#connectDirect(ip_override);
     }
@@ -561,6 +583,7 @@ export function torStatus() {
       validatedEpoch,
       validating,
       socks: `${TOR_SOCKS_HOST}:${TOR_SOCKS_PORT}`,
+      fallbackDirect: TOR_FALLBACK_DIRECT,
     },
     routedSuffixes: ROUTE_SUFFIXES.length ? ROUTE_SUFFIXES : DEFAULT_ROUTE_SUFFIXES,
   };
