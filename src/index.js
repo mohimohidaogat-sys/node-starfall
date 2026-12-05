@@ -8,6 +8,12 @@ import { getDatabase } from "firebase-admin/database";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { bootstrap as bootstrapScramjet } from "@mercuryworkshop/proxy-bootstrap";
 import { server as wisp, logging } from "@mercuryworkshop/wisp-js/server";
+import {
+  TorTCPSocket,
+  startTorRouting,
+  rotateTorExit,
+  torStatus,
+} from "./tor-router.js";
 
 const publicPath = fileURLToPath(new URL("../public/", import.meta.url));
 const isProduction = process.env.NODE_ENV === "production";
@@ -449,7 +455,9 @@ function isSameOriginRequest(request) {
   }
 }
 
-logging.set_level(logging.NONE);
+// Wisp protocol logging: silenced by default, set WISP_LOG=0..3 for
+// diagnostics (0=debug, 1=info, 2=warn, 3=error).
+logging.set_level(Number(process.env.WISP_LOG ?? logging.NONE));
 Object.assign(wisp.options, {
   wisp_version: 2,
   allow_udp_streams: false,
@@ -498,7 +506,10 @@ const fastify = Fastify({
           isSameOriginRequest(request) &&
           hasValidProxySession(request.headers.cookie)
         ) {
-          wisp.routeRequest(request, socket, head);
+          // Bot-challenge routing: streams to YouTube hosts (and anything in
+          // TOR_ROUTE_SUFFIXES) leave through the local Tor daemon with a
+          // probed-clean exit instead of this server's shared IP.
+          wisp.routeRequest(request, socket, head, { TCPSocket: TorTCPSocket });
           return;
         }
         socket.end();
@@ -522,6 +533,24 @@ const issueProxySession = async (request, reply) => {
 fastify.post("/api/proxy-session", issueProxySession);
 // Keep the old URL working for already-open pages while they refresh.
 fastify.post("/api/proxy-access", issueProxySession);
+
+// Tor routing status (used to verify the YouTube bot-check fix is healthy).
+fastify.get("/api/proxy/tor-status", async (request, reply) => {
+  if (!isSameOriginRequest(request)) {
+    return reply.code(403).send({ error: "Forbidden" });
+  }
+  return { ok: true, ...torStatus() };
+});
+
+// Manual exit rotation: hunts a fresh clean Tor exit when YouTube shows the
+// bot screen despite the watchdog (takes ~30-60s, then reload the video).
+fastify.post("/api/proxy/tor-rotate", async (request, reply) => {
+  if (!isSameOriginRequest(request)) {
+    return reply.code(403).send({ error: "Forbidden" });
+  }
+  const note = rotateTorExit();
+  return { ok: true, note, ...torStatus() };
+});
 
 fastify.post("/api/shop/session", async (request, reply) => {
   if (!isSameOriginRequest(request)) {
@@ -883,6 +912,10 @@ try {
   console.error("Failed to start Starfall:", error);
   process.exitCode = 1;
 }
+
+// Bring up the Tor daemon and hunt a clean exit in the background; YouTube
+// streams route through it as soon as it is validated.
+startTorRouting();
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
   process.on(signal, async () => {
