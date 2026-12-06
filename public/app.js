@@ -604,12 +604,12 @@ function createYoutubeConsentSkipPlugin(){
             props.init=props.init||{};
             var headers=new Headers(props.init.headers||{});
             var existingCookie=headers.get('cookie');
-            // SOCS skips the EU consent wall; PREF's hl/gl fields pin the
-            // interface language and content region to English/US so the
-            // exit node's apparent country (which can be anywhere) no
-            // longer changes the displayed language or which region's
-            // trending/recommended videos show up on the home page.
-            var pinnedCookies='SOCS=CAI; PREF=hl=en&gl=US';
+            // SOCS skips the EU consent wall; PREF's hl field pins the
+            // interface language to English so the exit node's apparent
+            // country (which can be anywhere) no longer changes what
+            // language the page displays in. Region/recommendations are
+            // left alone so they can still adapt to what the user watches.
+            var pinnedCookies='SOCS=CAI; PREF=hl=en';
             headers.set('cookie',existingCookie?existingCookie+'; '+pinnedCookies:pinnedCookies);
             props.init.headers=headers;
           } catch(error) {
