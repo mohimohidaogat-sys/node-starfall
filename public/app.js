@@ -604,7 +604,13 @@ function createYoutubeConsentSkipPlugin(){
             props.init=props.init||{};
             var headers=new Headers(props.init.headers||{});
             var existingCookie=headers.get('cookie');
-            headers.set('cookie',existingCookie?existingCookie+'; SOCS=CAI':'SOCS=CAI');
+            // SOCS skips the EU consent wall; PREF's hl/gl fields pin the
+            // interface language and content region to English/US so the
+            // exit node's apparent country (which can be anywhere) no
+            // longer changes the displayed language or which region's
+            // trending/recommended videos show up on the home page.
+            var pinnedCookies='SOCS=CAI; PREF=hl=en&gl=US';
+            headers.set('cookie',existingCookie?existingCookie+'; '+pinnedCookies:pinnedCookies);
             props.init.headers=headers;
           } catch(error) {
             console.error('[Starfall] Could not set the YouTube consent-skip cookie header:',error);
