@@ -382,6 +382,16 @@ function spawnTor() {
         "Log notice file tor.log",
         "ClientOnly 1",
         "SafeLogging 1",
+        // Tor's default MaxCircuitDirtiness (600s) silently swaps a pinned
+        // epoch's circuit -- and therefore its exit IP -- out from under us
+        // after 10 minutes, even though the app keeps using the same SOCKS
+        // username. YouTube signs video URLs to the exit IP that fetched the
+        // page, so a mid-session IP swap turns into 403s on every video
+        // segment after that point. We rotate exits ourselves (on a failed
+        // probe) via a brand-new SOCKS username, so Tor doesn't need to do
+        // it automatically; keep a pinned epoch's circuit stable for a full
+        // day instead.
+        "MaxCircuitDirtiness 86400",
         "",
       ].join("\n"),
     );
