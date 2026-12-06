@@ -585,19 +585,29 @@ function createYoutubeConsentSkipPlugin(){
     constructor(){ super('skip-youtube-consent-wall',[]); }
     install(frame){
       super.install(frame);
-      this.tap(frame.hooks.init.post,function(context){
-        var hostname=context.client.url.hostname;
+      // frame.hooks.fetch.request fires just before the actual transport
+      // request goes out, so we can attach a cookie header to the request
+      // itself -- including the very first navigation request for the page.
+      // That matters because Google renders the "Before you continue to
+      // YouTube" consent wall server-side, based on the cookies present when
+      // the request was made. Setting document.cookie after the page has
+      // already loaded (what we tried before) is too late: the wall's HTML
+      // is already baked into the response by then. SOCS=CAI is the same
+      // reject-cookie the server's own Tor exit probe already sends (see
+      // probeExit() in src/tor-router.js) to skip this wall, so this keeps
+      // the behavior consistent between our health checks and real traffic.
+      this.tap(frame.hooks.fetch.request,function(context,props){
+        var hostname;
+        try { hostname=new URL(props.url).hostname; } catch(error){ return; }
         if(hostname==='youtube.com'||hostname.endsWith('.youtube.com')){
-          // Same reject-cookie the server's own Tor exit probe already sends
-          // (see probeExit() in src/tor-router.js) to skip the EU "Before you
-          // continue to YouTube" consent wall. Pre-answering it here means it
-          // never shows up in the browser, so nobody can accidentally tap
-          // "Accept" and re-enable the tracking cookies that bring back the
-          // "Sign in to confirm you're not a bot" screen.
           try {
-            context.client.window.document.cookie='SOCS=CAI; path=/; max-age=31536000';
+            props.init=props.init||{};
+            var headers=new Headers(props.init.headers||{});
+            var existingCookie=headers.get('cookie');
+            headers.set('cookie',existingCookie?existingCookie+'; SOCS=CAI':'SOCS=CAI');
+            props.init.headers=headers;
           } catch(error) {
-            console.error('[Starfall] Could not pre-set the YouTube consent cookie:',error);
+            console.error('[Starfall] Could not set the YouTube consent-skip cookie header:',error);
           }
         }
       });
