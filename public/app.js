@@ -579,6 +579,31 @@ function createYoutubeViewTransitionPlugin(){
     }
   })();
 }
+function createYoutubeConsentSkipPlugin(){
+  if(typeof $scramjetUtils==='undefined'||typeof $scramjetUtils.ManagedPlugin!=='function') throw new Error('The Scramjet v2 plugin API did not load.');
+  return new (class extends $scramjetUtils.ManagedPlugin{
+    constructor(){ super('skip-youtube-consent-wall',[]); }
+    install(frame){
+      super.install(frame);
+      this.tap(frame.hooks.init.post,function(context){
+        var hostname=context.client.url.hostname;
+        if(hostname==='youtube.com'||hostname.endsWith('.youtube.com')){
+          // Same reject-cookie the server's own Tor exit probe already sends
+          // (see probeExit() in src/tor-router.js) to skip the EU "Before you
+          // continue to YouTube" consent wall. Pre-answering it here means it
+          // never shows up in the browser, so nobody can accidentally tap
+          // "Accept" and re-enable the tracking cookies that bring back the
+          // "Sign in to confirm you're not a bot" screen.
+          try {
+            context.client.window.document.cookie='SOCS=CAI; path=/; max-age=31536000';
+          } catch(error) {
+            console.error('[Starfall] Could not pre-set the YouTube consent cookie:',error);
+          }
+        }
+      });
+    }
+  })();
+}
 function getActiveProxyTab(){
   return proxyTabs.find(function(tab){ return tab.id===activeProxyTabId; })||proxyTabs[0];
 }
@@ -705,7 +730,7 @@ async function openProxy(value){
         }
         renderProxyTabs();
       });
-      tab.frame=proxyController.createFrame(frameElement,{plugins:[urlWatcher,createYoutubeViewTransitionPlugin()]});
+      tab.frame=proxyController.createFrame(frameElement,{plugins:[urlWatcher,createYoutubeViewTransitionPlugin(),createYoutubeConsentSkipPlugin()]});
       $('proxy-wrap').appendChild(tab.frame.element);
     }
     tab.frame.element.style.display=tab.id===activeProxyTabId?'block':'none';
@@ -6734,4 +6759,3 @@ document.addEventListener('keydown', function (event) {
   sfMoviesCloseClassicPlayer();
   sfMoviesCloseKey();
 });
-
