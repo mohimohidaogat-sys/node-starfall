@@ -569,6 +569,15 @@ body.pfs-active #pfs-exit{display:flex}
 .shop-nameplate--ice{background:linear-gradient(90deg,rgba(34,211,238,.18),rgba(34,211,238,.06));border-color:rgba(34,211,238,.5)}
 .shop-nameplate--ice .gc-member-name{color:#7dd3fc}
 .shop-preview-nameplate--image{background-color:#0e0e10;background-image:linear-gradient(90deg,rgba(8,7,12,.12),rgba(8,7,12,.5)),var(--np);background-size:cover;background-position:center;border-color:rgba(255,255,255,.14)}
+/* chat-message nameplate: a small colored chip around the name, not a full
+   row background -- keeps a dense chat log readable while still showing
+   the equipped nameplate color, closer to how Discord keeps role colors
+   compact next to the username instead of behind the whole message. */
+.gc-who .name.shop-nameplate-chip{color:var(--shop-color);font-weight:700;background:color-mix(in srgb,var(--shop-color) 16%,transparent);border:1px solid color-mix(in srgb,var(--shop-color) 45%,transparent);border-radius:999px;padding:1px 8px;line-height:1.5}
+/* chat-message avatar decoration ring, matched in scale to the smaller
+   message avatar so it doesn't overhang into neighboring message rows */
+.sf-msg-avatar.shop-has-deco{position:relative}
+.sf-msg-avatar.shop-has-deco img.shop-avatar-decoration{position:absolute;inset:-10%;width:120%;height:120%;max-width:none;object-fit:contain;border-radius:0;pointer-events:none;user-select:none}
 .shop-has-deco{overflow:visible!important}
 .shop-has-deco>img:not(.shop-avatar-decoration){border-radius:50%}
 .shop-has-deco img.shop-avatar-decoration{position:absolute;z-index:2;left:-10%;top:-10%;width:120%;height:120%;max-width:none;object-fit:contain;border-radius:0;pointer-events:none;user-select:none}
