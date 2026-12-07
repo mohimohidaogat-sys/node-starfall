@@ -4053,6 +4053,7 @@ function applyShopCosmetics(cosmetics) {
       root.querySelectorAll('.shop-avatar-decoration').forEach(function(overlay){ overlay.remove(); });
       root.classList.remove('shop-has-effect');
       if(root.dataset.shopNameplateClass){ root.classList.remove(root.dataset.shopNameplateClass); root.classList.remove('shop-nameplate','shop-nameplate--image'); root.style.removeProperty('--shop-nameplate-image'); delete root.dataset.shopNameplateClass; }
+      var oldChip=root.querySelector('.gc-who .name.shop-nameplate-chip'); if(oldChip){ oldChip.classList.remove('shop-nameplate-chip'); oldChip.style.removeProperty('--shop-color'); }
       root.style.removeProperty('--shop-color'); root.style.removeProperty('--shop-style');
       root.classList.remove('shop-profile-cosmetic');
       if(root.dataset.shopProfileCosmeticClass){ root.classList.remove(root.dataset.shopProfileCosmeticClass); delete root.dataset.shopProfileCosmeticClass; }
@@ -4067,7 +4068,7 @@ function applyShopCosmetics(cosmetics) {
       if(frame){ root.querySelectorAll('.gc-member-avatar,.sf-profile-av,.sf-msg-avatar').forEach(function(avatar){ avatar.classList.add('shop-frame'); avatar.style.setProperty('--shop-color',frame.color); avatar.style.setProperty('--shop-style',frame.style||'orbit'); }); }
       var decoration=items.avatar_decoration;
       if(decoration&&decoration.asset){
-        root.querySelectorAll('.gc-member-avatar,.sf-profile-av').forEach(function(avatar){
+        root.querySelectorAll('.gc-member-avatar,.sf-profile-av,.sf-msg-avatar').forEach(function(avatar){
           var existing=avatar.querySelector('.shop-avatar-decoration');
           if(existing && existing.getAttribute('src')===decoration.asset){ avatar.classList.add('shop-has-deco'); return; }
           if(existing) existing.remove();
@@ -4093,6 +4094,13 @@ function applyShopCosmetics(cosmetics) {
         var className='shop-nameplate--'+String(nameplate.style||'starlit').replace(/[^a-z0-9-]/gi,'');
         root.classList.add('shop-nameplate',className); root.dataset.shopNameplateClass=className; root.style.setProperty('--shop-color',nameplate.color);
         if(nameplate.asset&&/^https:\/\//.test(nameplate.asset)){ root.classList.add('shop-nameplate--image'); root.style.setProperty('--shop-nameplate-image','url("'+nameplate.asset+'")'); }
+      }
+      // A full background bar (like the member list gets) would be too busy
+      // repeated on every line of a dense chat log, so chat messages instead
+      // get a small colored name chip -- same color, same idea, cleaner fit.
+      if(nameplate&&root.classList.contains('gc-msg')){
+        var nameEl=root.querySelector('.gc-who .name');
+        if(nameEl){ nameEl.classList.add('shop-nameplate-chip'); nameEl.style.setProperty('--shop-color',nameplate.color); }
       }
     });
   });
